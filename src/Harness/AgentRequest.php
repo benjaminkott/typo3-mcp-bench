@@ -29,5 +29,6 @@ final readonly class AgentRequest
         public string $stderrFile,
         public ?float $maxUsd = null,
         public array $attachedServers = [],
+        public ?int $idleTimeoutSeconds = null,
     ) {}
 }

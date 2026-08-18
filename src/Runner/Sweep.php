@@ -249,27 +249,60 @@ final class Sweep
             $oracleCache[$case->id] = $oracleFile;
         }
 
-        $result = $adapter->invoke(
-            new AgentRequest(
-                arm: $arm,
-                prompt: $case->prompt,
-                workspace: $target->workspace(),
-                sandbox: $sandbox,
-                timeoutSeconds: $case->timeoutSeconds ?? $this->config->run->timeoutSeconds,
-                streamFile: $streamFile,
-                stderrFile: $streamFile . '.stderr',
-                maxUsd: $this->config->run->maxUsdPerRun,
-                attachedServers: $provision->attachedServers,
-            ),
-            $arm->harness,
-        );
+        // Retries are for infrastructure only: a hung or crashed invocation is
+        // noise from the provider, and one retry recovers a data point that
+        // would otherwise be lost. A wrong answer is never retried — that would
+        // be sampling until the result is flattering.
+        $attempts = max(1, $this->config->run->retries + 1);
+        for ($attempt = 1; $attempt <= $attempts; ++$attempt) {
+            $result = $adapter->invoke(
+                new AgentRequest(
+                    arm: $arm,
+                    prompt: $case->prompt,
+                    workspace: $target->workspace(),
+                    sandbox: $sandbox,
+                    timeoutSeconds: $case->timeoutSeconds ?? $this->config->run->timeoutSeconds,
+                    streamFile: $streamFile,
+                    stderrFile: $streamFile . '.stderr',
+                    maxUsd: $this->config->run->maxUsdPerRun,
+                    attachedServers: $provision->attachedServers,
+                    idleTimeoutSeconds: $this->config->run->idleTimeoutSeconds,
+                ),
+                $arm->harness,
+            );
+
+            if (!$result->failed || $attempt === $attempts) {
+                break;
+            }
+
+            $log(sprintf(
+                '  .. %s %s rep %d: %s — retrying (%d of %d)',
+                $case->id,
+                $arm->id(),
+                $planned->rep,
+                $result->error ?? 'invocation failed',
+                $attempt,
+                $attempts - 1,
+            ));
+            $target->reset();
+            $this->provisioner->apply($arm, $target, $adapter, $sandbox);
+        }
 
         Fs::write($responseFile, $result->answer);
 
         [$void, $voidReason] = $this->hygiene($arm, $result);
 
-        $verdict = $void || $result->failed
-            ? new Verdict(false, [], false, $voidReason ?? $result->error ?? 'run failed')
+        // An invocation that never finished is not a wrong answer: we do not
+        // know what the agent would have said. Recording it as a failure would
+        // understate the arm and quietly move the number it was meant to
+        // establish, so it is voided and reported separately.
+        if (!$void && $result->failed) {
+            $void = true;
+            $voidReason = 'invocation-failed: ' . ($result->error ?? 'unknown');
+        }
+
+        $verdict = $void
+            ? new Verdict(null, [], false, $voidReason)
             : $this->grader->grade($case, $result->answer, $responseFile, $oracleFile, $target);
 
         $log(sprintf(

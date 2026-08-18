@@ -115,6 +115,7 @@ final readonly class OpencodeAdapter implements HarnessAdapter
             timeoutSeconds: $request->timeoutSeconds,
             stdoutFile: $request->streamFile,
             stderrFile: $request->stderrFile,
+            idleTimeoutSeconds: $request->idleTimeoutSeconds,
         );
 
         // Attribute MCP tool names against the servers actually attached,

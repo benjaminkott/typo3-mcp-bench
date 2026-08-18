@@ -131,6 +131,7 @@ final readonly class ClaudeAdapter implements HarnessAdapter
             timeoutSeconds: $request->timeoutSeconds,
             stdoutFile: $request->streamFile,
             stderrFile: $request->stderrFile,
+            idleTimeoutSeconds: $request->idleTimeoutSeconds,
         );
 
         $parsed = (new ClaudeStreamParser())->parse($request->streamFile, $request->attachedServers);

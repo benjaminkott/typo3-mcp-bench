@@ -12,6 +12,11 @@ namespace TYPO3\McpBench\Config;
  * luckier sampling seed. Concurrency is per target: state reset restores a
  * shared database, so runs against one target are always serialised, while
  * separate targets are free to proceed in parallel.
+ *
+ * `retries` applies to infrastructure failures only — a timed-out or crashed
+ * invocation, never a wrong answer. A hung request is noise from the provider,
+ * and retrying it recovers a data point that would otherwise be lost; retrying
+ * a wrong answer would be sampling until the result is flattering.
  */
 final readonly class RunSettings
 {
@@ -22,11 +27,13 @@ final readonly class RunSettings
         public array $cases = [],
         public int $targetConcurrency = 1,
         public ?float $maxUsdPerRun = null,
+        public int $retries = 1,
+        public int $idleTimeoutSeconds = 120,
     ) {}
 
     public static function fromDefinition(Definition $def): self
     {
-        $def->rejectUnknownKeys(['reps', 'timeout', 'cases', 'target_concurrency', 'max_usd_per_run']);
+        $def->rejectUnknownKeys(['reps', 'timeout', 'cases', 'target_concurrency', 'max_usd_per_run', 'retries', 'idle_timeout']);
         $maxUsd = $def->data['max_usd_per_run'] ?? null;
 
         return new self(
@@ -35,6 +42,8 @@ final readonly class RunSettings
             cases: $def->stringList('cases'),
             targetConcurrency: $def->int('target_concurrency', 1),
             maxUsdPerRun: \is_numeric($maxUsd) ? (float)$maxUsd : null,
+            retries: $def->int('retries', 1),
+            idleTimeoutSeconds: $def->int('idle_timeout', 120),
         );
     }
 }

@@ -16,6 +16,14 @@ use TYPO3\McpBench\Support\Fs;
  * as a result rather than thrown as an exception: the sweep records it and
  * moves on. Output goes to a file as it arrives so a killed run still leaves
  * the events it managed to emit.
+ *
+ * Two clocks, because they catch different failures. The total timeout bounds a
+ * run that keeps working forever. The idle timeout bounds one that stopped
+ * working and is merely still connected — the observed failure was a request
+ * that emitted one event and then nothing for eight minutes. Waiting out the
+ * full budget for that wastes the difference, and raising the total timeout to
+ * accommodate genuinely long runs makes it worse. An agent that is working
+ * emits events continuously, so silence is the signal, not elapsed time.
  */
 final readonly class ProcessRunner
 {
@@ -31,6 +39,7 @@ final readonly class ProcessRunner
         ?string $stdoutFile = null,
         ?string $stderrFile = null,
         ?string $input = null,
+        ?int $idleTimeoutSeconds = null,
     ): ProcessResult {
         // PWD must be set explicitly. proc_open's cwd changes the working
         // directory but leaves PWD pointing at the parent's, and tools that
@@ -40,6 +49,9 @@ final readonly class ProcessRunner
         $env['PWD'] = $workingDirectory;
 
         $process = new Process($command, $workingDirectory, $env, $input, (float)$timeoutSeconds);
+        if ($idleTimeoutSeconds !== null && $idleTimeoutSeconds > 0) {
+            $process->setIdleTimeout((float)$idleTimeoutSeconds);
+        }
         // The child inherits nothing it was not given: Symfony would otherwise
         // merge $_ENV over ours and put the real HOME back.
         $process->setOptions(['create_new_console' => false]);
@@ -57,6 +69,7 @@ final readonly class ProcessRunner
 
         $startedAt = microtime(true);
         $timedOut = false;
+        $timeoutKind = null;
 
         try {
             $process->run(static function (string $type, string $buffer) use (&$stdout, &$stderr, $stdoutFile, $stderrFile): void {
@@ -72,8 +85,11 @@ final readonly class ProcessRunner
                     }
                 }
             });
-        } catch (ProcessTimedOutException) {
+        } catch (ProcessTimedOutException $e) {
             $timedOut = true;
+            // Which clock ran out says whether the agent was working or stuck,
+            // and that distinction is worth keeping in the ledger.
+            $timeoutKind = $e->isIdleTimeout() ? 'idle' : 'total';
         }
 
         return new ProcessResult(
@@ -83,6 +99,7 @@ final readonly class ProcessRunner
             durationMs: (int)round((microtime(true) - $startedAt) * 1000),
             timedOut: $timedOut,
             command: $command,
+            timeoutKind: $timeoutKind,
         );
     }
 }

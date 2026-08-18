@@ -15,6 +15,7 @@ final readonly class ProcessResult
         public int $durationMs,
         public bool $timedOut = false,
         public array $command = [],
+        public ?string $timeoutKind = null,
     ) {}
 
     public function isSuccessful(): bool
@@ -26,7 +27,10 @@ final readonly class ProcessResult
     public function failureReason(): ?string
     {
         if ($this->timedOut) {
-            return 'timeout';
+            // "idle" means the process stopped emitting and was killed early;
+            // "total" means it kept going past its whole budget. Different
+            // problems, different fixes.
+            return $this->timeoutKind === 'idle' ? 'timeout (stalled)' : 'timeout';
         }
         if ($this->exitCode !== 0) {
             $tail = trim(substr($this->stderr, -400));

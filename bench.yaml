@@ -237,7 +237,16 @@ run:
   # One run per arm is noise: agent runs have a long right tail, and a single
   # sample cannot tell a better tool from a luckier sampling seed.
   reps: 5
+  # Two clocks. `timeout` bounds a run that keeps working; `idle_timeout` bounds
+  # one that stopped working and is merely still connected. The observed failure
+  # was a request that emitted one event and then nothing for eight minutes, so
+  # silence is the signal rather than elapsed time — and long-but-working runs
+  # are never cut, which would bias against the arm that does more work.
   timeout: 480
+  idle_timeout: 120
+  # Infrastructure failures only: a timed-out or crashed invocation is retried
+  # once, a wrong answer never is.
+  retries: 1
   # Serial within a target — reset restores shared state. Raise this only when
   # the matrix spans several targets.
   target_concurrency: 1
