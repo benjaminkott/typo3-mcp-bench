@@ -1,0 +1,5 @@
+Done.
+
+- `ext_tables.sql`: added `tx_benchfixture_subtitle varchar(255) DEFAULT '' NOT NULL` to the `tt_content` block.
+- `Configuration/TCA/Overrides/tt_content.php`: added the column (input, `max` 255, `eval trim`) and placed it in the Benchmark card `showitem` directly after `tx_benchfixture_teaser`.
+- Applied via `database:updateschema "*.add"`; column now exists in the database and schema is in sync.

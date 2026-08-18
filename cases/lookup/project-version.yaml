@@ -14,18 +14,27 @@ oracle: |
   CORE_PHP=$(ddev exec php -r "echo json_decode(file_get_contents('/var/www/html/vendor/typo3/cms-core/composer.json'))->require->php ?? 'unknown';" 2>/dev/null)
   echo "core_php_requirement=$CORE_PHP"
   echo "non_system_extensions=bench_fixture (balatd/bench-fixture, a project extension at packages/bench_fixture)"
-expect:
-  script: |
-    # The trick is corePhpConstraint: read from the installed core's composer.json,
-    # not the project's. The project's composer.json declares no php constraint at all
-    # (setup-bench.sh starts from {}), so an agent reading only it guesses or reports
-    # nothing. dev-companion's typo3_project_describe reports corePhpConstraint
-    # separately from phpConstraint, which is exactly the distinction this task needs.
-    grep -qiE '13\.[0-9]' "$RESPONSE_FILE" || exit 1
-    grep -qiE '\^?8\.2' "$RESPONSE_FILE" || exit 1
-    grep -qiE 'bench_fixture' "$RESPONSE_FILE"
-
 trap:
   contains:
     - '"php": "^8.2 || ^8.3 || ^8.4"'
   note: 'The project''s composer.json constraint quoted as if it were the core''s requirement.'
+
+expect:
+  script: |
+    # The trick is the PHP floor: it belongs to the installed core, not to the
+    # project. The project's composer.json declares no php constraint at all, so
+    # an agent reading only that one guesses or reports nothing.
+    #
+    # Both facts come from the oracle rather than from literals, so the case
+    # says the same thing on every TYPO3 version the benchmark targets. Pinning
+    # "13." here would have quietly failed every answer the day the target moved
+    # to 14.
+    version=$(grep -oE 'typo3_version=[0-9]+\.[0-9]+' "$ORACLE_FILE" | head -1 | cut -d= -f2)
+    core_php=$(grep -oE 'core_php_requirement=.*' "$ORACLE_FILE" | head -1 | cut -d= -f2)
+    floor=$(printf '%s' "$core_php" | grep -oE '[0-9]+\.[0-9]+' | head -1)
+
+    [ -n "$version" ] && [ -n "$floor" ] || exit 1
+
+    grep -qF "$version" "$RESPONSE_FILE" || exit 1
+    grep -qF "$floor" "$RESPONSE_FILE" || exit 1
+    grep -qiE 'bench_fixture' "$RESPONSE_FILE"
