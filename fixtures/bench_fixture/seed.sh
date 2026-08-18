@@ -126,8 +126,33 @@ VALUES
     (3, 2, 'Gamma widget', 'The third one',  30, 1);
 SQL
 
-mysql -h db -u db -pdb db < .bench-seed.sql
-rm -f .bench-seed.sql
+# Applied through PDO using the connection TYPO3 itself wrote, rather than a
+# `mysql` client: the target's database is a file by default, and a seed that
+# names one DBMS cannot prepare the other.
+cat > .bench-seed.php <<'PHP'
+<?php
+$settings = require 'config/system/settings.php';
+$c = $settings['DB']['Connections']['Default'];
+$dsn = str_contains((string)($c['driver'] ?? ''), 'sqlite')
+    ? 'sqlite:' . (str_starts_with($c['path'], '/') ? $c['path'] : __DIR__ . '/' . $c['path'])
+    : sprintf('mysql:host=%s;port=%s;dbname=%s', $c['host'], $c['port'] ?? 3306, $c['dbname']);
+
+$db = new PDO($dsn, $c['user'] ?? null, $c['password'] ?? null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+
+// Split on semicolons that end a statement, keeping the quoted XML payload of
+// the FlexForm intact.
+$sql = file_get_contents('.bench-seed.sql');
+$statements = preg_split('/;\s*(?=(?:[^\']*\'[^\']*\')*[^\']*$)\R/', $sql);
+foreach ($statements as $statement) {
+    $statement = trim($statement);
+    if ($statement === '' || str_starts_with($statement, '--')) {
+        continue;
+    }
+    $db->exec($statement);
+}
+PHP
+php .bench-seed.php
+rm -f .bench-seed.sql .bench-seed.php
 
 vendor/bin/typo3 cache:flush >/dev/null
 

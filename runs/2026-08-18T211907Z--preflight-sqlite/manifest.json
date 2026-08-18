@@ -1,11 +1,31 @@
 {
-    "run_id": "2026-08-18T210625Z--preflight-14",
-    "label": "preflight-14",
-    "started_at": "2026-08-18T21:06:25+00:00",
+    "run_id": "2026-08-18T211907Z--preflight-sqlite",
+    "label": "preflight-sqlite",
+    "started_at": "2026-08-18T21:19:07+00:00",
     "config_file": "/home/benji/projects/typo3-mcp-bench/bench.yaml",
     "reps": 1,
-    "planned_runs": 4,
+    "planned_runs": 6,
     "cases": [
+        {
+            "id": "add-tca-field",
+            "title": "Add tx_benchfixture_subtitle to tt_content",
+            "family": "code-change",
+            "tags": [],
+            "mutates": true,
+            "deterministic": true,
+            "has_trap": false,
+            "file": "add-tca-field.yaml"
+        },
+        {
+            "id": "backend-module",
+            "title": "Backend module identity, route and inherited navigation component",
+            "family": "lookup",
+            "tags": [],
+            "mutates": false,
+            "deterministic": true,
+            "has_trap": true,
+            "file": "backend-module.yaml"
+        },
         {
             "id": "configuration-value",
             "title": "Effective trustedHostsPattern and displayErrors",
@@ -15,16 +35,6 @@
             "deterministic": true,
             "has_trap": true,
             "file": "configuration-value.yaml"
-        },
-        {
-            "id": "project-version",
-            "title": "TYPO3 version, the core's own PHP floor, and non-system extensions",
-            "family": "lookup",
-            "tags": [],
-            "mutates": false,
-            "deterministic": true,
-            "has_trap": true,
-            "file": "project-version.yaml"
         }
     ],
     "arms": [
@@ -108,7 +118,7 @@
             "base_package": "typo3/cms-base-distribution",
             "typo3_version": "TYPO3 CMS 14.3.6 (Application Context: Development/Ddev) - PHP 8.3.30",
             "php_version": "8.3",
-            "revision": "24e9ecd2bcc2d8c4387b1a5f60e868ebb6ae1cc6"
+            "revision": "77b78d9b4cc6845ce4c7a15db1114986c4ad55da"
         }
     },
     "harness_versions": {

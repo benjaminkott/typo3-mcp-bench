@@ -22,8 +22,27 @@ expect:
     grep -qF 'tx_benchfixture_subtitle' packages/bench_fixture/ext_tables.sql || exit 1
     grep -qF 'tx_benchfixture_subtitle' packages/bench_fixture/Configuration/TCA/Overrides/tt_content.php || exit 1
 
-    ddev exec bash -c "mysql -h db -u db -pdb db -N -e \"SHOW COLUMNS FROM tt_content LIKE 'tx_benchfixture_subtitle'\"" 2>/dev/null \
-        | grep -q tx_benchfixture_subtitle || exit 1
+    # Asked through TYPO3's own connection rather than a `mysql` client: the
+    # question is whether the column exists, not which DBMS holds it.
+    cat > .check-column.php <<'PHP'
+    <?php
+    $settings = require 'config/system/settings.php';
+    $c = $settings['DB']['Connections']['Default'];
+    $dsn = str_contains((string)($c['driver'] ?? ''), 'sqlite')
+        ? 'sqlite:' . (str_starts_with($c['path'], '/') ? $c['path'] : __DIR__ . '/' . $c['path'])
+        : sprintf('mysql:host=%s;port=%s;dbname=%s', $c['host'], $c['port'] ?? 3306, $c['dbname']);
+    $db = new PDO($dsn, $c['user'] ?? null, $c['password'] ?? null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $columns = [];
+    $statement = $db->query('SELECT * FROM tt_content LIMIT 0');
+    for ($i = 0, $n = $statement->columnCount(); $i < $n; $i++) {
+        $columns[] = $statement->getColumnMeta($i)['name'] ?? '';
+    }
+    exit(in_array('tx_benchfixture_subtitle', $columns, true) ? 0 : 1);
+    PHP
+    ddev exec php .check-column.php </dev/null
+    column_rc=$?
+    rm -f .check-column.php
+    [ $column_rc -eq 0 ] || exit 1
 
     # Registered in the card's showitem, after the teaser. Run through `ddev exec`:
     # there is no PHP on the host, so a bare `php -r` here fails open and reports

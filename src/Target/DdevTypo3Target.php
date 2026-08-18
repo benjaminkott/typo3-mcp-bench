@@ -33,11 +33,14 @@ use TYPO3\McpBench\Support\Paths;
 final readonly class DdevTypo3Target implements Target
 {
     private const SNAPSHOT = 'bench-clean';
+    /** Where DDEV mounts the project inside the web container. */
+    private const CONTAINER_ROOT = '/var/www/html';
 
     private string $workspace;
     private string $projectName;
     private string $typo3Constraint;
     private string $basePackage;
+    private string $database;
     private string $phpVersion;
     private string $docroot;
     private string $adminPassword;
@@ -63,7 +66,7 @@ final readonly class DdevTypo3Target implements Target
         private ProcessRunner $runner,
     ) {
         $options->rejectUnknownKeys([
-            'path', 'project_name', 'typo3', 'base_package', 'php_version', 'docroot', 'admin_password',
+            'path', 'project_name', 'typo3', 'base_package', 'database', 'php_version', 'docroot', 'admin_password',
             'mounts', 'composer_repositories', 'require', 'fixtures', 'configuration',
             'additional_php', 'post_install',
         ]);
@@ -79,6 +82,12 @@ final readonly class DdevTypo3Target implements Target
         // the last version it covered. The base distribution is TYPO3's own and
         // tracks every major.
         $this->basePackage = $options->string('base_package', 'typo3/cms-base-distribution');
+        // SQLite by default, for one reason: reset. Restoring a MySQL snapshot
+        // costs ~16 seconds and happens before every single run — 45 minutes of
+        // a 170-run sweep spent on something that measures nothing. Replacing a
+        // file costs milliseconds. Set `database: mysql` to check a result
+        // against the DBMS production actually runs.
+        $this->database = $options->string('database', 'sqlite');
         $this->phpVersion = $options->string('php_version', '8.3');
         $this->docroot = $options->string('docroot', 'public');
         $this->adminPassword = $options->string('admin_password', 'Bench-Admin-1!');
@@ -154,10 +163,22 @@ final readonly class DdevTypo3Target implements Target
         $this->runPostInstall($progress);
         $this->initialiseGit($progress);
 
-        $progress('taking the clean database snapshot');
-        // `ddev snapshot` ignores -p and silently prints help instead, so it is
-        // always run from inside the project directory.
-        $this->ddev(['snapshot', '--name', self::SNAPSHOT]);
+        $progress('recording the clean database');
+        if ($this->usesSqlite()) {
+            $pristine = $this->pristineDatabaseFile();
+            Fs::ensureDirectory(\dirname($pristine));
+            // Checkpoint first: without it the freshly written pages and content
+            // are still in the write-ahead log and the copy is a database that
+            // looks installed and is empty.
+            $this->checkpointSqlite();
+            if (!copy($this->liveDatabaseFile(), $pristine)) {
+                throw new BenchException(sprintf('could not record the clean database of target %s', $this->name));
+            }
+        } else {
+            // `ddev snapshot` ignores -p and silently prints help instead, so it
+            // is always run from inside the project directory.
+            $this->ddev(['snapshot', '--name', self::SNAPSHOT]);
+        }
 
         // Written last: until it exists, the project on disk is an unfinished
         // build that later commands must not take at face value.
@@ -186,12 +207,51 @@ final readonly class DdevTypo3Target implements Target
         }
         $this->runner->run(['git', 'clean', '-qfd'], $this->workspace, $this->hostEnv(), 120);
 
+        $this->usesSqlite() ? $this->restoreSqlite() : $this->restoreSnapshot();
+
+        $this->exec('vendor/bin/typo3 cache:flush', timeoutSeconds: 120);
+    }
+
+    /**
+     * The whole reason the default database is a file.
+     *
+     * Restoring a MySQL snapshot costs about sixteen seconds and runs before
+     * every single measurement; over a sweep that is most of an hour spent on
+     * something that measures nothing, and it fails often enough to need retry
+     * logic. Copying a file is atomic, instant, and cannot half-succeed.
+     */
+    private function restoreSqlite(): void
+    {
+        $pristine = $this->pristineDatabaseFile();
+        if (!is_file($pristine)) {
+            throw new BenchException(sprintf(
+                'no pristine database for target %s at %s — run `bench target:setup %s`',
+                $this->name,
+                $pristine,
+                $this->name,
+            ));
+        }
+
+        $live = $this->liveDatabaseFile();
+        Fs::ensureDirectory(\dirname($live));
+        // Side files carry the write-ahead log; leaving them behind would
+        // reapply the previous run's writes on top of the restored file.
+        foreach (['', '-wal', '-shm', '-journal'] as $suffix) {
+            if (is_file($live . $suffix)) {
+                unlink($live . $suffix);
+            }
+        }
+        if (!copy($pristine, $live)) {
+            throw new BenchException(sprintf('could not restore the database of target %s', $this->name));
+        }
+    }
+
+    private function restoreSnapshot(): void
+    {
         // A single container hiccup should cost one retry, not a whole sweep.
         for ($attempt = 1; $attempt <= 3; ++$attempt) {
             $result = $this->ddev(['snapshot', 'restore', self::SNAPSHOT], allowFailure: true);
             if (str_contains($result->stdout . $result->stderr, 'was restored')) {
-                $this->exec('vendor/bin/typo3 cache:flush', timeoutSeconds: 120);
-
                 return;
             }
             sleep(5);
@@ -205,15 +265,88 @@ final readonly class DdevTypo3Target implements Target
     }
 
     /**
-     * Runs a snippet inside the container.
+     * Flushes the write-ahead log into the database file.
      *
-     * The script is base64-encoded on the way in. `ddev exec` hands its argument
-     * to a shell inside the container, which re-parses it — so a snippet that
-     * survives one round of quoting is expanded again by the second, and
-     * `$GLOBALS['TYPO3_CONF_VARS']` in a heredoc becomes an unbound variable
-     * error instead of a config file. Base64 contains nothing a shell reacts to,
-     * however many times it is parsed.
+     * Without it the freshly seeded pages and content are still in a side file,
+     * and the copy taken as the pristine database is one that looks installed
+     * and is empty — a failure that would surface as every case being wrong,
+     * with nothing pointing at the cause.
      */
+    private function checkpointSqlite(): void
+    {
+        $script = sprintf(
+            '<?php $db = new PDO(%s); $db->exec("PRAGMA wal_checkpoint(TRUNCATE)");',
+            var_export('sqlite:' . $this->containerDatabaseFile(), true),
+        );
+        $this->execOrFail(
+            sprintf(
+                'echo %s | base64 -d > .bench-checkpoint.php && php .bench-checkpoint.php && rm -f .bench-checkpoint.php',
+                base64_encode($script),
+            ),
+            'checkpointing the database',
+        );
+    }
+
+    /**
+     * The database path as the configuration states it — which is the path
+     * inside the container, because that is where TYPO3 ran when it wrote it.
+     */
+    private function configuredDatabasePath(): string
+    {
+        $settings = $this->workspace . '/config/system/settings.php';
+        if (!is_file($settings)) {
+            throw new BenchException(sprintf('target %s has no config/system/settings.php', $this->name));
+        }
+        /** @var array<string, mixed> $config */
+        $config = require $settings;
+        $path = $config['DB']['Connections']['Default']['path'] ?? null;
+        if (!\is_string($path) || $path === '') {
+            throw new BenchException(sprintf(
+                'target %s is configured for sqlite but its settings.php names no database path',
+                $this->name,
+            ));
+        }
+
+        return $path;
+    }
+
+    /** The same file as the container sees it. */
+    private function containerDatabaseFile(): string
+    {
+        $path = $this->configuredDatabasePath();
+
+        return str_starts_with($path, '/') ? $path : self::CONTAINER_ROOT . '/' . $path;
+    }
+
+    /**
+     * The same file as the host sees it.
+     *
+     * The docroot is a host directory bind-mounted at the container's document
+     * root, so the two views differ only in their prefix — but the copy that
+     * makes reset instant happens on the host, and a container path there is a
+     * file that does not exist.
+     */
+    private function liveDatabaseFile(): string
+    {
+        $path = $this->configuredDatabasePath();
+        if (str_starts_with($path, self::CONTAINER_ROOT . '/')) {
+            return $this->workspace . substr($path, \strlen(self::CONTAINER_ROOT));
+        }
+
+        return str_starts_with($path, '/') ? $path : $this->workspace . '/' . $path;
+    }
+
+    /** Kept outside the workspace, so `git clean` during a reset cannot remove it. */
+    private function pristineDatabaseFile(): string
+    {
+        return $this->paths->var('pristine', $this->name . '.sqlite');
+    }
+
+    private function usesSqlite(): bool
+    {
+        return $this->database === 'sqlite';
+    }
+
     public function exec(string $shell, array $env = [], int $timeoutSeconds = 120): ProcessResult
     {
         $script = "set -eu\n";
@@ -293,7 +426,7 @@ final readonly class DdevTypo3Target implements Target
     private function writeDdevConfig(\Closure $progress): void
     {
         $progress('configuring DDEV');
-        $this->ddev([
+        $config = [
             'config',
             '--project-name=' . $this->projectName,
             '--project-type=typo3',
@@ -301,7 +434,13 @@ final readonly class DdevTypo3Target implements Target
             '--php-version=' . $this->phpVersion,
             '--webserver-type=apache-fpm',
             '--disable-upload-dirs-warning',
-        ]);
+        ];
+        if ($this->usesSqlite()) {
+            // Nothing to run a database server for, and one container less to
+            // start, wait for and keep healthy across a long sweep.
+            $config[] = '--omit-containers=db';
+        }
+        $this->ddev($config);
 
         if ($this->mounts === []) {
             return;
@@ -345,10 +484,16 @@ final readonly class DdevTypo3Target implements Target
         $this->execOrFail(implode(" \\\n && ", $composer), 'composer install', 1800);
 
         $progress('running TYPO3 setup');
+        // TYPO3's own spelling for the driver, not doctrine's: `setup` accepts
+        // mysqli, pdoMysql, postgres and sqlite, and rejects pdo_sqlite.
+        $connection = $this->usesSqlite()
+            ? '--driver=sqlite'
+            : '--driver=mysqli --host=db --port=3306 --dbname=db --username=db --password=db';
         $setup = sprintf(
-            "vendor/bin/typo3 setup -n --driver=mysqli --host=db --port=3306 --dbname=db --username=db --password=db"
-            . " --admin-username=admin --admin-user-password=%s --admin-email=admin@example.com"
-            . " --project-name=%s --server-type=apache --create-site=%s",
+            'vendor/bin/typo3 setup -n %s'
+            . ' --admin-username=admin --admin-user-password=%s --admin-email=admin@example.com'
+            . ' --project-name=%s --server-type=apache --create-site=%s',
+            $connection,
             escapeshellarg($this->adminPassword),
             escapeshellarg('typo3-mcp-bench ' . $this->name),
             escapeshellarg($this->siteUrl()),

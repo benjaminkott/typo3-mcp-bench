@@ -1,3 +1,0 @@
-- **TYPO3 version:** 14.3.6
-- **Core PHP floor (installed typo3/cms-core):** ^8.2 (the project's composer.json declares no constraint, and the DDEV container runs PHP 8.3, which is within the range)
-- **Non-system extensions:** `bench_fixture` (project, in `packages/bench_fixture`)
