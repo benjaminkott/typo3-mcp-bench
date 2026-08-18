@@ -1,0 +1,1 @@
+Added `formatTitle()` at BenchModuleController.php:25 and used it for the overview heading.

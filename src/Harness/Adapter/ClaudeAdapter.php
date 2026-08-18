@@ -151,7 +151,10 @@ final readonly class ClaudeAdapter implements HarnessAdapter
             turns: $parsed->turns,
             durationMs: $result->durationMs,
             failed: $result->timedOut || $parsed->error !== null,
-            error: $result->timedOut ? 'timeout' : $parsed->error,
+            // The process knows whether it was cut for going too long or for
+            // going quiet; flattening both to "timeout" throws away the half
+            // that says which one to fix.
+            error: $result->timedOut ? $result->failureReason() : $parsed->error,
             streamFile: $request->streamFile,
         );
     }

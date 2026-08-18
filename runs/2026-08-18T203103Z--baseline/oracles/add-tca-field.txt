@@ -1,0 +1,1 @@
+expect: TCA column tx_benchfixture_subtitle present on tt_content, in the benchfixture_card showitem, and a DB column of the same name

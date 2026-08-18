@@ -1,0 +1,1 @@
+Done. `formatTitle()` trims and upper-cases the first character, now used for the overview heading.

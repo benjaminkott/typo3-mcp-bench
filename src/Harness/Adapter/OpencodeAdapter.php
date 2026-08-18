@@ -139,7 +139,10 @@ final readonly class OpencodeAdapter implements HarnessAdapter
             // wall clock is what a user actually waits for.
             durationMs: $result->durationMs,
             failed: $result->timedOut,
-            error: $result->timedOut ? 'timeout' : null,
+            // The process knows whether it was cut for going too long or for
+            // going quiet; flattening both to "timeout" throws away the half
+            // that says which one to fix.
+            error: $result->timedOut ? $result->failureReason() : null,
             streamFile: $request->streamFile,
         );
     }
