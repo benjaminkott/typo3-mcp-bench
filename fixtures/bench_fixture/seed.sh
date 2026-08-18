@@ -20,7 +20,7 @@ mkdir -p "$(dirname "$SITE_CONFIG")"
 cat > "$SITE_CONFIG" <<EOF
 base: '${BENCH_SITE_URL}'
 dependencies:
-  - balatd/bench-fixture
+  - typo3-mcp-bench/bench-fixture
 errorHandling:
   -
     errorCode: 404

@@ -1,4 +1,4 @@
-name: balatd/bench-fixture
+name: typo3-mcp-bench/bench-fixture
 label: Benchmark Fixture
 dependencies:
   - typo3/fluid-styled-content

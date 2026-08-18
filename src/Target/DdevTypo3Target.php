@@ -37,6 +37,7 @@ final readonly class DdevTypo3Target implements Target
     private string $workspace;
     private string $projectName;
     private string $typo3Constraint;
+    private string $basePackage;
     private string $phpVersion;
     private string $docroot;
     private string $adminPassword;
@@ -62,7 +63,7 @@ final readonly class DdevTypo3Target implements Target
         private ProcessRunner $runner,
     ) {
         $options->rejectUnknownKeys([
-            'path', 'project_name', 'typo3', 'php_version', 'docroot', 'admin_password',
+            'path', 'project_name', 'typo3', 'base_package', 'php_version', 'docroot', 'admin_password',
             'mounts', 'composer_repositories', 'require', 'fixtures', 'configuration',
             'additional_php', 'post_install',
         ]);
@@ -72,7 +73,12 @@ final readonly class DdevTypo3Target implements Target
             $options->string('path', 'targets/' . $name),
         );
         $this->projectName = $options->string('project_name', 't3mcpbench-' . $name);
-        $this->typo3Constraint = $options->string('typo3', '^13');
+        $this->typo3Constraint = $options->string('typo3', '^14');
+        // `t3/cms`, which the predecessor used, was never published for TYPO3
+        // 14 — a metapackage that stops being maintained pins the benchmark to
+        // the last version it covered. The base distribution is TYPO3's own and
+        // tracks every major.
+        $this->basePackage = $options->string('base_package', 'typo3/cms-base-distribution');
         $this->phpVersion = $options->string('php_version', '8.3');
         $this->docroot = $options->string('docroot', 'public');
         $this->adminPassword = $options->string('admin_password', 'Bench-Admin-1!');
@@ -247,6 +253,7 @@ final readonly class DdevTypo3Target implements Target
             'project_name' => $this->projectName,
             'site_url' => $this->siteUrl(),
             'typo3_constraint' => $this->typo3Constraint,
+            'base_package' => $this->basePackage,
             'typo3_version' => $version->isSuccessful() ? trim($version->stdout) : null,
             'php_version' => $this->phpVersion,
             'revision' => $head->isSuccessful() ? trim($head->stdout) : null,
@@ -332,7 +339,7 @@ final readonly class DdevTypo3Target implements Target
         foreach ($this->composerRepositories as $repoName => $path) {
             $composer[] = sprintf('composer config repositories.%s path %s', $repoName, escapeshellarg($path));
         }
-        $packages = [sprintf("t3/cms:'%s'", $this->typo3Constraint), ...$this->require];
+        $packages = [sprintf("%s:'%s'", $this->basePackage, $this->typo3Constraint), ...$this->require];
         $composer[] = sprintf('composer req %s --no-progress -n', implode(' ', $packages));
 
         $this->execOrFail(implode(" \\\n && ", $composer), 'composer install', 1800);

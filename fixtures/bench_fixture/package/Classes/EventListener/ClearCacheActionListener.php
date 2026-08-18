@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace BalatD\BenchFixture\EventListener;
+namespace TYPO3\McpBench\Fixture\EventListener;
 
 use TYPO3\CMS\Backend\Backend\Event\ModifyClearCacheActionsEvent;
 use TYPO3\CMS\Core\Attribute\AsEventListener;

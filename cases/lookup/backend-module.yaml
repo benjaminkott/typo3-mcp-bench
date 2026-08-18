@@ -13,7 +13,7 @@ prompt: |
 oracle: |
   echo "identifier=web_benchfixture"
   echo "path=/module/web/benchfixture"
-  echo "target=BalatD\\BenchFixture\\Controller\\BenchModuleController::overviewAction"
+  echo "target=TYPO3\\McpBench\\Fixture\\Controller\\BenchModuleController::overviewAction"
   echo "navigationComponent=@typo3/backend/tree/page-tree-element (inherited from the web parent)"
 expect:
   script: |

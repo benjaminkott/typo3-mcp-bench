@@ -1,6 +1,6 @@
 {
-    "name": "balatd/bench-fixture",
-    "description": "Benchmark fixture — seeds enough live state to exercise the typo3-dev-mcp tool surface.",
+    "name": "typo3-mcp-bench/bench-fixture",
+    "description": "Benchmark fixture — seeds enough live state to exercise the typo3-mcp-bench tool surface.",
     "license": "MIT",
     "type": "typo3-cms-extension",
     "require": {
@@ -8,7 +8,7 @@
     },
     "autoload": {
         "psr-4": {
-            "BalatD\\BenchFixture\\": "Classes/"
+            "TYPO3\\McpBench\\Fixture\\": "Classes/"
         }
     },
     "extra": {

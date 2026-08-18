@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace BalatD\BenchFixture\Controller;
+namespace TYPO3\McpBench\Fixture\Controller;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;

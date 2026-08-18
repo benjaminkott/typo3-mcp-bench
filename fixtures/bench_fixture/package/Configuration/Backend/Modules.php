@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use BalatD\BenchFixture\Controller\BenchModuleController;
+use TYPO3\McpBench\Fixture\Controller\BenchModuleController;
 
 return [
     'web_benchfixture' => [
@@ -13,7 +13,7 @@ return [
         'iconIdentifier' => 'content-widget-list',
         'labels' => [
             'title' => 'Benchmark Fixture',
-            'shortDescription' => 'Fixture module for the typo3-dev-mcp benchmark',
+            'shortDescription' => 'Fixture module for the typo3-mcp-bench benchmark',
         ],
         'routes' => [
             '_default' => [
