@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TYPO3\McpBench\Storage;
+
+use TYPO3\McpBench\Cases\BenchCase;
+use TYPO3\McpBench\Config\Arm;
+use TYPO3\McpBench\Grading\Verdict;
+use TYPO3\McpBench\Harness\AgentResult;
+use TYPO3\McpBench\Harness\ToolCall;
+use TYPO3\McpBench\Provision\ProvisionOutcome;
+
+/**
+ * One row of the ledger: one case, under one arm, on one repetition.
+ *
+ * The row is flat and self-describing rather than referring back to the config
+ * — arm, model id, provision and target are written out in full. A ledger read
+ * two years from now, next to a bench.yaml that has moved on, still says
+ * exactly what was measured.
+ */
+final readonly class RunRecord
+{
+    /** @param list<ToolCall> $toolCalls */
+    public function __construct(
+        public string $runId,
+        public string $startedAt,
+        public BenchCase $case,
+        public Arm $arm,
+        public int $rep,
+        public AgentResult $result,
+        public Verdict $verdict,
+        public ProvisionOutcome $provision,
+        public array $toolCalls,
+        public string $responseFile,
+        public ?string $streamFile,
+        public bool $void = false,
+        public ?string $voidReason = null,
+    ) {}
+
+    /** @return array<string, mixed> */
+    public function toArray(): array
+    {
+        $mcpCalls = $this->result->mcpCalls();
+
+        return [
+            'run_id' => $this->runId,
+            'started_at' => $this->startedAt,
+            'case' => $this->case->id,
+            'case_title' => $this->case->displayTitle(),
+            'family' => $this->case->family,
+            'tags' => $this->case->tags,
+            'rep' => $this->rep,
+
+            'arm' => $this->arm->id(),
+            'arm_label' => $this->arm->label(),
+            'harness' => $this->arm->harness->name,
+            'model' => $this->arm->model->name,
+            'model_id' => $this->arm->model->id,
+            'provision' => $this->arm->provision->name,
+            'target' => $this->arm->target->name,
+            'is_control' => $this->arm->isControl(),
+
+            'ok' => !$this->result->failed && !$this->void,
+            'void' => $this->void,
+            'void_reason' => $this->voidReason,
+            'error' => $this->result->error,
+
+            'passed' => $this->verdict->passed,
+            'hallucinated' => $this->verdict->hallucinated,
+            'judge_pending' => $this->verdict->judgePending,
+            'judge_score' => $this->verdict->judgeScore,
+            'verdict_reason' => $this->verdict->reason,
+            'checks' => array_map(static fn ($c): array => $c->toArray(), $this->verdict->checks),
+
+            'turns' => $this->result->turns,
+            'duration_ms' => $this->result->durationMs,
+            ...$this->result->usage->toArray(),
+
+            'tool_calls' => \count($this->toolCalls),
+            'mcp_calls' => \count($mcpCalls),
+            'tool_output_bytes' => $this->result->toolOutputBytes(),
+            'tools' => array_map(static fn (ToolCall $c): array => $c->toArray(), $this->toolCalls),
+            'tool_counts' => $this->result->toolCounts(),
+
+            'provision_valid' => $this->provision->isValid(),
+            'provision_problems' => $this->provision->problems,
+            'attached_servers' => $this->provision->attachedServers,
+
+            'response_file' => basename($this->responseFile),
+            'stream_file' => $this->streamFile !== null ? basename($this->streamFile) : null,
+        ];
+    }
+}

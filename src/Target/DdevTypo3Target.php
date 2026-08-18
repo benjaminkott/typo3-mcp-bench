@@ -1,0 +1,521 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TYPO3\McpBench\Target;
+
+use TYPO3\McpBench\Config\Definition;
+use TYPO3\McpBench\Sandbox\ProcessResult;
+use TYPO3\McpBench\Sandbox\ProcessRunner;
+use TYPO3\McpBench\Support\BenchException;
+use TYPO3\McpBench\Support\Fs;
+use TYPO3\McpBench\Support\Paths;
+
+/**
+ * A real TYPO3 installation in its own DDEV project.
+ *
+ * Two decisions here shape every result the benchmark produces.
+ *
+ * The docroot is a normal host directory, not a container-only volume. Agent
+ * CLIs run on the host, so a container-only target would leave the control arm
+ * with no file access at all — it could reach the project only through `ddev
+ * exec cat` — which handicaps the control and inflates whatever the MCP server
+ * is credited with. Both arms get the file access a real developer has.
+ *
+ * Reset restores a database snapshot *and* the working tree. A code-change case
+ * that adds a TCA field and a database column must leave no trace, or the next
+ * repetition is answering a different question than the first one did.
+ *
+ * Checkouts under test are bind-mounted read-only and pulled in as Composer
+ * path repositories, so the target measures whatever is checked out — not a
+ * published release, and never a copy that has drifted.
+ */
+final readonly class DdevTypo3Target implements Target
+{
+    private const SNAPSHOT = 'bench-clean';
+
+    private string $workspace;
+    private string $projectName;
+    private string $typo3Constraint;
+    private string $phpVersion;
+    private string $docroot;
+    private string $adminPassword;
+    /** @var array<string, string> container path => host path */
+    private array $mounts;
+    /** @var array<string, string> composer repository name => path */
+    private array $composerRepositories;
+    /** @var list<string> */
+    private array $require;
+    /** @var list<string> */
+    private array $fixtures;
+    /** @var array<string, string> */
+    private array $configuration;
+    /** @var list<string> */
+    private array $additionalPhp;
+    /** @var list<string> */
+    private array $postInstall;
+
+    public function __construct(
+        private string $name,
+        Definition $options,
+        private Paths $paths,
+        private ProcessRunner $runner,
+    ) {
+        $options->rejectUnknownKeys([
+            'path', 'project_name', 'typo3', 'php_version', 'docroot', 'admin_password',
+            'mounts', 'composer_repositories', 'require', 'fixtures', 'configuration',
+            'additional_php', 'post_install',
+        ]);
+
+        $this->workspace = $paths->resolve(
+            sprintf('targets.%s.options.path', $name),
+            $options->string('path', 'targets/' . $name),
+        );
+        $this->projectName = $options->string('project_name', 't3mcpbench-' . $name);
+        $this->typo3Constraint = $options->string('typo3', '^13');
+        $this->phpVersion = $options->string('php_version', '8.3');
+        $this->docroot = $options->string('docroot', 'public');
+        $this->adminPassword = $options->string('admin_password', 'Bench-Admin-1!');
+        $this->mounts = $options->stringMap('mounts');
+        $this->composerRepositories = $options->stringMap('composer_repositories');
+        $this->require = $options->stringList('require');
+        $this->fixtures = $options->stringList('fixtures');
+        $this->configuration = $options->stringMap('configuration');
+        $this->additionalPhp = $options->stringList('additional_php');
+        $this->postInstall = $options->stringList('post_install');
+    }
+
+    public function name(): string
+    {
+        return $this->name;
+    }
+
+    public function workspace(): string
+    {
+        return $this->workspace;
+    }
+
+    public function siteUrl(): string
+    {
+        return sprintf('https://%s.ddev.site', $this->projectName);
+    }
+
+    public function unavailableReason(): ?string
+    {
+        if (!$this->hasBinary('ddev')) {
+            return 'ddev is not on PATH';
+        }
+        if (!is_dir($this->workspace . '/.ddev')) {
+            return sprintf('no DDEV project at %s — run `bench target:setup %s`', $this->workspace, $this->name);
+        }
+        if (!is_file($this->workspace . '/.bench-target.json')) {
+            return sprintf('the target at %s is incomplete — a previous setup did not finish', $this->workspace);
+        }
+
+        return null;
+    }
+
+    public function setup(bool $recreate, \Closure $progress): void
+    {
+        if (!$this->hasBinary('ddev')) {
+            throw new BenchException('ddev is required to build a ddev-typo3 target but is not on PATH');
+        }
+        if (is_dir($this->workspace) && $recreate) {
+            $progress(sprintf('removing the existing project at %s', $this->workspace));
+            $this->ddev(['delete', '-Oy'], allowFailure: true);
+            Fs::remove($this->workspace);
+        }
+        if (is_dir($this->workspace)) {
+            throw new BenchException(sprintf(
+                'a target already exists at %s — pass --recreate to rebuild it',
+                $this->workspace,
+            ));
+        }
+
+        Fs::ensureDirectory($this->workspace);
+
+        // Fixtures are staged before `ddev start`: copying them in afterwards
+        // races the bind mount, and Composer then resolves a path repository
+        // against a directory the container has not yet seen.
+        $this->stageFixtures($progress);
+        $this->writeDdevConfig($progress);
+
+        $progress('starting DDEV');
+        $this->ddev(['start']);
+
+        $this->installTypo3($progress);
+        $this->installFixtures($progress);
+        $this->runPostInstall($progress);
+        $this->initialiseGit($progress);
+
+        $progress('taking the clean database snapshot');
+        // `ddev snapshot` ignores -p and silently prints help instead, so it is
+        // always run from inside the project directory.
+        $this->ddev(['snapshot', '--name', self::SNAPSHOT]);
+
+        // Written last: until it exists, the project on disk is an unfinished
+        // build that later commands must not take at face value.
+        Fs::write($this->workspace . '/.bench-target.json', json_encode([
+            'target' => $this->name,
+            'project_name' => $this->projectName,
+            'site_url' => $this->siteUrl(),
+            'typo3' => $this->typo3Constraint,
+            'snapshot' => self::SNAPSHOT,
+        ], \JSON_PRETTY_PRINT) . "\n");
+
+        $progress(sprintf('done — %s/typo3/ (admin / %s)', $this->siteUrl(), $this->adminPassword));
+    }
+
+    public function reset(): void
+    {
+        // `reset --hard` restores the index as well as the working tree; an
+        // arm that staged something must leave no trace either.
+        $reset = $this->runner->run(['git', 'reset', '--hard', '-q', 'HEAD'], $this->workspace, $this->hostEnv(), 120);
+        if (!$reset->isSuccessful()) {
+            throw new BenchException(sprintf(
+                'could not reset the working tree of %s: %s',
+                $this->name,
+                trim($reset->stderr) ?: 'git reset failed',
+            ));
+        }
+        $this->runner->run(['git', 'clean', '-qfd'], $this->workspace, $this->hostEnv(), 120);
+
+        // A single container hiccup should cost one retry, not a whole sweep.
+        for ($attempt = 1; $attempt <= 3; ++$attempt) {
+            $result = $this->ddev(['snapshot', 'restore', self::SNAPSHOT], allowFailure: true);
+            if (str_contains($result->stdout . $result->stderr, 'was restored')) {
+                $this->exec('vendor/bin/typo3 cache:flush', timeoutSeconds: 120);
+
+                return;
+            }
+            sleep(5);
+        }
+
+        throw new BenchException(sprintf(
+            'could not restore the "%s" snapshot in %s after 3 attempts — target state is dirty, aborting',
+            self::SNAPSHOT,
+            $this->name,
+        ));
+    }
+
+    /**
+     * Runs a snippet inside the container.
+     *
+     * The script is base64-encoded on the way in. `ddev exec` hands its argument
+     * to a shell inside the container, which re-parses it — so a snippet that
+     * survives one round of quoting is expanded again by the second, and
+     * `$GLOBALS['TYPO3_CONF_VARS']` in a heredoc becomes an unbound variable
+     * error instead of a config file. Base64 contains nothing a shell reacts to,
+     * however many times it is parsed.
+     */
+    public function exec(string $shell, array $env = [], int $timeoutSeconds = 120): ProcessResult
+    {
+        $script = "set -eu\n";
+        foreach ($env as $key => $value) {
+            $script .= sprintf("export %s=%s\n", $key, escapeshellarg($value));
+        }
+        $script .= $shell;
+
+        return $this->runner->run(
+            ['ddev', 'exec', 'bash', '-c', sprintf('echo %s | base64 -d | bash', base64_encode($script))],
+            $this->workspace,
+            $this->hostEnv(),
+            $timeoutSeconds,
+            input: '',
+        );
+    }
+
+    public function execHost(string $shell, array $env = [], int $timeoutSeconds = 120): ProcessResult
+    {
+        return $this->runner->run(
+            ['bash', '-c', $shell],
+            $this->workspace,
+            [...$this->hostEnv(), ...$env],
+            $timeoutSeconds,
+            input: '',
+        );
+    }
+
+    public function describe(): array
+    {
+        $version = $this->exec('vendor/bin/typo3 --version 2>/dev/null | head -1', timeoutSeconds: 60);
+        $head = $this->runner->run(['git', 'rev-parse', 'HEAD'], $this->workspace, $this->hostEnv(), 15);
+
+        return [
+            'driver' => 'ddev-typo3',
+            'workspace' => $this->workspace,
+            'project_name' => $this->projectName,
+            'site_url' => $this->siteUrl(),
+            'typo3_constraint' => $this->typo3Constraint,
+            'typo3_version' => $version->isSuccessful() ? trim($version->stdout) : null,
+            'php_version' => $this->phpVersion,
+            'revision' => $head->isSuccessful() ? trim($head->stdout) : null,
+        ];
+    }
+
+    // -------------------------------------------------------------- setup steps
+
+    /**
+     * A fixture is `fixtures/<name>/package/` — the TYPO3 extension — plus an
+     * optional `seed.sh` that fills in the live state cases interrogate. The
+     * split keeps seed logic out of the shipped package while letting both
+     * travel together and be reviewed as one thing.
+     */
+    private function stageFixtures(\Closure $progress): void
+    {
+        foreach ($this->fixtures as $fixture) {
+            $source = $this->fixturePackageDir($fixture);
+            $progress(sprintf('staging fixture %s', $fixture));
+            Fs::mirror($source, $this->workspace . '/packages/' . $fixture);
+        }
+    }
+
+    private function fixturePackageDir(string $fixture): string
+    {
+        $base = $this->paths->fixtures() . '/' . $fixture;
+        if (is_dir($base . '/package')) {
+            return $base . '/package';
+        }
+        throw new BenchException(sprintf(
+            "fixture \"%s\" not found — expected the extension at %s/package/",
+            $fixture,
+            $base,
+        ));
+    }
+
+    private function writeDdevConfig(\Closure $progress): void
+    {
+        $progress('configuring DDEV');
+        $this->ddev([
+            'config',
+            '--project-name=' . $this->projectName,
+            '--project-type=typo3',
+            '--docroot=' . $this->docroot,
+            '--php-version=' . $this->phpVersion,
+            '--webserver-type=apache-fpm',
+            '--disable-upload-dirs-warning',
+        ]);
+
+        if ($this->mounts === []) {
+            return;
+        }
+
+        $yaml = "services:\n    web:\n        environment:\n            - TYPO3_CONTEXT=Development/Ddev\n        volumes:\n";
+        foreach ($this->mounts as $containerPath => $hostPath) {
+            $resolved = $this->paths->external($hostPath);
+            if (!is_dir($resolved)) {
+                throw new BenchException(sprintf(
+                    "target %s mounts %s, which does not exist.\n  Point it at a real checkout in bench.yaml (or bench.local.yaml).",
+                    $this->name,
+                    $resolved,
+                ));
+            }
+            // Read-only on purpose: the target must never be able to modify the
+            // thing it is measuring.
+            $yaml .= sprintf(
+                "            - type: bind\n              source: %s\n              target: %s\n              read_only: true\n              consistency: cached\n",
+                $resolved,
+                $containerPath,
+            );
+        }
+        Fs::write($this->workspace . '/.ddev/docker-compose.ext.yaml', $yaml);
+    }
+
+    private function installTypo3(\Closure $progress): void
+    {
+        $progress(sprintf('installing TYPO3 %s', $this->typo3Constraint));
+
+        $composer = ['echo "{}" > composer.json'];
+        $composer[] = sprintf('composer config extra.typo3/cms.web-dir %s', escapeshellarg($this->docroot));
+        $composer[] = 'composer config --no-plugins allow-plugins.typo3/cms-composer-installers true';
+        $composer[] = 'composer config --no-plugins allow-plugins.typo3/class-alias-loader true';
+        foreach ($this->composerRepositories as $repoName => $path) {
+            $composer[] = sprintf('composer config repositories.%s path %s', $repoName, escapeshellarg($path));
+        }
+        $packages = [sprintf("t3/cms:'%s'", $this->typo3Constraint), ...$this->require];
+        $composer[] = sprintf('composer req %s --no-progress -n', implode(' ', $packages));
+
+        $this->execOrFail(implode(" \\\n && ", $composer), 'composer install', 1800);
+
+        $progress('running TYPO3 setup');
+        $setup = sprintf(
+            "vendor/bin/typo3 setup -n --driver=mysqli --host=db --port=3306 --dbname=db --username=db --password=db"
+            . " --admin-username=admin --admin-user-password=%s --admin-email=admin@example.com"
+            . " --project-name=%s --server-type=apache --create-site=%s",
+            escapeshellarg($this->adminPassword),
+            escapeshellarg('typo3-mcp-bench ' . $this->name),
+            escapeshellarg($this->siteUrl()),
+        );
+        $this->execOrFail($setup, 'typo3 setup', 900);
+
+        foreach ($this->configuration as $path => $value) {
+            $this->execOrFail(
+                sprintf('vendor/bin/typo3 configuration:set %s %s', escapeshellarg($path), escapeshellarg($value)),
+                sprintf('configuration:set %s', $path),
+            );
+        }
+
+        if ($this->additionalPhp !== []) {
+            $contents = "<?php\n\n" . implode("\n", $this->additionalPhp) . "\n";
+            $this->execOrFail(
+                sprintf(
+                    'mkdir -p config/system && echo %s | base64 -d > config/system/additional.php',
+                    base64_encode($contents),
+                ),
+                'writing config/system/additional.php',
+            );
+        }
+
+        $this->execOrFail('vendor/bin/typo3 extension:setup && vendor/bin/typo3 cache:flush', 'extension:setup', 600);
+    }
+
+    private function installFixtures(\Closure $progress): void
+    {
+        foreach ($this->fixtures as $fixture) {
+            $progress(sprintf('installing fixture %s', $fixture));
+            $manifest = $this->workspace . '/packages/' . $fixture . '/composer.json';
+            if (!is_file($manifest)) {
+                throw new BenchException(sprintf('fixture %s has no composer.json', $fixture));
+            }
+            $packageName = (string)(json_decode(Fs::read($manifest), true)['name'] ?? '');
+            if ($packageName === '') {
+                throw new BenchException(sprintf('fixture %s declares no package name', $fixture));
+            }
+            $this->execOrFail(sprintf(
+                'composer config repositories.%s path packages/%s && composer req %s --no-progress -n'
+                . ' && vendor/bin/typo3 extension:setup && vendor/bin/typo3 cache:flush',
+                $fixture,
+                $fixture,
+                escapeshellarg($packageName . ":*@dev"),
+            ), sprintf('installing fixture %s', $fixture), 900);
+
+            $this->seedFixture($fixture, $progress);
+        }
+    }
+
+    /**
+     * Runs the fixture's seed script inside the target.
+     *
+     * Seeding is a separate step from installing because it writes live state —
+     * pages, content, site configuration — that the extension alone does not
+     * carry, and that several cases are only meaningful against. The script is
+     * copied in rather than mounted so it is visible to the container
+     * regardless of how the bind mount behaves.
+     */
+    private function seedFixture(string $fixture, \Closure $progress): void
+    {
+        $seed = $this->paths->fixtures() . '/' . $fixture . '/seed.sh';
+        if (!is_file($seed)) {
+            return;
+        }
+
+        $progress(sprintf('seeding fixture %s', $fixture));
+        $inWorkspace = $this->workspace . '/.bench-seed.sh';
+        Fs::write($inWorkspace, Fs::read($seed));
+
+        $result = $this->exec('bash .bench-seed.sh', [
+            'BENCH_TARGET' => $this->name,
+            'BENCH_SITE_URL' => $this->siteUrl(),
+            'BENCH_PROJECT_NAME' => $this->projectName,
+            'BENCH_FIXTURE' => $fixture,
+        ], 600);
+        Fs::remove($inWorkspace);
+
+        if (!$result->isSuccessful()) {
+            throw new BenchException(sprintf(
+                "seeding fixture %s failed\n%s",
+                $fixture,
+                trim(substr($result->stderr ?: $result->stdout, -2000)),
+            ));
+        }
+    }
+
+    private function runPostInstall(\Closure $progress): void
+    {
+        foreach ($this->postInstall as $index => $shell) {
+            $progress(sprintf('post-install step %d', $index + 1));
+            $this->execOrFail($shell, sprintf('post_install[%d]', $index), 900);
+        }
+    }
+
+    private function initialiseGit(\Closure $progress): void
+    {
+        $progress('initialising git for per-run reset');
+        Fs::write($this->workspace . '/.gitignore', implode("\n", [
+            '/vendor/',
+            '/public/_assets/',
+            '/public/fileadmin/_processed_/',
+            '/public/index.php',
+            '/public/typo3',
+            '/var/',
+            // Written after the baseline commit, so it is untracked — and
+            // `git clean` during a reset would delete the very file that says
+            // this target finished building. Ignored files survive `clean -fd`.
+            '/.bench-target.json',
+            '',
+        ]));
+        $this->runner->run(['git', 'init', '-q'], $this->workspace, $this->hostEnv(), 60);
+        $this->runner->run(['git', 'add', '-A'], $this->workspace, $this->hostEnv(), 300);
+        $this->runner->run(
+            ['git', '-c', 'user.email=bench@local', '-c', 'user.name=bench', 'commit', '-qm', 'bench: clean baseline'],
+            $this->workspace,
+            $this->hostEnv(),
+            300,
+        );
+    }
+
+    // -------------------------------------------------------------- primitives
+
+    /** @param list<string> $args */
+    private function ddev(array $args, bool $allowFailure = false): ProcessResult
+    {
+        $result = $this->runner->run(['ddev', ...$args], $this->workspace, $this->hostEnv(), 1800, input: '');
+        if (!$allowFailure && !$result->isSuccessful()) {
+            throw new BenchException(sprintf(
+                "ddev %s failed in %s\n%s",
+                implode(' ', $args),
+                $this->workspace,
+                trim($result->stderr ?: $result->stdout),
+            ));
+        }
+
+        return $result;
+    }
+
+    private function execOrFail(string $shell, string $what, int $timeoutSeconds = 300): void
+    {
+        $result = $this->exec($shell, timeoutSeconds: $timeoutSeconds);
+        if (!$result->isSuccessful()) {
+            throw new BenchException(sprintf(
+                "%s failed in target %s\n%s",
+                $what,
+                $this->name,
+                trim(substr($result->stderr ?: $result->stdout, -2000)),
+            ));
+        }
+    }
+
+    /** @return array<string, string> */
+    private function hostEnv(): array
+    {
+        // ddev and git need the real HOME: the project registry and the docker
+        // context live there. The sandbox applies to agents, not to the tooling
+        // that builds the target.
+        return array_filter([
+            'PATH' => getenv('PATH') ?: '',
+            'HOME' => getenv('HOME') ?: '',
+            'USER' => getenv('USER') ?: '',
+            'DOCKER_HOST' => getenv('DOCKER_HOST') ?: '',
+        ], static fn (string $v): bool => $v !== '');
+    }
+
+    private function hasBinary(string $binary): bool
+    {
+        return $this->runner->run(
+            ['sh', '-c', 'command -v ' . escapeshellarg($binary)],
+            sys_get_temp_dir(),
+            ['PATH' => getenv('PATH') ?: ''],
+            10,
+        )->isSuccessful();
+    }
+}

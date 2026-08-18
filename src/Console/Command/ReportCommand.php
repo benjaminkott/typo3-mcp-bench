@@ -1,0 +1,202 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TYPO3\McpBench\Console\Command;
+
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputArgument;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\OutputInterface;
+use TYPO3\McpBench\Console\BenchCommand;
+use TYPO3\McpBench\Support\BenchException;
+use TYPO3\McpBench\Support\Json;
+
+/**
+ * The three tables the benchmark exists to produce.
+ *
+ * The claim table says whether a provision is worth installing, with the
+ * control arm subtracted so the answer is a delta. The tool ledger says which
+ * tools earn their place. The tuning list says which never fired at all — and
+ * a tool that never fires still costs its schema on every request of every
+ * session, which is what makes that list actionable rather than trivia.
+ */
+#[AsCommand(name: 'report', description: 'Report a run: claim table, per-case deltas and the tool ledger')]
+final class ReportCommand extends BenchCommand
+{
+    protected function handle(InputInterface $input, OutputInterface $output): int
+    {
+        $runs = $this->bench->runs();
+        $runId = $input->getArgument('run');
+        $run = $runId !== null ? $runs->find((string)$runId) : $runs->latest();
+        if ($run === null) {
+            throw new BenchException($runId !== null ? sprintf('no run "%s"', $runId) : 'no runs recorded yet — start one with `bench run`');
+        }
+
+        $summary = $this->bench->aggregator()->summarise($run);
+        Json::writeFile($run->summaryFile(), $summary);
+
+        if ($input->getOption('json')) {
+            $output->writeln(Json::encode($summary, pretty: true));
+
+            return Command::SUCCESS;
+        }
+
+        $this->io->title(sprintf('%s%s', $run->id, $summary['label'] !== '' ? '  ' . $summary['label'] : ''));
+
+        $totals = (array)$summary['totals'];
+        $this->io->writeln(sprintf(
+            ' %d rows · %d measured · %d void · %d errored · %d awaiting judge · $%.4f',
+            (int)$totals['rows'],
+            (int)$totals['measured'],
+            (int)$totals['void'],
+            (int)$totals['errored'],
+            (int)$totals['judge_pending'],
+            (float)$totals['cost_usd'],
+        ));
+        $this->io->newLine();
+
+        $this->claimTable($summary);
+        $this->perCase($summary);
+        $this->toolLedger($summary);
+        $this->contextTax($summary);
+        $this->voids($summary);
+
+        $this->io->writeln(sprintf(' summary: <info>%s</info>', $run->summaryFile()));
+
+        return Command::SUCCESS;
+    }
+
+    protected function configure(): void
+    {
+        $this
+            ->addArgument('run', InputArgument::OPTIONAL, 'Run id; defaults to the most recent run')
+            ->addOption('json', null, InputOption::VALUE_NONE, 'Emit the full summary as JSON');
+    }
+
+    /** @param array<string, mixed> $summary */
+    private function claimTable(array $summary): void
+    {
+        $this->io->section('Claim table');
+        $rows = [];
+        foreach ((array)$summary['arms'] as $arm) {
+            $delta = $arm['delta_vs_control'] ?? null;
+            $rows[] = [
+                $arm['id'] . ($arm['is_control'] ? ' (control)' : ''),
+                sprintf('%d/%d', (int)$arm['passed'], (int)$arm['graded']),
+                $this->formatRate($arm['success_rate']),
+                $delta === null ? '—' : $this->formatDelta($delta['success_rate'] !== null ? $delta['success_rate'] * 100 : null, '%'),
+                $this->formatRate($arm['hallucination_rate']),
+                sprintf('$%.4f', (float)$arm['median_cost_usd']),
+                $arm['cost_per_success'] === null ? '—' : sprintf('$%.4f', (float)$arm['cost_per_success']),
+                (string)(int)$arm['median_input_tokens'],
+                (string)(int)$arm['mcp_calls'],
+            ];
+        }
+        $this->io->table(
+            ['arm', 'passed', 'success', 'Δ vs control', 'halluc.', 'median cost', 'cost/success', 'median in-tok', 'mcp calls'],
+            $rows,
+        );
+    }
+
+    /** @param array<string, mixed> $summary */
+    private function perCase(array $summary): void
+    {
+        $armIds = array_map(static fn (array $a): string => (string)$a['id'], (array)$summary['arms']);
+        if ($armIds === []) {
+            return;
+        }
+
+        $this->io->section('Per case');
+        $rows = [];
+        foreach ((array)$summary['cases'] as $case) {
+            $row = [$case['id'], $case['family']];
+            foreach ($armIds as $armId) {
+                $metrics = $case['arms'][$armId] ?? null;
+                $row[] = $metrics === null
+                    ? '—'
+                    : sprintf('%d/%d', (int)$metrics['passed'], (int)$metrics['graded']);
+            }
+            $rows[] = $row;
+        }
+        $this->io->table(['case', 'family', ...array_map($this->shortArm(...), $armIds)], $rows);
+    }
+
+    /** @param array<string, mixed> $summary */
+    private function toolLedger(array $summary): void
+    {
+        $tools = array_values(array_filter((array)$summary['tools'], static fn (array $t): bool => $t['is_mcp'] === true));
+        if ($tools === []) {
+            return;
+        }
+
+        $this->io->section('Tool ledger (MCP tools that fired)');
+        $rows = [];
+        foreach ($tools as $tool) {
+            $rows[] = [
+                $tool['short_name'],
+                (string)$tool['server'],
+                (string)$tool['calls'],
+                (string)$tool['runs'],
+                $this->formatRate($tool['success_rate_when_used']),
+                $this->bytes((int)$tool['output_bytes']),
+                $this->bytes((int)$tool['mean_output_bytes']),
+            ];
+        }
+        $this->io->table(['tool', 'server', 'calls', 'runs', 'success when used', 'bytes total', 'bytes/call'], $rows);
+    }
+
+    /** @param array<string, mixed> $summary */
+    private function contextTax(array $summary): void
+    {
+        $tax = $summary['context_tax'] ?? null;
+        if (!\is_array($tax) || !isset($tax['measurements'])) {
+            $this->io->writeln(' <comment>no context tax measured for this run</comment> — run <info>bench tax</info> to add it');
+            $this->io->newLine();
+
+            return;
+        }
+
+        $this->io->section('Context tax (paid on every request, used or not)');
+        $rows = [];
+        foreach ((array)$tax['measurements'] as $measurement) {
+            $rows[] = [
+                (string)$measurement['arm'],
+                (string)(int)$measurement['baseline_tokens'],
+                (string)(int)$measurement['provisioned_tokens'],
+                sprintf('+%d', (int)$measurement['tax_tokens']),
+            ];
+        }
+        $this->io->table(['arm', 'without', 'with', 'tax'], $rows);
+    }
+
+    /** @param array<string, mixed> $summary */
+    private function voids(array $summary): void
+    {
+        $voids = (array)($summary['void_runs'] ?? []);
+        if ($voids === []) {
+            return;
+        }
+        $this->io->section('Void runs (excluded from every rate above)');
+        foreach ($voids as $void) {
+            $this->io->writeln(sprintf('  %s / %s rep %s — %s', $void['case'], $void['arm'], $void['rep'], $void['reason']));
+        }
+        $this->io->newLine();
+    }
+
+    private function shortArm(string $armId): string
+    {
+        $parts = explode('.', $armId);
+
+        return \count($parts) >= 3 ? $parts[2] . '/' . $parts[1] : $armId;
+    }
+
+    private function bytes(int $bytes): string
+    {
+        return $bytes >= 1_000_000
+            ? sprintf('%.1fM', $bytes / 1_000_000)
+            : ($bytes >= 1000 ? sprintf('%.1fk', $bytes / 1000) : (string)$bytes);
+    }
+}

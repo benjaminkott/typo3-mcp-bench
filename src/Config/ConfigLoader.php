@@ -1,0 +1,242 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TYPO3\McpBench\Config;
+
+use Symfony\Component\Yaml\Exception\ParseException;
+use Symfony\Component\Yaml\Yaml;
+use TYPO3\McpBench\Support\BenchException;
+use TYPO3\McpBench\Support\Paths;
+
+/**
+ * Reads bench.yaml, overlays bench.local.yaml, and resolves `${...}` references.
+ *
+ * The local overlay exists so machine-specific paths and credentials never have
+ * to be committed: it is deep-merged over the committed file, so a developer
+ * can repoint one MCP checkout without forking the experiment definition.
+ *
+ * Interpolation sources, in order: the `vars:` section, then the process
+ * environment. An unresolved reference is an error rather than an empty string,
+ * because an MCP command silently collapsing to `php /bin/...` would produce a
+ * whole sweep of arms that quietly measure nothing.
+ */
+final readonly class ConfigLoader
+{
+    public function __construct(
+        private Paths $paths,
+    ) {}
+
+    public function load(?string $file = null): BenchConfig
+    {
+        $file ??= $this->paths->configFile();
+        if (!is_file($file)) {
+            throw new BenchException(sprintf(
+                "no configuration at %s\n  The experiment definition is committed as bench.yaml; restore it, or\n  point BENCH_CONFIG at another file.",
+                $file,
+            ));
+        }
+
+        $data = $this->parse($file);
+        $local = $this->paths->localConfigFile();
+        if (is_file($local)) {
+            $data = $this->deepMerge($data, $this->parse($local));
+        }
+
+        // Built in, so a committed config can name paths outside the
+        // repository without hard-coding anyone's home directory.
+        $vars = [
+            'bench_root' => $this->paths->root,
+            'bench_var' => $this->paths->var(),
+        ];
+        foreach ($data['vars'] ?? [] as $key => $value) {
+            $vars[(string)$key] = \is_scalar($value) ? (string)$value : '';
+        }
+        unset($data['vars']);
+        // A var may be written in terms of another (`${bench_root}/../repo` is
+        // the normal way to name a sibling checkout without hard-coding a home
+        // directory), so vars are resolved among themselves before anything
+        // else is. Two passes settle any acyclic chain a config file has reason
+        // to contain; a cycle stops here rather than looping.
+        for ($pass = 0; $pass < 3; ++$pass) {
+            $before = $vars;
+            foreach ($vars as $key => $value) {
+                $vars[$key] = (string)$this->interpolate($value, $vars);
+            }
+            if ($vars === $before) {
+                break;
+            }
+        }
+        $data = $this->interpolate($data, $vars);
+
+        $root = Definition::of('bench', $data);
+        $root->rejectUnknownKeys(['version', 'harnesses', 'models', 'mcp', 'skills', 'provisions', 'targets', 'matrix', 'run', 'judge']);
+
+        $harnesses = [];
+        foreach ($root->children('harnesses') as $name => $def) {
+            $harnesses[$name] = HarnessConfig::fromDefinition($name, $def);
+        }
+        $models = [];
+        foreach ($root->children('models') as $name => $def) {
+            $models[$name] = ModelConfig::fromDefinition($name, $def);
+        }
+        $mcp = [];
+        foreach ($root->children('mcp') as $name => $def) {
+            $server = McpServerConfig::fromDefinition($name, $def);
+            $mcp[$name] = new McpServerConfig(
+                name: $server->name,
+                transport: $server->transport,
+                command: $server->command,
+                url: $server->url,
+                env: $server->env,
+                headers: $server->headers,
+                // Recorded per run so a result can be attributed to a revision
+                // of the server rather than to the server in general.
+                versionRef: $server->versionRef !== null ? $this->paths->external($server->versionRef) : null,
+                description: $server->description,
+            );
+        }
+        $skills = [];
+        foreach ($root->children('skills') as $name => $def) {
+            $set = SkillSetConfig::fromDefinition($name, $def);
+            // Skill sources are usually a checkout outside the repository:
+            // resolved so `..` segments do not survive into the manifest, but
+            // not contained, because reading them never writes anything.
+            $skills[$name] = new SkillSetConfig(
+                name: $set->name,
+                source: $this->paths->external($set->source),
+                only: $set->only,
+                versionRef: $set->versionRef !== null ? $this->paths->external($set->versionRef) : null,
+                description: $set->description,
+            );
+        }
+        $provisions = [];
+        foreach ($root->children('provisions') as $name => $def) {
+            $provisions[$name] = ProvisionConfig::fromDefinition($name, $def);
+        }
+        $targets = [];
+        foreach ($root->children('targets') as $name => $def) {
+            $targets[$name] = TargetConfig::fromDefinition($name, $def);
+        }
+
+        $config = new BenchConfig(
+            harnesses: $harnesses,
+            models: $models,
+            mcpServers: $mcp,
+            skillSets: $skills,
+            provisions: $provisions,
+            targets: $targets,
+            matrix: MatrixConfig::fromDefinition($root->child('matrix')),
+            run: RunSettings::fromDefinition($root->child('run')),
+            judge: JudgeSettings::fromDefinition($root->child('judge')),
+            sourceFile: $file,
+        );
+
+        $this->assertReferencesResolve($config);
+
+        return $config;
+    }
+
+    /** @return array<string, mixed> */
+    private function parse(string $file): array
+    {
+        try {
+            $parsed = Yaml::parseFile($file);
+        } catch (ParseException $e) {
+            throw new BenchException(sprintf('%s is not valid YAML: %s', $file, $e->getMessage()), previous: $e);
+        }
+        if (!\is_array($parsed)) {
+            throw new BenchException(sprintf('%s must contain a mapping', $file));
+        }
+
+        /** @var array<string, mixed> $parsed */
+        return $parsed;
+    }
+
+    /**
+     * Maps merge key by key; lists are replaced wholesale. Replacing is the
+     * behaviour you want for a list of MCP servers in an override — appending
+     * would make it impossible to shorten one.
+     *
+     * @param array<string, mixed> $base
+     * @param array<string, mixed> $overlay
+     *
+     * @return array<string, mixed>
+     */
+    private function deepMerge(array $base, array $overlay): array
+    {
+        foreach ($overlay as $key => $value) {
+            $existing = $base[$key] ?? null;
+            $base[$key] = \is_array($value) && \is_array($existing) && !array_is_list($value) && !array_is_list($existing)
+                ? $this->deepMerge($existing, $value)
+                : $value;
+        }
+
+        return $base;
+    }
+
+    /**
+     * @param array<string, string> $vars
+     */
+    private function interpolate(mixed $value, array $vars): mixed
+    {
+        if (\is_array($value)) {
+            $out = [];
+            foreach ($value as $key => $item) {
+                $out[$key] = $this->interpolate($item, $vars);
+            }
+
+            return $out;
+        }
+        if (!\is_string($value)) {
+            return $value;
+        }
+
+        return preg_replace_callback('/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/', static function (array $m) use ($vars): string {
+            $name = $m[1];
+            // `harness` is bound per arm, not per file — the provisioner substitutes it later.
+            if ($name === 'harness') {
+                return $m[0];
+            }
+            $resolved = $vars[$name] ?? getenv($name);
+            if ($resolved === false || $resolved === '') {
+                throw new BenchException(sprintf(
+                    '${%s} is not defined — add it to the `vars:` section or export it in the environment',
+                    $name,
+                ));
+            }
+
+            return (string)$resolved;
+        }, $value) ?? $value;
+    }
+
+    /** Fails fast on a matrix that names something the file does not define. */
+    private function assertReferencesResolve(BenchConfig $config): void
+    {
+        foreach ($config->matrix->harnesses as $name) {
+            $config->harness($name);
+        }
+        foreach ($config->matrix->models as $name) {
+            $config->model($name);
+        }
+        foreach ($config->matrix->provisions as $name) {
+            $config->provision($name);
+        }
+        foreach ($config->matrix->targets as $name) {
+            $config->target($name);
+        }
+        foreach ($config->provisions as $provision) {
+            foreach ($provision->mcp as $name) {
+                $config->mcpServer($name);
+            }
+            foreach ($provision->skills as $name) {
+                $config->skillSet($name);
+            }
+        }
+        foreach ($config->models as $model) {
+            foreach ($model->harnesses as $name) {
+                $config->harness($name);
+            }
+        }
+    }
+}

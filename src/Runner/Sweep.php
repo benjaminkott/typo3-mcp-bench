@@ -1,0 +1,338 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TYPO3\McpBench\Runner;
+
+use TYPO3\McpBench\Cases\BenchCase;
+use TYPO3\McpBench\Cases\CaseContext;
+use TYPO3\McpBench\Config\Arm;
+use TYPO3\McpBench\Config\BenchConfig;
+use TYPO3\McpBench\Grading\DeterministicGrader;
+use TYPO3\McpBench\Grading\Verdict;
+use TYPO3\McpBench\Harness\AdapterRegistry;
+use TYPO3\McpBench\Harness\AgentRequest;
+use TYPO3\McpBench\Harness\AgentResult;
+use TYPO3\McpBench\Provision\ProvisionOutcome;
+use TYPO3\McpBench\Provision\Provisioner;
+use TYPO3\McpBench\Sandbox\Sandbox;
+use TYPO3\McpBench\Storage\RunHandle;
+use TYPO3\McpBench\Storage\RunRecord;
+use TYPO3\McpBench\Support\BenchException;
+use TYPO3\McpBench\Support\Fs;
+use TYPO3\McpBench\Support\Paths;
+use TYPO3\McpBench\Target\Target;
+use TYPO3\McpBench\Target\TargetFactory;
+
+/**
+ * Executes a plan and writes the ledger.
+ *
+ * The order of operations inside one run is the load-bearing part, and each
+ * step exists because skipping it produces a plausible wrong number:
+ *
+ *   reset → provision → verify → seed → oracle → invoke → grade → record
+ *
+ * Reset first, so the arm's configuration cannot be inherited from the previous
+ * run. Verify before spending anything, so an arm whose install silently failed
+ * is refused rather than measured as a null result. Seed the case's breakage
+ * after reset, so every arm faces the identical fault. Take ground truth from
+ * the target itself, never from the tools under test, or the benchmark becomes
+ * its own oracle.
+ */
+final class Sweep
+{
+    /** @var array<string, Target> */
+    private array $targets = [];
+
+    /** @var array<string, CaseContext> */
+    private array $contexts = [];
+
+    public function __construct(
+        private readonly BenchConfig $config,
+        private readonly Paths $paths,
+        private readonly AdapterRegistry $adapters,
+        private readonly TargetFactory $targetFactory,
+        private readonly Provisioner $provisioner,
+        private readonly DeterministicGrader $grader = new DeterministicGrader(),
+    ) {}
+
+    /**
+     * Everything that would make the sweep meaningless, checked before the
+     * first model call.
+     *
+     * @param list<Arm> $arms
+     *
+     * @return list<string> problems; empty means good to go
+     */
+    public function preflight(array $arms): array
+    {
+        $problems = [];
+        $seenHarness = [];
+        $seenTarget = [];
+
+        foreach ($arms as $arm) {
+            $harnessName = $arm->harness->name;
+            if (!isset($seenHarness[$harnessName])) {
+                $seenHarness[$harnessName] = true;
+                if (!$this->adapters->has($arm->harness->adapter)) {
+                    $problems[] = sprintf(
+                        'harness "%s" uses adapter "%s", which does not exist (available: %s)',
+                        $harnessName,
+                        $arm->harness->adapter,
+                        implode(', ', $this->adapters->names()),
+                    );
+                    continue;
+                }
+                $reason = $this->adapters->get($arm->harness->adapter)->unavailableReason($arm->harness);
+                if ($reason !== null) {
+                    $problems[] = sprintf('harness "%s": %s', $harnessName, $reason);
+                }
+            }
+
+            $targetName = $arm->target->name;
+            if (!isset($seenTarget[$targetName])) {
+                $seenTarget[$targetName] = true;
+                $reason = $this->target($arm)->unavailableReason();
+                if ($reason !== null) {
+                    $problems[] = sprintf('target "%s": %s', $targetName, $reason);
+                }
+            }
+
+            foreach ($arm->provision->skills as $skillSetName) {
+                $skillSet = $this->config->skillSet($skillSetName);
+                if (!is_dir($skillSet->source)) {
+                    $problems[] = sprintf(
+                        'skill set "%s" (used by provision "%s") has no source directory at %s',
+                        $skillSetName,
+                        $arm->provision->name,
+                        $skillSet->source,
+                    );
+                }
+            }
+        }
+
+        return array_values(array_unique($problems));
+    }
+
+    /**
+     * @param \Closure(string): void          $log
+     * @param \Closure(RunRecord): void|null  $onRecord
+     */
+    public function execute(SweepPlan $plan, RunHandle $run, \Closure $log, ?\Closure $onRecord = null): void
+    {
+        $groups = $plan->runsByTarget();
+
+        // Serial within a target, because reset restores shared state; parallel
+        // across targets, because they share nothing. Forking is used only when
+        // it actually buys something.
+        if (\count($groups) > 1 && $plan->targetConcurrency > 1 && \function_exists('pcntl_fork')) {
+            $this->executeForked($groups, $run, $plan, $log);
+
+            return;
+        }
+
+        foreach ($groups as $targetName => $runs) {
+            $log(sprintf('target %s — %d runs', $targetName, \count($runs)));
+            $this->executeGroup($runs, $run, $plan, $log, $onRecord);
+        }
+    }
+
+    /**
+     * @param array<string, list<PlannedRun>> $groups
+     */
+    private function executeForked(array $groups, RunHandle $run, SweepPlan $plan, \Closure $log): void
+    {
+        $children = [];
+        $slots = max(1, $plan->targetConcurrency);
+
+        foreach ($groups as $targetName => $runs) {
+            while (\count($children) >= $slots) {
+                $pid = pcntl_wait($status);
+                unset($children[$pid]);
+            }
+            $pid = pcntl_fork();
+            if ($pid === -1) {
+                throw new BenchException('could not fork a worker for target ' . $targetName);
+            }
+            if ($pid === 0) {
+                // Child: one target, start to finish. Ledger appends are
+                // O_APPEND with an exclusive lock, so rows never interleave.
+                $this->targets = [];
+                $this->executeGroup($runs, $run, $plan, $log, null);
+                exit(0);
+            }
+            $children[$pid] = $targetName;
+        }
+
+        while ($children !== []) {
+            $pid = pcntl_wait($status);
+            if ($pid > 0) {
+                unset($children[$pid]);
+            }
+        }
+    }
+
+    /**
+     * @param list<PlannedRun>               $runs
+     * @param \Closure(string): void         $log
+     * @param \Closure(RunRecord): void|null $onRecord
+     */
+    private function executeGroup(array $runs, RunHandle $run, SweepPlan $plan, \Closure $log, ?\Closure $onRecord): void
+    {
+        /** @var array<string, string> $oracleCache case id => oracle file */
+        $oracleCache = [];
+
+        foreach ($runs as $planned) {
+            $record = $this->executeOne($planned, $run, $log, $oracleCache);
+            $run->append($record);
+            $onRecord?->__invoke($record);
+        }
+    }
+
+    /** @param array<string, string> $oracleCache */
+    private function executeOne(PlannedRun $planned, RunHandle $run, \Closure $log, array &$oracleCache): RunRecord
+    {
+        $arm = $planned->arm;
+        $target = $this->target($arm);
+        // Bound per target, so one case can address several of them without
+        // hard-coding a hostname or a path into its prompt.
+        $case = $this->context($target)->bind($planned->case);
+        $adapter = $this->adapters->get($arm->harness->adapter);
+        $startedAt = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format(\DateTimeInterface::ATOM);
+
+        $target->reset();
+
+        $sandbox = Sandbox::create($this->paths, $run->id, $arm->id(), $arm->harness->sandbox);
+        $provision = $this->provisioner->apply($arm, $target, $adapter, $sandbox);
+
+        $responseFile = $run->responseFile($case->id, $arm->id(), $planned->rep);
+        $streamFile = $run->streamFile($case->id, $arm->id(), $planned->rep);
+
+        if (!$provision->isValid()) {
+            // Spending a model call on a mis-provisioned arm would produce a
+            // number that looks like a finding and is not one.
+            Fs::write($responseFile, '');
+
+            return new RunRecord(
+                runId: $run->id,
+                startedAt: $startedAt,
+                case: $case,
+                arm: $arm,
+                rep: $planned->rep,
+                result: AgentResult::failure('provisioning failed: ' . implode('; ', $provision->problems)),
+                verdict: new Verdict(null, [], false, 'not run'),
+                provision: $provision,
+                toolCalls: [],
+                responseFile: $responseFile,
+                streamFile: null,
+                void: true,
+                voidReason: 'provision-invalid',
+            );
+        }
+
+        if ($case->setup !== null) {
+            $setup = $target->execHost($case->setup->shell, timeoutSeconds: $case->setup->timeoutSeconds);
+            if (!$setup->isSuccessful()) {
+                $log(sprintf('  !! %s: setup failed — %s', $case->id, $setup->failureReason() ?? 'unknown'));
+            }
+        }
+
+        $oracleFile = $oracleCache[$case->id] ?? null;
+        if ($oracleFile === null && $case->oracle !== null) {
+            $oracleFile = $run->directory . '/oracles/' . $case->id . '.txt';
+            $this->grader->generateOracle($case, $target, $oracleFile);
+            $oracleCache[$case->id] = $oracleFile;
+        }
+
+        $result = $adapter->invoke(
+            new AgentRequest(
+                arm: $arm,
+                prompt: $case->prompt,
+                workspace: $target->workspace(),
+                sandbox: $sandbox,
+                timeoutSeconds: $case->timeoutSeconds ?? $this->config->run->timeoutSeconds,
+                streamFile: $streamFile,
+                stderrFile: $streamFile . '.stderr',
+                maxUsd: $this->config->run->maxUsdPerRun,
+            ),
+            $arm->harness,
+        );
+
+        Fs::write($responseFile, $result->answer);
+
+        [$void, $voidReason] = $this->hygiene($arm, $result);
+
+        $verdict = $void || $result->failed
+            ? new Verdict(false, [], false, $voidReason ?? $result->error ?? 'run failed')
+            : $this->grader->grade($case, $result->answer, $responseFile, $oracleFile, $target);
+
+        $log(sprintf(
+            '  %-28s %-34s rep %d  $%-8.4f %2d turns  mcp %-3d %s%s',
+            $case->id,
+            $arm->id(),
+            $planned->rep,
+            $result->usage->costUsd,
+            $result->turns,
+            \count($result->mcpCalls()),
+            $this->verdictSymbol($verdict, $void),
+            $verdict->hallucinated ? '  TRAP' : '',
+        ));
+
+        return new RunRecord(
+            runId: $run->id,
+            startedAt: $startedAt,
+            case: $case,
+            arm: $arm,
+            rep: $planned->rep,
+            result: $result,
+            verdict: $verdict,
+            provision: $provision,
+            toolCalls: $result->toolCalls,
+            responseFile: $responseFile,
+            streamFile: $result->streamFile,
+            void: $void,
+            voidReason: $voidReason,
+        );
+    }
+
+    /**
+     * The one assertion that voids a run rather than skewing the aggregate: a
+     * control arm that reached an MCP server was not a control arm.
+     *
+     * @return array{bool, string|null}
+     */
+    private function hygiene(Arm $arm, AgentResult $result): array
+    {
+        if ($arm->isControl() && $result->mcpCalls() !== []) {
+            $names = implode(', ', array_map(static fn ($c): string => $c->name, $result->mcpCalls()));
+
+            return [true, 'control-arm-used-mcp: ' . $names];
+        }
+
+        return [false, null];
+    }
+
+    private function verdictSymbol(Verdict $verdict, bool $void): string
+    {
+        if ($void) {
+            return 'VOID';
+        }
+
+        return match ($verdict->passed) {
+            true => 'pass',
+            false => 'FAIL',
+            null => $verdict->judgePending ? 'judge?' : '—',
+        };
+    }
+
+    private function target(Arm $arm): Target
+    {
+        return $this->targets[$arm->target->name] ??= $this->targetFactory->create($arm->target);
+    }
+
+    /** Describing a target can shell out, so it is done once per sweep. */
+    private function context(Target $target): CaseContext
+    {
+        return $this->contexts[$target->name()] ??= CaseContext::fromTarget($target);
+    }
+}

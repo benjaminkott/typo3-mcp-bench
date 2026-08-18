@@ -1,0 +1,42 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The benchmark CLI.
+ *
+ * Everything the benchmark does is a subcommand here, and everything it writes
+ * stays inside this repository — see `bench doctor` for what it can reach and
+ * `docs/architecture.md` for why it is built this way.
+ */
+
+use TYPO3\McpBench\Bench;
+use TYPO3\McpBench\Console\Application;
+
+$autoloadCandidates = [
+    __DIR__ . '/../vendor/autoload.php',
+    __DIR__ . '/../../../autoload.php',
+];
+
+$loaded = false;
+foreach ($autoloadCandidates as $candidate) {
+    if (is_file($candidate)) {
+        require $candidate;
+        $loaded = true;
+        break;
+    }
+}
+
+if (!$loaded) {
+    fwrite(STDERR, "Dependencies are not installed. Run: composer install\n");
+    exit(1);
+}
+
+// Long sweeps are the normal case, and a CLI that dies at 30 seconds would take
+// the whole run's ledger with it.
+set_time_limit(0);
+
+$bench = Bench::create(dirname(__DIR__), getenv('BENCH_CONFIG') ?: null);
+
+exit((new Application($bench))->run());
