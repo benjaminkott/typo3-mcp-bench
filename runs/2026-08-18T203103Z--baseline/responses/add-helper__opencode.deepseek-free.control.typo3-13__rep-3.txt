@@ -1,1 +1,0 @@
-Added `formatTitle()` and used it in `overviewAction`. `trim()` runs first, then `ucfirst()` upper-cases the first character of the trimmed result.

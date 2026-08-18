@@ -1,1 +1,0 @@
-Done. Added `formatTitle()` (trims + `ucfirst`) and used it for the heading in `overviewAction`.

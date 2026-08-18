@@ -175,13 +175,18 @@ provisions:
 # arm unable to read a single file and inflate every other arm's result.
 
 targets:
-  typo3-13:
+  typo3-14:
     driver: ddev-typo3
-    description: Vanilla TYPO3 13 with the benchmark fixture. The floor, not the average.
+    description: >
+      Vanilla TYPO3 14 with the benchmark fixture. The current stable, and the
+      version where a knowledge server should matter most: a model's training
+      data covers the older LTS far better, so this is where the gap the server
+      exists to close is widest. Measuring only on 13.4 measures it where the
+      model needs it least.
     options:
-      path: targets/typo3-13
-      project_name: t3mcpbench-13
-      typo3: "^13"
+      path: targets/typo3-14
+      project_name: t3mcpbench-14
+      typo3: "^14"
       php_version: "8.3"
       mounts:
         /var/www/dev-companion: ${DEV_COMPANION_REPO}
@@ -229,7 +234,7 @@ matrix:
   # the install got wrong. The dissection arms stay defined above and are one
   # flag away when the question becomes which half of a gain is which.
   provision: [control, shipped]
-  target: [typo3-13]
+  target: [typo3-14]
 
 # ------------------------------------------------------------------------- run
 
@@ -242,7 +247,11 @@ run:
   # was a request that emitted one event and then nothing for eight minutes, so
   # silence is the signal rather than elapsed time — and long-but-working runs
   # are never cut, which would bias against the arm that does more work.
-  timeout: 480
+  # Raised past the longest observed working run with room to spare. Safe to be
+  # generous now that idle_timeout catches a stall after two minutes of silence:
+  # a tight total budget would cut long-but-working runs, biasing against
+  # whichever arm does more work — which is the arm under test.
+  timeout: 720
   idle_timeout: 120
   # Infrastructure failures only: a timed-out or crashed invocation is retried
   # once, a wrong answer never is.

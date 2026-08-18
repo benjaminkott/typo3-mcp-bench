@@ -1,1 +1,0 @@
-Done. Added `formatTitle()` which trims and upper-cases the first character, and used it for the `overviewAction` heading.

@@ -1,6 +1,0 @@
-Done. The column `tx_benchfixture_subtitle varchar(255)` now exists in `tt_content` and the schema is in sync.
-
-Changes:
-- `Configuration/TCA/Overrides/tt_content.php`: added `tx_benchfixture_subtitle` as an input field (max 255, trimmed), shown directly after `tx_benchfixture_teaser` in the `benchfixture_card` showitem
-- `ext_tables.sql`: added the matching `varchar(255) DEFAULT '' NOT NULL` column
-- Applied via `ddev typo3 database:updateschema "*.add"` — 1 field added, no remaining schema changes
