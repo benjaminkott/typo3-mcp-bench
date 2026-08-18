@@ -16,14 +16,16 @@ namespace TYPO3\McpBench\Provision;
 final readonly class ProvisionOutcome
 {
     /**
-     * @param list<string> $artefacts       workspace-relative paths written
+     * @param list<string> $artefacts       workspace-relative paths the provision declared
      * @param list<string> $attachedServers MCP servers the harness config names
      * @param list<string> $problems        why this arm is not what it claims to be
+     * @param list<string> $footprint       every workspace path provisioning actually changed
      */
     public function __construct(
         public array $artefacts = [],
         public array $attachedServers = [],
         public array $problems = [],
+        public array $footprint = [],
     ) {}
 
     public function isValid(): bool
@@ -38,6 +40,7 @@ final readonly class ProvisionOutcome
             'artefacts' => $this->artefacts,
             'attached_servers' => $this->attachedServers,
             'problems' => $this->problems,
+            'footprint' => $this->footprint,
         ];
     }
 }

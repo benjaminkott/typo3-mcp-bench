@@ -37,7 +37,7 @@ final class FixtureCaptureCommand extends BenchCommand
     protected function handle(InputInterface $input, OutputInterface $output): int
     {
         $config = $this->bench->config();
-        $target = $this->bench->targets()->create($config->target((string)$input->getArgument('target')));
+        $target = $this->bench->targets()->create($config->target((string)$input->getArgument('target')), $config->provisionedSubjects());
 
         if (!$target instanceof DdevTypo3Target) {
             throw new BenchException('only a ddev-typo3 target carries a database to capture');

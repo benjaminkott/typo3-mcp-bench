@@ -1,0 +1,4 @@
+name: riverside/site-package
+label: Riverside
+dependencies:
+  - typo3/fluid-styled-content

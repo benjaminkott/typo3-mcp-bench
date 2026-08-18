@@ -205,7 +205,7 @@ final class Sweep
         $adapter = $this->adapters->get($arm->harness->adapter);
         $startedAt = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format(\DateTimeInterface::ATOM);
 
-        $target->reset();
+        $target->reset($arm->provision->subject);
 
         $sandbox = Sandbox::create($this->paths, $run->id, $arm->id(), $arm->harness->sandbox);
         $provision = $this->provisioner->apply($arm, $target, $adapter, $sandbox);
@@ -284,7 +284,7 @@ final class Sweep
                 $attempt,
                 $attempts - 1,
             ));
-            $target->reset();
+            $target->reset($arm->provision->subject);
             $this->provisioner->apply($arm, $target, $adapter, $sandbox);
         }
 
@@ -366,7 +366,10 @@ final class Sweep
 
     private function target(Arm $arm): Target
     {
-        return $this->targets[$arm->target->name] ??= $this->targetFactory->create($arm->target);
+        return $this->targets[$arm->target->name] ??= $this->targetFactory->create(
+            $arm->target,
+            $this->config->provisionedSubjects(),
+        );
     }
 
     /** Describing a target can shell out, so it is done once per sweep. */

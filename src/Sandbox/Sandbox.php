@@ -38,7 +38,11 @@ final readonly class Sandbox
     public static function create(Paths $paths, string $runId, string $slot, ?SandboxConfig $config): self
     {
         $base = $paths->var('sandbox', Fs::slug($runId), Fs::slug($slot));
-        $home = $base . '/home';
+        // The directory is named after the arm so a failed run can be found by
+        // hand; HOME points one level deeper at a name that carries none of it,
+        // because $HOME is legible to the agent and "…/shipped.typo3-14/" would
+        // tell it which arm it is in.
+        $home = $base . '/home/dev';
         $tmp = $base . '/tmp';
 
         foreach ([$home, $tmp, $home . '/.config', $home . '/.local/share', $home . '/.cache', $home . '/.local/state'] as $dir) {
@@ -64,9 +68,6 @@ final readonly class Sandbox
         $env['XDG_CACHE_HOME'] = $home . '/.cache';
         $env['XDG_STATE_HOME'] = $home . '/.local/state';
         $env['TMPDIR'] = $tmp;
-        // Marks the environment for anything that wants to know it is being measured.
-        $env['TYPO3_MCP_BENCH'] = '1';
-        $env['TYPO3_MCP_BENCH_RUN'] = $runId;
 
         foreach ($config->env as $name => $value) {
             $env[$name] = $value;

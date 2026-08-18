@@ -6,6 +6,7 @@ namespace TYPO3\McpBench\Provision;
 
 use TYPO3\McpBench\Config\Arm;
 use TYPO3\McpBench\Config\BenchConfig;
+use TYPO3\McpBench\Config\SubjectConfig;
 use TYPO3\McpBench\Harness\HarnessAdapter;
 use TYPO3\McpBench\Harness\ProvisionPlan;
 use TYPO3\McpBench\Sandbox\Sandbox;
@@ -22,11 +23,20 @@ use TYPO3\McpBench\Target\Target;
  * For a target that cannot reset, the adapter's declared artefact paths are
  * removed as a fallback.
  *
- * Two provisioning styles are supported and they measure different things. The
- * declarative one writes exactly the servers and skills bench.yaml names, which
- * isolates the tools. The installer one runs the package's real install command,
- * which measures what a user actually gets — including whatever defaults the
- * installer picks and any skills it ships alongside the server.
+ * Three provisioning styles, measuring different things.
+ *
+ * `subject:` is the normal one: the package is already in the workspace, because
+ * the master this run was copied from had it installed, and all that is left is
+ * to run its own install command with the arm's harness bound. What that command
+ * produces is not declared anywhere — it is read back afterwards as the
+ * difference between the workspace and the master. A package that starts
+ * shipping a new skill, or stops shipping one, is measured correctly the next
+ * time the target is built, with nothing to update by hand.
+ *
+ * `installer:` is the same idea for a package that is already in the target for
+ * some other reason, and `mcp:`/`skills:` are declarative reconstructions kept
+ * for dissection arms — the only case where saying exactly what to equip is the
+ * point rather than a liability.
  */
 final readonly class Provisioner
 {
@@ -40,6 +50,7 @@ final readonly class Provisioner
 
         return new ProvisionPlan(
             provisionName: $provision->name,
+            subject: $provision->subject !== null ? $this->config->subject($provision->subject) : null,
             mcpServers: array_map($this->config->mcpServer(...), $provision->mcp),
             skillSets: array_map($this->config->skillSet(...), $provision->skills),
             instructions: $provision->instructions,
@@ -53,11 +64,26 @@ final readonly class Provisioner
         $workspace = $target->workspace();
         $problems = [];
 
-        if ($plan->installer !== null) {
+        if ($plan->subject !== null) {
+            // The harness baseline is written first, even though the installer
+            // is about to write to the same file. It carries the policy that
+            // has to hold for every arm equally — web search and fetch off —
+            // and an arm that silently kept them because its provisioning took
+            // a different code path would be measured against a control that
+            // did not have them. The installer merges its server on top; if it
+            // overwrites instead, `subject:inspect` shows opencode.json in the
+            // footprint and the policy check below fails.
+            $adapter->provision($plan, $arm->harness, $workspace);
+            $artefacts = $this->runSubjectInstall($plan->subject, $arm, $target);
+        } elseif ($plan->installer !== null) {
             $artefacts = $this->runInstaller($plan, $arm, $target);
         } else {
             $artefacts = $adapter->provision($plan, $arm->harness, $workspace);
         }
+
+        // Read back before anything else looks at the workspace: this is the
+        // only moment at which the difference is purely what provisioning did.
+        $footprint = $target->changesSinceReset($arm->provision->subject);
 
         $attached = $adapter->attachedMcpServers($workspace, $sandbox, $arm->harness);
 
@@ -67,7 +93,24 @@ final readonly class Provisioner
             $problems[] = sprintf('control arm has MCP server(s) attached: %s', implode(', ', $attached));
         }
 
-        if ($plan->installer === null) {
+        if ($plan->subject !== null) {
+            // The failure this catches is specific and expensive. Several TYPO3
+            // MCP packages write `.mcp.json`, which is Claude Code's format;
+            // opencode reads `opencode.json` and would never load the server.
+            // The arm would run, answer, and be scored as "the tool did not
+            // help" when the tool was never connected. Void says so instead.
+            if ($attached === []) {
+                $problems[] = sprintf(
+                    'subject "%s" installed but attached no MCP server under harness "%s"'
+                    . ' — its installer may write a configuration format this harness does not read',
+                    $plan->subject->name,
+                    $arm->harness->name,
+                );
+            }
+            if ($footprint === []) {
+                $problems[] = sprintf('subject "%s" installed but changed nothing in the workspace', $plan->subject->name);
+            }
+        } elseif ($plan->installer === null) {
             $missing = array_diff($plan->mcpServerNames(), $attached);
             if ($missing !== []) {
                 $problems[] = sprintf('MCP server(s) not attached after provisioning: %s', implode(', ', $missing));
@@ -76,9 +119,19 @@ final readonly class Provisioner
             $problems[] = 'the installer ran but attached no MCP server and declared no artefacts to verify';
         }
 
-        foreach ($plan->installer !== null ? $plan->installer->artefacts : [] as $artefact) {
+        // Optional, and rarely worth writing: the footprint already reports
+        // what appeared. An explicit artefact is for the one file whose absence
+        // would otherwise pass unnoticed.
+        $declared = [];
+        if ($plan->subject !== null) {
+            $declared = $plan->subject->artefacts;
+        } elseif ($plan->installer !== null) {
+            $declared = $plan->installer->artefacts;
+        }
+
+        foreach ($declared as $artefact) {
             if (!file_exists($workspace . '/' . ltrim($artefact, '/'))) {
-                $problems[] = sprintf('installer artefact missing: %s', $artefact);
+                $problems[] = sprintf('declared artefact missing after provisioning: %s', $artefact);
             }
         }
 
@@ -88,7 +141,7 @@ final readonly class Provisioner
             }
         }
 
-        return new ProvisionOutcome($artefacts, $attached, $problems);
+        return new ProvisionOutcome($artefacts, $attached, $problems, $footprint);
     }
 
     /**
@@ -103,6 +156,41 @@ final readonly class Provisioner
                 Fs::remove($full);
             }
         }
+    }
+
+    /**
+     * Runs the subject's own install command.
+     *
+     * Composer already put the package there when the master was built, so this
+     * is only the part that depends on the arm: `${harness}` is bound here
+     * because it is the one placeholder the config loader cannot resolve, being
+     * per arm rather than per file.
+     *
+     * @return list<string>
+     */
+    private function runSubjectInstall(SubjectConfig $subject, Arm $arm, Target $target): array
+    {
+        if ($subject->install === []) {
+            return $subject->artefacts;
+        }
+
+        $command = array_map(
+            static fn (string $part): string => str_replace('${harness}', $arm->harness->name, $part),
+            $subject->install,
+        );
+        $shell = implode(' ', array_map(escapeshellarg(...), $command));
+        $result = $target->exec($shell, $subject->installEnv, 600);
+
+        if (!$result->isSuccessful()) {
+            throw new BenchException(sprintf(
+                "the install command for subject \"%s\" failed:\n  %s\n%s",
+                $subject->name,
+                $shell,
+                trim(substr($result->stderr ?: $result->stdout, -1500)),
+            ));
+        }
+
+        return $subject->artefacts;
     }
 
     /** @return list<string> */

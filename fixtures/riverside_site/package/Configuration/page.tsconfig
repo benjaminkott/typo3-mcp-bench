@@ -1,0 +1,36 @@
+mod.web_layout.BackendLayouts.riversideTwoColumn {
+    title = Two column
+    icon = EXT:riverside_site/Resources/Public/Icons/Extension.svg
+    config {
+        backend_layout {
+            colCount = 2
+            rowCount = 1
+            rows {
+                1 {
+                    columns {
+                        1 {
+                            name = Main
+                            colPos = 0
+                        }
+                        2 {
+                            name = Sidebar
+                            colPos = 2
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+TCEFORM.tt_content.tx_riversidesite_level {
+    altLabels.0 = Muted (Riverside)
+    altLabels.30 = Hero (Riverside)
+    removeItems = 20
+}
+
+TCEFORM.tt_content.CType.removeItems = html
+
+TCEMAIN.table.tt_content {
+    disablePrependAtCopy = 1
+}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TYPO3\McpBench\Target;
 
 use TYPO3\McpBench\Config\Definition;
+use TYPO3\McpBench\Config\SubjectConfig;
 use TYPO3\McpBench\Sandbox\ProcessResult;
 use TYPO3\McpBench\Sandbox\ProcessRunner;
 use TYPO3\McpBench\Support\BenchException;
@@ -32,7 +33,13 @@ use TYPO3\McpBench\Support\Paths;
  */
 final readonly class DdevTypo3Target implements Target
 {
-    private const SNAPSHOT = 'bench-clean';
+    private const SNAPSHOT = 'clean';
+    /**
+     * The master with no subject installed. Named rather than implied, because
+     * `var/master/<target>/` now holds one directory per arm's starting state
+     * and the control arm's is one of them, not the parent of the others.
+     */
+    private const BASE_MASTER = '@base';
     /** Where DDEV mounts the project inside the web container. */
     private const CONTAINER_ROOT = '/var/www/html';
 
@@ -58,15 +65,18 @@ final readonly class DdevTypo3Target implements Target
     private array $additionalPhp;
     /** @var list<string> */
     private array $postInstall;
+    private string $projectTitle;
 
+    /** @param list<SubjectConfig> $subjects */
     public function __construct(
         private string $name,
         Definition $options,
         private Paths $paths,
         private ProcessRunner $runner,
+        private array $subjects = [],
     ) {
         $options->rejectUnknownKeys([
-            'path', 'project_name', 'typo3', 'base_package', 'database', 'php_version', 'docroot', 'admin_password',
+            'path', 'project_name', 'project_title', 'typo3', 'base_package', 'database', 'php_version', 'docroot', 'admin_password',
             'mounts', 'composer_repositories', 'require', 'fixtures', 'configuration',
             'additional_php', 'post_install',
         ]);
@@ -75,7 +85,11 @@ final readonly class DdevTypo3Target implements Target
             sprintf('targets.%s.options.path', $name),
             $options->string('path', 'targets/' . $name),
         );
-        $this->projectName = $options->string('project_name', 't3mcpbench-' . $name);
+        $this->projectName = $options->string('project_name', $name);
+        // What TYPO3 prints in the backend and writes into settings.php. It is
+        // the first thing an agent reads about the project it has been dropped
+        // into, so it names the site, never the experiment.
+        $this->projectTitle = $options->string('project_title', $this->projectName);
         $this->typo3Constraint = $options->string('typo3', '^14');
         // `t3/cms`, which the predecessor used, was never published for TYPO3
         // 14 — a metapackage that stops being maintained pins the benchmark to
@@ -90,7 +104,7 @@ final readonly class DdevTypo3Target implements Target
         $this->database = $options->string('database', 'sqlite');
         $this->phpVersion = $options->string('php_version', '8.3');
         $this->docroot = $options->string('docroot', 'public');
-        $this->adminPassword = $options->string('admin_password', 'Bench-Admin-1!');
+        $this->adminPassword = $options->string('admin_password', 'Local-Dev-1!');
         $this->mounts = $options->stringMap('mounts');
         $this->composerRepositories = $options->stringMap('composer_repositories');
         $this->require = $options->stringList('require');
@@ -128,6 +142,16 @@ final readonly class DdevTypo3Target implements Target
         }
         if (!is_dir($this->masterDirectory())) {
             return sprintf('target %s has no master to copy runs from — run `bench target:setup %s`', $this->name, $this->name);
+        }
+        foreach ($this->subjects as $subject) {
+            if (!is_dir($this->masterDirectory($subject->name))) {
+                return sprintf(
+                    'target %s has no master for subject "%s" — run `bench target:setup %s --recreate`',
+                    $this->name,
+                    $subject->name,
+                    $this->name,
+                );
+            }
         }
 
         return null;
@@ -179,9 +203,16 @@ final readonly class DdevTypo3Target implements Target
             $this->checkpointSqlite();
         }
 
+        // The whole master directory goes first. It holds one subdirectory per
+        // arm's starting state, and a stale one left over from an earlier
+        // layout or a subject since renamed is a workspace some future run
+        // would happily start from.
+        Fs::remove($this->paths->var('master', $this->name));
+
         // Recorded before the marker, and before any arm has touched the
-        // project: this copy is what every run starts from.
-        $this->recordMaster($progress);
+        // project: this copy is what a control run starts from.
+        $this->recordMaster(null, $progress);
+        $this->recordSubjectMasters($progress);
 
         // Written last, and outside the project: until it exists, what is on
         // disk is an unfinished build that later commands must not take at face
@@ -212,15 +243,18 @@ final readonly class DdevTypo3Target implements Target
      * differs, so the guarantee is a copy while the cost is proportional to
      * what the last run touched.
      */
-    public function reset(): void
+    public function reset(?string $subject = null): void
     {
-        $master = $this->masterDirectory();
+        $master = $this->masterDirectory($subject);
         if (!is_dir($master)) {
             throw new BenchException(sprintf(
-                'target %s has no master to reset from at %s — run `bench target:setup %s`',
+                $subject === null
+                    ? 'target %s has no master to reset from at %s — run `bench target:setup %s`'
+                    : 'target %1$s has no master for subject "%4$s" at %2$s — run `bench target:setup %3$s`',
                 $this->name,
                 $master,
                 $this->name,
+                (string)$subject,
             ));
         }
 
@@ -240,6 +274,65 @@ final readonly class DdevTypo3Target implements Target
         // Flushing would write to the database and cost a container round-trip
         // for nothing — and it is the only thing that made a restored target
         // differ from its master at all.
+    }
+
+    /**
+     * The workspace's difference from its master, as rsync would report it.
+     *
+     * A dry run, so it reads state and changes none. `--delete` is what surfaces
+     * files that exist only in the workspace, which is the interesting half:
+     * those are what provisioning wrote.
+     *
+     * @return list<string>
+     */
+    public function changesSinceReset(?string $subject = null): array
+    {
+        $master = $this->masterDirectory($subject);
+        if (!is_dir($master)) {
+            return [];
+        }
+
+        $result = $this->runner->run(
+            [
+                'rsync', '-rlptn', '--delete', '--out-format=%i %n',
+                // TYPO3's own runtime scratch, and the benchmark's git
+                // bookkeeping. Installing anything invalidates a cache and
+                // writes a deprecation log, and reporting that as part of what
+                // a tool provides buries the two lines that matter under noise
+                // no arm differs by.
+                '--exclude=/var/cache/', '--exclude=/var/log/', '--exclude=/var/transient/',
+                '--exclude=/var/session/', '--exclude=/var/lock/', '--exclude=/.git/',
+                rtrim($master, '/') . '/',
+                rtrim($this->workspace, '/') . '/',
+            ],
+            $this->paths->root,
+            $this->hostEnv(),
+            300,
+        );
+        if (!$result->isSuccessful()) {
+            return [];
+        }
+
+        $changed = [];
+        foreach (explode("\n", $result->stdout) as $line) {
+            $line = trim($line);
+            if ($line === '') {
+                continue;
+            }
+            // "*deleting path" is a file the workspace has and the master does
+            // not; anything else itemised is a file whose content differs.
+            $path = str_starts_with($line, '*deleting')
+                ? trim(substr($line, \strlen('*deleting')))
+                : trim((string)strstr($line, ' '));
+            if ($path === '' || str_ends_with($path, '/')) {
+                continue;
+            }
+            $changed[$path] = true;
+        }
+
+        ksort($changed);
+
+        return array_keys($changed);
     }
 
     private function restoreSnapshot(): void
@@ -268,9 +361,9 @@ final readonly class DdevTypo3Target implements Target
      * arm, which would then hold the very server it exists to be measured
      * without.
      */
-    private function masterDirectory(): string
+    private function masterDirectory(?string $subject = null): string
     {
-        return $this->paths->var('master', $this->name);
+        return $this->paths->var('master', $this->name, $subject ?? self::BASE_MASTER);
     }
 
     /** The benchmark's own record of this target, kept out of the target. */
@@ -279,10 +372,12 @@ final readonly class DdevTypo3Target implements Target
         return $this->paths->var('targets', $this->name . '.json');
     }
 
-    private function recordMaster(\Closure $progress): void
+    private function recordMaster(?string $subject, \Closure $progress): void
     {
-        $progress('recording the master the runs are copied from');
-        $master = $this->masterDirectory();
+        $progress($subject === null
+            ? 'recording the master the control arm is copied from'
+            : sprintf('recording the master for subject %s', $subject));
+        $master = $this->masterDirectory($subject);
         Fs::remove($master);
         Fs::ensureDirectory(\dirname($master));
         $this->rsync($this->workspace, $master, sprintf('record the master of target %s', $this->name));
@@ -321,7 +416,7 @@ final readonly class DdevTypo3Target implements Target
         );
         $this->execOrFail(
             sprintf(
-                'echo %s | base64 -d > .bench-checkpoint.php && php .bench-checkpoint.php && rm -f .bench-checkpoint.php',
+                'echo %s | base64 -d > .t3-checkpoint.php && php .t3-checkpoint.php && rm -f .t3-checkpoint.php',
                 base64_encode($script),
             ),
             'checkpointing the database',
@@ -477,12 +572,13 @@ final readonly class DdevTypo3Target implements Target
         }
         $this->ddev($config);
 
-        if ($this->mounts === []) {
+        $mounts = $this->effectiveMounts();
+        if ($mounts === []) {
             return;
         }
 
         $yaml = "services:\n    web:\n        environment:\n            - TYPO3_CONTEXT=Development/Ddev\n        volumes:\n";
-        foreach ($this->mounts as $containerPath => $hostPath) {
+        foreach ($mounts as $containerPath => $hostPath) {
             $resolved = $this->paths->external($hostPath);
             if (!is_dir($resolved)) {
                 throw new BenchException(sprintf(
@@ -530,7 +626,7 @@ final readonly class DdevTypo3Target implements Target
             . ' --project-name=%s --server-type=apache --create-site=%s',
             $connection,
             escapeshellarg($this->adminPassword),
-            escapeshellarg('typo3-mcp-bench ' . $this->name),
+            escapeshellarg($this->projectTitle),
             escapeshellarg($this->siteUrl()),
         );
         $this->execOrFail($setup, 'typo3 setup', 900);
@@ -592,7 +688,7 @@ final readonly class DdevTypo3Target implements Target
 
         $this->execOrFail(
             sprintf(
-                'echo %s | base64 -d > .bench-settings.php && php .bench-settings.php && rm -f .bench-settings.php',
+                'echo %s | base64 -d > .t3-settings.php && php .t3-settings.php && rm -f .t3-settings.php',
                 base64_encode(implode("\n", $lines) . "\n"),
             ),
             'writing config/system/settings.php',
@@ -727,7 +823,7 @@ final readonly class DdevTypo3Target implements Target
         }
 
         $progress(sprintf('seeding fixture %s', $fixture));
-        $inWorkspace = $this->workspace . '/.bench-seed.sh';
+        $inWorkspace = $this->workspace . '/.t3-import.sh';
         Fs::write($inWorkspace, Fs::read($seed));
 
         // The seeder is staged next to the project so the seed can install it
@@ -735,17 +831,17 @@ final readonly class DdevTypo3Target implements Target
         // in a target anything is measured against.
         $seederSource = $this->paths->fixtures() . '/' . $fixture . '/seeder';
         if (is_dir($seederSource)) {
-            Fs::mirror($seederSource, $this->workspace . '/.bench-seeder');
+            Fs::mirror($seederSource, $this->workspace . '/.t3-import');
         }
 
-        $result = $this->exec('bash .bench-seed.sh', [
+        $result = $this->exec('bash .t3-import.sh', [
             'BENCH_TARGET' => $this->name,
             'BENCH_SITE_URL' => $this->siteUrl(),
             'BENCH_PROJECT_NAME' => $this->projectName,
             'BENCH_FIXTURE' => $fixture,
-            'BENCH_SEEDER_SOURCE' => self::CONTAINER_ROOT . '/.bench-seeder',
+            'BENCH_SEEDER_SOURCE' => self::CONTAINER_ROOT . '/.t3-import',
         ], 900);
-        Fs::remove($this->workspace . '/.bench-seeder');
+        Fs::remove($this->workspace . '/.t3-import');
         Fs::remove($inWorkspace);
 
         if (!$result->isSuccessful()) {
@@ -778,13 +874,141 @@ final readonly class DdevTypo3Target implements Target
             '',
         ]));
         $this->runner->run(['git', 'init', '-q'], $this->workspace, $this->hostEnv(), 60);
+        $this->commitAll('Initial project state');
+    }
+
+    /**
+     * A commit per state, so a subject master looks like a project where
+     * someone installed a package — not like one with an uncommitted diff an
+     * agent can read the experiment out of.
+     */
+    private function commitAll(string $message): void
+    {
         $this->runner->run(['git', 'add', '-A'], $this->workspace, $this->hostEnv(), 300);
         $this->runner->run(
-            ['git', '-c', 'user.email=bench@local', '-c', 'user.name=bench', 'commit', '-qm', 'bench: clean baseline'],
+            ['git', '-c', 'user.email=dev@riverside.example', '-c', 'user.name=Riverside', 'commit', '-qm', $message],
             $this->workspace,
             $this->hostEnv(),
             300,
         );
+    }
+
+    /**
+     * One master per subject, plus the base one the control arm starts from.
+     *
+     * Composer work happens here rather than per run: it is the slow half of
+     * equipping an arm and it does not depend on the harness, so paying for it
+     * once per subject keeps a reset at a fifth of a second. What is left for
+     * run time is the subject's own `install` command, which writes agent
+     * configuration and does depend on the harness.
+     *
+     * The workspace returns to the base state after each subject, so subjects
+     * are never installed on top of one another.
+     */
+    private function recordSubjectMasters(\Closure $progress): void
+    {
+        $this->prepareSubjects(
+            array_map(static fn (SubjectConfig $s): string => $s->name, $this->subjects),
+            $progress,
+        );
+    }
+
+    /** @param list<string> $names */
+    public function prepareSubjects(array $names, \Closure $progress): void
+    {
+        $wanted = array_values(array_filter(
+            $this->subjects,
+            static fn (SubjectConfig $s): bool => \in_array($s->name, $names, true),
+        ));
+        $unknown = array_diff($names, array_map(static fn (SubjectConfig $s): string => $s->name, $wanted));
+        if ($unknown !== []) {
+            throw new BenchException(sprintf(
+                'target %s knows nothing about subject(s) %s — only subjects a provision names are prepared',
+                $this->name,
+                implode(', ', $unknown),
+            ));
+        }
+        if ($wanted === []) {
+            return;
+        }
+        if (!is_dir($this->masterDirectory())) {
+            throw new BenchException(sprintf(
+                'target %s has no base master to install into — run `bench target:setup %s` first',
+                $this->name,
+                $this->name,
+            ));
+        }
+
+        // Always from the base, never from whatever the workspace happens to
+        // hold: a subject installed on top of another one produces a master
+        // that quietly equips an arm with two tools.
+        $this->rsync(
+            $this->masterDirectory(),
+            $this->workspace,
+            sprintf('return target %s to its base state', $this->name),
+        );
+
+        foreach ($wanted as $subject) {
+            $progress(sprintf('installing subject %s', $subject->name));
+            $this->installSubject($subject);
+            $this->commitAll(sprintf('Install %s', implode(' ', $subject->requirements())));
+
+            if ($this->usesSqlite()) {
+                $this->checkpointSqlite();
+            }
+            $this->recordMaster($subject->name, $progress);
+
+            $this->rsync(
+                $this->masterDirectory(),
+                $this->workspace,
+                sprintf('return target %s to its base state', $this->name),
+            );
+        }
+    }
+
+    private function installSubject(SubjectConfig $subject): void
+    {
+        $steps = [];
+        $repository = $subject->pathRepository();
+        if ($repository !== null) {
+            $steps[] = sprintf(
+                'composer config repositories.subject-%s path %s',
+                $subject->name,
+                escapeshellarg($repository),
+            );
+        }
+        $steps[] = sprintf(
+            'composer req %s%s --no-progress -n',
+            $subject->dev ? '--dev ' : '',
+            implode(' ', array_map(escapeshellarg(...), $subject->requirements())),
+        );
+        $steps[] = 'vendor/bin/typo3 extension:setup';
+        $steps[] = 'vendor/bin/typo3 cache:flush';
+
+        $this->execOrFail(
+            implode(" \\\n && ", $steps),
+            sprintf('installing subject %s', $subject->name),
+            1800,
+        );
+    }
+
+    /**
+     * DDEV mounts, the target's own plus one per subject that comes from a
+     * checkout: Composer resolves a path repository inside the container, so
+     * the checkout has to be visible in there.
+     *
+     * @return array<string, string>
+     */
+    private function effectiveMounts(): array
+    {
+        $mounts = $this->mounts;
+        foreach ($this->subjects as $subject) {
+            if ($subject->path !== null) {
+                $mounts[$subject->mountPoint()] = $subject->path;
+            }
+        }
+
+        return $mounts;
     }
 
     // -------------------------------------------------------------- primitives

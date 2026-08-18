@@ -35,7 +35,7 @@ final class TargetResetCommand extends BenchCommand
 
         foreach ($names as $name) {
             $this->io->write(sprintf(' resetting %s ... ', $name));
-            $this->bench->targets()->create($config->target($name))->reset();
+            $this->bench->targets()->create($config->target($name), $config->provisionedSubjects())->reset();
             $this->io->writeln('<info>done</info>');
         }
 

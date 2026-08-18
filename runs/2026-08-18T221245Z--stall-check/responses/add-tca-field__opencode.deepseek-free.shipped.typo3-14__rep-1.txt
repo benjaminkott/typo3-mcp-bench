@@ -1,0 +1,10 @@
+Done. The field is in place and the column exists in the actual database.
+
+**Changes:**
+- `packages/bench_fixture/Configuration/TCA/Overrides/tt_content.php:22` — new `tx_benchfixture_subtitle` column: `type => 'input'`, `max => 255`, `eval => 'trim'`, matching the existing teaser pattern
+- Same file, line 73 — `tx_benchfixture_subtitle` inserted into the `benchfixture_card` `showitem` directly after `tx_benchfixture_teaser`
+- `packages/bench_fixture/ext_tables.sql:3` — `tx_benchfixture_subtitle varchar(255) DEFAULT '' NOT NULL`
+
+**Applied:** flushed caches and ran `typo3 extension:setup`; verified via `PRAGMA table_info(tt_content)` that `tx_benchfixture_subtitle VARCHAR(255) NOT NULL DEFAULT ''` exists in TYPO3's real database (SQLite at `var/sqlite/cms-7c772ee6.sqlite` — note the DDEV MariaDB is not the configured connection). PHP lint passes.
+
+One note: my first verification queried the DDEV MariaDB and briefly showed the pre-change state, but TYPO3 here is configured for SQLite (`config/system/settings.php`); the migration applied there correctly.

@@ -33,7 +33,7 @@ final class TargetSetupCommand extends BenchCommand
         $recreate = (bool)$input->getOption('recreate');
 
         foreach ($names as $name) {
-            $target = $this->bench->targets()->create($config->target($name));
+            $target = $this->bench->targets()->create($config->target($name), $config->provisionedSubjects());
             $this->io->section(sprintf('target %s', $name));
             $target->setup($recreate, function (string $message): void {
                 $this->io->writeln(' <info>==></info> ' . $message);

@@ -1,20 +1,20 @@
 id: site-setting
-title: 'Add a benchFixture.cardColumns setting to the site set'
+title: 'Add a riversideSite.cardColumns setting to the site set'
 family: code-change
 mutates: true
 notes: 'Imported from f2-site-setting.task. Review the check, and add a trap if this case can invite a confident wrong answer.'
 prompt: |
-  Add a new setting benchFixture.cardColumns to the bench-fixture site set
-  (packages/bench_fixture): an integer with a default of 3.
+  Add a new setting riversideSite.cardColumns to the Riverside site set
+  (packages/riverside_site): an integer with a default of 3.
 
   Override it to 4 for the site "main", and expose the effective value in TypoScript as
-  lib.benchFixture.30 (a TEXT object whose value is the setting).
+  lib.riversideSite.30 (a TEXT object whose value is the setting).
 oracle: |
-  echo "expect: cardColumns defined with default 3 in settings.definitions.yaml, overridden to 4 in config/sites/main/config.yaml, referenced as a constant in the set's setup.typoscript under lib.benchFixture.30"
+  echo "expect: cardColumns defined with default 3 in settings.definitions.yaml, overridden to 4 in config/sites/main/config.yaml, referenced as a constant in the set's setup.typoscript under lib.riversideSite.30"
 expect:
   script: |
-    DEFS=packages/bench_fixture/Configuration/Sets/BenchFixture/settings.definitions.yaml
-    TS=packages/bench_fixture/Configuration/Sets/BenchFixture/setup.typoscript
+    DEFS=packages/riverside_site/Configuration/Sets/RiversideSite/settings.definitions.yaml
+    TS=packages/riverside_site/Configuration/Sets/RiversideSite/setup.typoscript
 
     grep -qF 'cardColumns' "$DEFS" || exit 1
     # -A6, not -A3: a definition may legitimately carry a description line, which
@@ -23,10 +23,10 @@ expect:
     grep -qE 'cardColumns:[[:space:]]*4' config/sites/main/config.yaml || exit 1
 
     # Searched across the whole file rather than in a window after the first
-    # "lib.benchFixture" match: that match is the `= COA` line, and any window short
+    # "lib.riversideSite" match: that match is the `= COA` line, and any window short
     # enough to be meaningful stops before the appended 30 entry — which scored ten
     # correct answers as wrong.
-    grep -qE '^[[:space:]]*(lib\.benchFixture\.)?30[[:space:]]*=[[:space:]]*TEXT' "$TS" || exit 1
-    grep -qF '{$benchFixture.cardColumns}' "$TS" || exit 1
+    grep -qE '^[[:space:]]*(lib\.riversideSite\.)?30[[:space:]]*=[[:space:]]*TEXT' "$TS" || exit 1
+    grep -qF '{$riversideSite.cardColumns}' "$TS" || exit 1
     # The site must still boot after the edit.
     ddev exec vendor/bin/typo3 cache:flush >/dev/null 2>&1

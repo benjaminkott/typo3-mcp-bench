@@ -67,9 +67,8 @@ under certain harnesses silently drops the impossible combinations.
 
 **The control arm is not blindfolded.** It is a normal agent session with read,
 grep and shell access in a real TYPO3 project. It can grep `Configuration/TCA/`,
-run `vendor/bin/typo3 configuration:showactive`, and read `settings.php`. A
-control that cannot do those things measures "tools versus nothing" and proves
-nothing.
+run `vendor/bin/typo3`, and read `settings.php` and `additional.php`. A control
+that cannot do those things measures "tools versus nothing" and proves nothing.
 
 **The target is host-mounted.** Agent CLIs run on the host, so a container-only
 project would leave the control arm reaching files through `ddev exec cat` —
@@ -93,6 +92,28 @@ arm touches it; every run starts as an exact copy of it, database included. Git
 tracks 43 of the target's 16,000 files, so a git-based reset would have left
 `vendor/`, `var/` and the database exactly as the last agent left them.
 
+**The agent cannot tell it is being measured.** The project it is dropped into is
+an ordinary customer site called Riverside — package name, namespace, table
+prefix, backend labels, page titles, extension icon, DDEV project and first git
+commit all agree on that story. No `BENCH_*` variable reaches an agent process
+and `$HOME` no longer ends in the arm's name, which had been telling the agent
+not just that it was in an experiment but which side of it. An agent that
+recognises a benchmark hedges and double-checks, and stops predicting the user
+it stands in for.
+
+**What a tool provides is measured, not declared.** A subject in `bench.yaml`
+says only where its code comes from and which command switches it on. Every run
+starts as an exact copy of a master, so what the install command wrote is simply
+the difference afterwards, recorded per run. An earlier version listed each
+package's servers and skills by hand; that list was already out of date, and it
+had stopped describing the package and started describing the transcription.
+
+**Every tool gets its own master.** The target is built once, then each subject
+is installed into its own copy. A run restores the master for its arm — so the
+control arm starts from a workspace where the package was never present, rather
+than one where it sits in `composer.json` switched off. It also means a second
+tool can be added without rebuilding anything the first one depends on.
+
 **Cheap and wrong is not a win.** Every claim table carries cost-per-success next
 to success, and the context tax next to the benefit.
 
@@ -100,7 +121,7 @@ to success, and the context tax next to the benefit.
 
 | | |
 |---|---|
-| `bench.yaml` | the experiment: harnesses, models, MCP servers, skills, provisions, targets, matrix |
+| `bench.yaml` | the experiment: harnesses, models, subjects, provisions, targets, matrix |
 | `bench.local.yaml` | machine-specific overrides, deep-merged, never committed |
 | `cases/<family>/<id>.yaml` | one question per file: prompt, ground truth, grading rule |
 | `fixtures/<name>/` | `package/` (the TYPO3 extension), `seeder/` (build-time only) and `seed.sh` |
@@ -116,6 +137,7 @@ to success, and the context tax next to the benefit.
 |---|---|
 | `bench doctor` | configuration, harnesses, targets, containment |
 | `bench cases:list` / `cases:validate` / `cases:import` | curate the questions |
+| `bench subject:list` / `subject:build` / `subject:inspect` | the tools under test: what is defined, install one into the target, report what it produced |
 | `bench target:setup` / `target:status` / `target:reset` | the system under test |
 | `bench run` | a sweep; `--case`, `--provision`, `--model`, `--target`, `--reps`, `--dry-run` |
 | `bench judge` | grade the rows a checker could not decide |

@@ -7,11 +7,18 @@ namespace TYPO3\McpBench\Config;
 /**
  * What an arm is equipped with — the variable under test.
  *
- * Four independent ingredients, any combination of which is a legitimate arm:
- * MCP servers, skill sets, instruction files, and `installer` (run the real
- * install command and measure whatever it produces). The control arm is simply
- * a provision with all four empty, which is why it needs no special casing
- * anywhere in the runner.
+ * The normal way to write one is `subject:` — name a tool from the `subjects:`
+ * section and the benchmark installs it the way its author intended and
+ * observes what that produced. That is what a user gets, and it cannot drift
+ * out of agreement with the package the way a transcription can.
+ *
+ * The declarative ingredients — `mcp`, `skills`, `instructions` — remain for
+ * dissection arms, where the question is which half of a gain comes from the
+ * tools and which from the prompts. They are reconstructions, and worth reading
+ * as such.
+ *
+ * The control arm is simply a provision with everything empty, which is why it
+ * needs no special casing anywhere in the runner.
  */
 final readonly class ProvisionConfig
 {
@@ -22,6 +29,7 @@ final readonly class ProvisionConfig
      */
     public function __construct(
         public string $name,
+        public ?string $subject = null,
         public array $mcp = [],
         public array $skills = [],
         public array $instructions = [],
@@ -31,10 +39,11 @@ final readonly class ProvisionConfig
 
     public static function fromDefinition(string $name, Definition $def): self
     {
-        $def->rejectUnknownKeys(['mcp', 'skills', 'instructions', 'installer', 'description']);
+        $def->rejectUnknownKeys(['subject', 'mcp', 'skills', 'instructions', 'installer', 'description']);
 
         return new self(
             name: $name,
+            subject: $def->stringOrNull('subject'),
             mcp: $def->stringList('mcp'),
             skills: $def->stringList('skills'),
             instructions: $def->stringMap('instructions'),
@@ -46,6 +55,7 @@ final readonly class ProvisionConfig
     /** The floor: an agent with nothing but its built-in tools. */
     public function isControl(): bool
     {
-        return $this->mcp === [] && $this->skills === [] && $this->instructions === [] && $this->installer === null;
+        return $this->subject === null && $this->mcp === [] && $this->skills === []
+            && $this->instructions === [] && $this->installer === null;
     }
 }

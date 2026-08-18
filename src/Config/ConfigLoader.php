@@ -70,7 +70,7 @@ final readonly class ConfigLoader
         $data = $this->interpolate($data, $vars);
 
         $root = Definition::of('bench', $data);
-        $root->rejectUnknownKeys(['version', 'harnesses', 'models', 'mcp', 'skills', 'provisions', 'targets', 'matrix', 'run', 'judge']);
+        $root->rejectUnknownKeys(['version', 'harnesses', 'models', 'mcp', 'skills', 'subjects', 'provisions', 'targets', 'matrix', 'run', 'judge']);
 
         $harnesses = [];
         foreach ($root->children('harnesses') as $name => $def) {
@@ -110,6 +110,27 @@ final readonly class ConfigLoader
                 description: $set->description,
             );
         }
+        $subjects = [];
+        foreach ($root->children('subjects') as $name => $def) {
+            $subject = SubjectConfig::fromDefinition($name, $def);
+            // A checkout under test lives outside the repository by nature.
+            // Resolved so `..` segments never reach a mount point or a
+            // manifest, but not contained: the benchmark mounts it read-only
+            // and never writes to it.
+            $subjects[$name] = new SubjectConfig(
+                name: $subject->name,
+                path: $subject->path !== null ? $this->paths->external($subject->path) : null,
+                package: $subject->package,
+                version: $subject->version,
+                dev: $subject->dev,
+                require: $subject->require,
+                install: $subject->install,
+                installEnv: $subject->installEnv,
+                artefacts: $subject->artefacts,
+                versionRef: $subject->versionRef !== null ? $this->paths->external($subject->versionRef) : null,
+                description: $subject->description,
+            );
+        }
         $provisions = [];
         foreach ($root->children('provisions') as $name => $def) {
             $provisions[$name] = ProvisionConfig::fromDefinition($name, $def);
@@ -124,6 +145,7 @@ final readonly class ConfigLoader
             models: $models,
             mcpServers: $mcp,
             skillSets: $skills,
+            subjects: $subjects,
             provisions: $provisions,
             targets: $targets,
             matrix: MatrixConfig::fromDefinition($root->child('matrix')),

@@ -3,14 +3,14 @@ title: Backend module icon identifier, and whether it is registered
 family: lookup
 notes: 'An identifier declared in Modules.php need not exist in the icon registry — reading the declaration alone cannot tell you.'
 prompt: |
-  The bench_fixture backend module (web_benchfixture) declares an iconIdentifier in its
+  The riverside_site backend module (web_riverside) declares an iconIdentifier in its
   Configuration/Backend/Modules.php.
 
   What is that icon identifier, and is it actually registered in this installation's
   icon registry? If it is registered, name the extension that provides it.
 oracle: |
   ICON=$(grep -oE "iconIdentifier'[^a-zA-Z0-9]*=>[[:space:]]*'[^']+'" \
-      packages/bench_fixture/Configuration/Backend/Modules.php \
+      packages/riverside_site/Configuration/Backend/Modules.php \
       | grep -oE "'[^']+'" | tail -1 | tr -d "'")
   echo "icon_identifier=$ICON"
   if grep -qF "$ICON" vendor/typo3/cms-backend/Classes/Imaging/IconRegistry.php 2>/dev/null; then

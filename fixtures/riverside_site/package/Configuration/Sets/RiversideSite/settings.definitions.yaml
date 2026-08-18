@@ -1,0 +1,18 @@
+settings:
+  riversideSite.headerColor:
+    label: 'Header colour'
+    description: 'Applied to the card header background.'
+    type: string
+    default: '#336699'
+  riversideSite.itemsPerPage:
+    label: 'Items per page'
+    type: int
+    default: 12
+  riversideSite.showTeaser:
+    label: 'Show teaser text'
+    type: bool
+    default: true
+  riversideSite.apiEndpoint:
+    label: 'Listing API endpoint'
+    type: string
+    default: 'https://example.org/api/items'

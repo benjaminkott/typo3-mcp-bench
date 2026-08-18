@@ -97,10 +97,71 @@ The database travels with the workspace, because it is a file: `sqlite` is the
 default for exactly this reason. A `mysql` target keeps a DDEV snapshot and
 restores that as well, which is slower and is the reason it is not the default.
 
+### What a tool provides is observed, not declared
+
+A subject — the tool under test — states two things in `bench.yaml`: where its
+code comes from, and which command switches it on. It does not state what it
+provides, and the omission is the point.
+
+We do not know in advance. A TYPO3 MCP package may ship a server, skills, an
+`AGENTS.md` block, a guidelines file under `.ai/`, a `CLAUDE.md` include, or
+some combination that changes at the next release. An earlier version of this
+file listed dev-companion's twelve published skills by hand. The list was
+already a reconstruction of what the installer does, it was already slightly
+wrong, and an arm built from it measures the transcription rather than the
+package.
+
+The master architecture makes the declaration unnecessary. Every run begins as
+an exact copy of a known state, so what the install command wrote is the
+difference afterwards — `rsync -n --delete` against the master, recorded per run
+as that arm's footprint. A package that starts shipping a skill is measured
+correctly the first time the target is rebuilt, with nothing to update.
+
+`bench subject:inspect <name>` is the same mechanism without a model: install,
+diff, report, restore. It is how a new tool is added, and how an existing one is
+re-checked after a release.
+
+### One master per tool, so the control arm has never seen it
+
+The target is built once. Then, for each subject the matrix can reach, the
+package is installed with Composer and that state is recorded as its own master;
+the state before any of them is the master the control arm starts from.
+
+The split between Composer and the install command is deliberate. Composer is
+the slow half and does not depend on the harness, so it is paid once per subject
+at setup. The install command writes agent configuration and *does* depend on
+the harness — `--agent=${harness}` — so it runs per arm, after the reset, and
+costs a fraction of a second.
+
+What this buys is a control arm that is genuinely a control. Previously the
+target required `typo3/dev-companion` at build time so the install command had
+something to run, which meant every arm carried the package in `composer.json`
+including the one defined by not having it. It also means adding a second tool
+costs a Composer install and 136 MB, not a rebuild.
+
+The harness baseline is written before the installer runs, not instead of it.
+The policy that has to hold for every arm equally — web search and fetch off —
+lives in the harness config, and an arm that kept them because its provisioning
+took a different code path would be measured against a control that did not.
+
+### A tool the harness cannot see is void, not zero
+
+Several TYPO3 MCP packages write `.mcp.json`. That is Claude Code's format;
+opencode reads `opencode.json`. An installer that writes the wrong one leaves an
+agent that ran, answered, and never had the server — and the result reads as
+"the tool did not help" when the tool was never connected.
+
+Provisioning reads back which servers the harness configuration actually names
+and voids the arm when a subject attached none. The same check catches an
+install that failed quietly, and `subject:inspect` reports it before a sweep
+spends anything.
+
 ### The host cannot influence a measurement, and cannot be changed by one
 
 Every agent process gets `HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`,
-`XDG_CACHE_HOME`, `XDG_STATE_HOME` and `TMPDIR` inside `var/sandbox/<run>/<arm>/`.
+`XDG_CACHE_HOME`, `XDG_STATE_HOME` and `TMPDIR` inside `var/sandbox/<run>/<arm>/`
+— `HOME` one level deeper still, at a directory called `home/dev`, for the reason
+in *The agent cannot tell it is being measured*.
 The environment is built from nothing rather than filtered from the parent: only
 `PATH` and a few locale variables carry over by default, plus whatever a harness
 explicitly declares in `sandbox.inherit_env` and `sandbox.link`.
@@ -128,6 +189,50 @@ what the agent could reach is part of what a number means.
 
 They are *disabled* rather than *denied*, so their schemas leave the context too
 and the context-tax comparison measures only what is under test.
+
+### The agent cannot tell it is being measured
+
+An agent that recognises a benchmark is not the agent whose behaviour the
+benchmark is trying to predict. It checks work it would otherwise have shipped,
+hedges where it would otherwise have committed, and reaches for tools it would
+otherwise have skipped. Evaluation awareness is a measurement error, and it is
+one that inflates results in the flattering direction.
+
+So nothing an agent can read names this repository or this experiment:
+
+| what it would have seen | what it sees |
+|---|---|
+| extension `bench_fixture`, `tx_benchfixture_*`, CType `benchfixture_card` | `riverside_site`, `tx_riversidesite_*`, `riversidesite_card` |
+| package `typo3-mcp-bench/bench-fixture`, namespace `TYPO3\McpBench\Fixture` | `riverside/site-package`, `Riverside\SitePackage` |
+| labels "Benchmark card", "Benchmark fixture cache", page "Fixture records" | "Riverside card", "Riverside caches", page "Catalogue" |
+| code comments naming the tools a fixture detail exists to exercise | comments explaining the site package's own behaviour |
+| `https://t3mcpbench-14.ddev.site`, project name `typo3-mcp-bench typo3-14` | `https://riverside.ddev.site`, project name `Riverside` |
+| `git log` → `bench: clean baseline` by `bench@local` | `Initial project state` by `Riverside` |
+| `TYPO3_MCP_BENCH=1`, `TYPO3_MCP_BENCH_RUN=<run id>` in the environment | neither variable exists |
+| `$HOME` ending in `…/opencode.deepseek-free.shipped.typo3-14/home` | `…/home/dev` |
+| staged helpers `.bench-seed.sh`, `.bench-seeder`, `.bench-settings.php` | `.t3-import.sh`, `.t3-import`, `.t3-settings.php` |
+
+The `$HOME` entry is the one worth dwelling on: the arm name contains the
+provision, so an agent reading its own home directory learned not merely that it
+was in an experiment but *which side of it* — the one difference that can bias
+the two arms against each other rather than both in the same direction.
+
+Two exposures remain, both deliberate:
+
+- **The workspace path.** The agent's working directory is the checkout's own —
+  `…/typo3-mcp-bench/targets/typo3-14`. No rename inside the repository reaches
+  it. Point `targets.<name>.options.path` at a neutrally named absolute
+  directory and set `BENCH_ALLOW_OUTSIDE=1` if this matters for a given sweep;
+  the default keeps the benchmark self-contained, which is the other thing worth
+  protecting.
+- **`typo3/dev-companion` in the target's `composer.json`.** It is required at
+  build time so the `shipped` installer has something to run, which means the
+  control arm can see the package it is being measured without. Moving the
+  requirement into provisioning would cost a Composer install per run; for now it
+  is a known asymmetry rather than a fixed one.
+
+`BENCH_*` variables still exist — but only during `target:setup`, where the
+benchmark talks to its own seed script and no agent is running.
 
 ### The tools under test are never the oracle
 

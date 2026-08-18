@@ -32,8 +32,15 @@ interface Target
     /** Builds the target from scratch. Expensive; run once, not per sweep. */
     public function setup(bool $recreate, \Closure $progress): void;
 
-    /** Restores the pristine state recorded at setup time. */
-    public function reset(): void;
+    /**
+     * Restores the pristine state recorded at setup time.
+     *
+     * `$subject` names the tool under test whose master to restore, or null for
+     * the one with nothing installed. The distinction is what lets the control
+     * arm start from a workspace where the subject was never present, instead
+     * of one where it is merely switched off.
+     */
+    public function reset(?string $subject = null): void;
 
     /**
      * Runs a shell snippet in the target's own execution context — inside the
@@ -50,6 +57,34 @@ interface Target
      * @param array<string, string> $env
      */
     public function execHost(string $shell, array $env = [], int $timeoutSeconds = 120): ProcessResult;
+
+    /**
+     * Installs the named tools and records a master for each.
+     *
+     * Separate from {@see setup()} because the two decay at different rates.
+     * The target is a TYPO3 install and changes when TYPO3 does; a subject is a
+     * package under active development and changes weekly. Adding a tool, or
+     * moving one to a new release, should cost one Composer install — not a
+     * rebuild of everything the other tools' masters were made from.
+     *
+     * @param list<string> $names
+     */
+    public function prepareSubjects(array $names, \Closure $progress): void;
+
+    /**
+     * Workspace-relative paths that differ from the master this workspace was
+     * copied from.
+     *
+     * This is how the benchmark learns what a tool provides without being told.
+     * A package's install command writes MCP configuration, agent instructions,
+     * skills, guideline files — the set differs per package and changes with
+     * every release, and a hand-maintained list of it stops describing the
+     * package and starts describing the transcription. Since every run starts
+     * as an exact copy, the difference afterwards *is* the answer.
+     *
+     * @return list<string>
+     */
+    public function changesSinceReset(?string $subject = null): array;
 
     /**
      * Facts worth stamping into a run manifest — versions, revisions, anything

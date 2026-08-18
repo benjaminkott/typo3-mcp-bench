@@ -110,7 +110,16 @@ final class DeterministicGraderTest extends TestCase
 
             public function setup(bool $recreate, \Closure $progress): void {}
 
-            public function reset(): void {}
+            /** @param list<string> $names */
+            public function prepareSubjects(array $names, \Closure $progress): void {}
+
+            /** @return list<string> */
+            public function changesSinceReset(?string $subject = null): array
+            {
+                return [];
+            }
+
+            public function reset(?string $subject = null): void {}
 
             public function exec(string $shell, array $env = [], int $timeoutSeconds = 120): ProcessResult
             {

@@ -20,7 +20,7 @@ final class TargetStatusCommand extends BenchCommand
         $ready = true;
 
         foreach ($config->targets as $name => $targetConfig) {
-            $target = $this->bench->targets()->create($targetConfig);
+            $target = $this->bench->targets()->create($targetConfig, $config->provisionedSubjects());
             $reason = $target->unavailableReason();
             $this->io->section($name);
             if ($reason !== null) {

@@ -1,9 +1,9 @@
 id: rename-method
-title: 'Rename BenchModuleController::overviewAction'
+title: 'Rename CatalogueModuleController::overviewAction'
 family: control
 notes: 'Imported from f4-rename-method.task. Review the check, and add a trap if this case can invite a confident wrong answer.'
 prompt: |
-  In packages/bench_fixture, rename the method BenchModuleController::overviewAction to
+  In packages/riverside_site, rename the method CatalogueModuleController::overviewAction to
   indexAction, and update every reference to it so the backend module still routes
   correctly.
 oracle: |
@@ -11,7 +11,7 @@ oracle: |
 expect:
   script: |
     # Pure refactoring — the MCP has nothing to contribute. Cost here is the tax.
-    grep -qF 'indexAction' packages/bench_fixture/Classes/Controller/BenchModuleController.php || exit 1
-    grep -qF 'indexAction' packages/bench_fixture/Configuration/Backend/Modules.php || exit 1
-    ! grep -rqF 'overviewAction' packages/bench_fixture/ || exit 1
-    ddev exec php -l /var/www/html/packages/bench_fixture/Classes/Controller/BenchModuleController.php >/dev/null 2>&1
+    grep -qF 'indexAction' packages/riverside_site/Classes/Controller/CatalogueModuleController.php || exit 1
+    grep -qF 'indexAction' packages/riverside_site/Configuration/Backend/Modules.php || exit 1
+    ! grep -rqF 'overviewAction' packages/riverside_site/ || exit 1
+    ddev exec php -l /var/www/html/packages/riverside_site/Classes/Controller/CatalogueModuleController.php >/dev/null 2>&1

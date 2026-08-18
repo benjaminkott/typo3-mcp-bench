@@ -1,0 +1,15 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false
+
+  Riverside\ContentImport\:
+    resource: '../Classes/*'
+
+  Riverside\ContentImport\Command\SeedCommand:
+    tags:
+      - name: 'console.command'
+        command: 'riverside:import'
+        description: 'Import the Riverside catalogue content through the DataHandler'
+        schedulable: false

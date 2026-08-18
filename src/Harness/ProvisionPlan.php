@@ -7,6 +7,7 @@ namespace TYPO3\McpBench\Harness;
 use TYPO3\McpBench\Config\InstallerConfig;
 use TYPO3\McpBench\Config\McpServerConfig;
 use TYPO3\McpBench\Config\SkillSetConfig;
+use TYPO3\McpBench\Config\SubjectConfig;
 
 /**
  * A provision with every name already resolved to its definition — what the
@@ -26,6 +27,7 @@ final readonly class ProvisionPlan
      */
     public function __construct(
         public string $provisionName,
+        public ?SubjectConfig $subject = null,
         public array $mcpServers = [],
         public array $skillSets = [],
         public array $instructions = [],
@@ -34,7 +36,7 @@ final readonly class ProvisionPlan
 
     public function isEmpty(): bool
     {
-        return $this->mcpServers === [] && $this->skillSets === []
+        return $this->subject === null && $this->mcpServers === [] && $this->skillSets === []
             && $this->instructions === [] && $this->installer === null;
     }
 

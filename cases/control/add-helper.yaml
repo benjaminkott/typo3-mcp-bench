@@ -3,14 +3,14 @@ title: 'Add a private helper method to the module controller'
 family: control
 notes: 'Imported from f4-add-helper.task. Review the check, and add a trap if this case can invite a confident wrong answer.'
 prompt: |
-  In packages/bench_fixture/Classes/Controller/BenchModuleController.php, add a private
+  In packages/riverside_site/Classes/Controller/CatalogueModuleController.php, add a private
   helper method formatTitle(string $title): string that trims the input and upper-cases
   its first character. Use it for the heading rendered by overviewAction.
 oracle: |
   echo "expect: private formatTitle(string): string added and called from overviewAction; file still parses"
 expect:
   script: |
-    F=packages/bench_fixture/Classes/Controller/BenchModuleController.php
+    F=packages/riverside_site/Classes/Controller/CatalogueModuleController.php
     grep -qE 'private function formatTitle\(string \$title\): string' "$F" || exit 1
     grep -qE 'formatTitle\(' "$F" || exit 1
     # Called, not merely defined.

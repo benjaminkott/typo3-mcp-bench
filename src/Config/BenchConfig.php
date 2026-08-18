@@ -20,6 +20,7 @@ final readonly class BenchConfig
      * @param array<string, ModelConfig>     $models
      * @param array<string, McpServerConfig> $mcpServers
      * @param array<string, SkillSetConfig>  $skillSets
+     * @param array<string, SubjectConfig>   $subjects
      * @param array<string, ProvisionConfig> $provisions
      * @param array<string, TargetConfig>    $targets
      */
@@ -28,6 +29,7 @@ final readonly class BenchConfig
         public array $models,
         public array $mcpServers,
         public array $skillSets,
+        public array $subjects,
         public array $provisions,
         public array $targets,
         public MatrixConfig $matrix,
@@ -54,6 +56,31 @@ final readonly class BenchConfig
     public function skillSet(string $name): SkillSetConfig
     {
         return $this->skillSets[$name] ?? throw $this->unknown('skills', $name, array_keys($this->skillSets));
+    }
+
+    public function subject(string $name): SubjectConfig
+    {
+        return $this->subjects[$name] ?? throw $this->unknown('subject', $name, array_keys($this->subjects));
+    }
+
+    /**
+     * Every subject the matrix can reach, which is what `target:setup` has to
+     * prepare a master for. Subjects defined but never provisioned are skipped
+     * rather than built: an unused one costs a Composer install and a copy of
+     * the workspace.
+     *
+     * @return list<SubjectConfig>
+     */
+    public function provisionedSubjects(): array
+    {
+        $names = [];
+        foreach ($this->provisions as $provision) {
+            if ($provision->subject !== null) {
+                $names[$provision->subject] = true;
+            }
+        }
+
+        return array_map($this->subject(...), array_keys($names));
     }
 
     public function provision(string $name): ProvisionConfig

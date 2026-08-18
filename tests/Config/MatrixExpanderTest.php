@@ -118,6 +118,7 @@ final class MatrixExpanderTest extends TestCase
             ],
             mcpServers: [],
             skillSets: [],
+            subjects: [],
             provisions: [
                 'control' => new ProvisionConfig('control'),
                 // Carries a server, so it is genuinely not a control arm —

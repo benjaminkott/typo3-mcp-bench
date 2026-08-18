@@ -1,0 +1,20 @@
+lib.contentElement {
+    templateRootPaths.200 = EXT:riverside_site/Resources/Private/Templates/
+    partialRootPaths.200 = EXT:riverside_site/Resources/Private/Partials/
+    layoutRootPaths.200 = EXT:riverside_site/Resources/Private/Layouts/
+}
+
+lib.riversideSite = COA
+lib.riversideSite {
+    10 = TEXT
+    10.value = {$riversideSite.headerColor}
+
+    20 = TEXT
+    20.value = {$riversideSite.itemsPerPage}
+    20.wrap = <span class="riverside-count">|</span>
+}
+
+tt_content.riversidesite_card =< lib.contentElement
+tt_content.riversidesite_card {
+    templateName = Card
+}

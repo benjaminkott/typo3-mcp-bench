@@ -75,7 +75,33 @@ final readonly class DirectoryTarget implements Target
         $this->commitBaseline($progress);
     }
 
-    public function reset(): void
+    /** @param list<string> $names */
+    public function prepareSubjects(array $names, \Closure $progress): void
+    {
+        if ($names === []) {
+            return;
+        }
+
+        throw new BenchException(sprintf(
+            'target "%s" is a plain directory and cannot install a package — subjects need a target that'
+            . ' can run Composer. Use a ddev-typo3 target, or a provision that names no subject.',
+            $this->name,
+        ));
+    }
+
+    /**
+     * No master, so nothing to compare against. Reported as "nothing observed"
+     * rather than guessed at: this driver exists to prove the plumbing in
+     * seconds, not to measure a package.
+     *
+     * @return list<string>
+     */
+    public function changesSinceReset(?string $subject = null): array
+    {
+        return [];
+    }
+
+    public function reset(?string $subject = null): void
     {
         // `reset --hard` rather than `checkout -- .`: it restores the index
         // as well, and it works on a workspace that tracks no files yet, where

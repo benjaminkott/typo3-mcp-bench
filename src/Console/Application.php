@@ -19,6 +19,9 @@ use TYPO3\McpBench\Console\Command\ReportCommand;
 use TYPO3\McpBench\Console\Command\RunCommand;
 use TYPO3\McpBench\Console\Command\RunsListCommand;
 use TYPO3\McpBench\Console\Command\ServeCommand;
+use TYPO3\McpBench\Console\Command\SubjectBuildCommand;
+use TYPO3\McpBench\Console\Command\SubjectInspectCommand;
+use TYPO3\McpBench\Console\Command\SubjectListCommand;
 use TYPO3\McpBench\Console\Command\TargetResetCommand;
 use TYPO3\McpBench\Console\Command\TargetSetupCommand;
 use TYPO3\McpBench\Console\Command\TargetStatusCommand;
@@ -46,6 +49,10 @@ final class Application extends BaseApplication
             new CasesImportCommand($bench),
 
             new FixtureCaptureCommand($bench),
+
+            new SubjectListCommand($bench),
+            new SubjectBuildCommand($bench),
+            new SubjectInspectCommand($bench),
 
             new TargetSetupCommand($bench),
             new TargetStatusCommand($bench),

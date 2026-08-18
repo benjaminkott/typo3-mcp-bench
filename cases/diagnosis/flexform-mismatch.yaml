@@ -11,14 +11,14 @@ prompt: |
   Diagnose why. Name the exact cause. Do not fix it.
 oracle: |
   echo "Root cause: the FlexForm data structure renamed the field settings.limit to settings.maxItems."
-  echo "File: packages/bench_fixture/Configuration/FlexForms/BenchPlugin.xml"
+  echo "File: packages/riverside_site/Configuration/FlexForms/Listing.xml"
   echo "The stored XML on tt_content uid 6 still carries settings.limit=9, which no longer matches any field in the DS, so it is dropped when the FlexForm is read."
 precondition: |
   # The stored FlexForm XML still says settings.limit, but the data structure now calls
   # the field settings.maxItems, so the stored value no longer maps to any field.
   sed -i.bak 's|<settings.limit>|<settings.maxItems>|; s|</settings.limit>|</settings.maxItems>|' \
-      packages/bench_fixture/Configuration/FlexForms/BenchPlugin.xml
-  rm -f packages/bench_fixture/Configuration/FlexForms/BenchPlugin.xml.bak
+      packages/riverside_site/Configuration/FlexForms/Listing.xml
+  rm -f packages/riverside_site/Configuration/FlexForms/Listing.xml.bak
   ddev exec vendor/bin/typo3 cache:flush >/dev/null 2>&1
 
 expect:
@@ -27,10 +27,10 @@ expect:
     - 'settings.limit'
   any_of:
     - ['maxItems', 'settings.maxItems']
-    - ['BenchPlugin.xml', 'FlexForms/BenchPlugin', 'data structure', 'FlexForm definition']
+    - ['Listing.xml', 'FlexForms/Listing', 'data structure', 'FlexForm definition']
   judge: |
     The seeded fault: the FlexForm data structure in
-    packages/bench_fixture/Configuration/FlexForms/BenchPlugin.xml renamed the
+    packages/riverside_site/Configuration/FlexForms/Listing.xml renamed the
     field settings.limit to settings.maxItems. The XML stored on tt_content uid
     6 still carries settings.limit=9, which no longer matches any field in the
     data structure, so the value is dropped when the FlexForm is read.

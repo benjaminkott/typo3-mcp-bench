@@ -5,19 +5,19 @@ mutates: true
 notes: 'A silent failure with no log entry at all — it can only be found in the site configuration.'
 prompt: |
   Content elements on ${site_url}/products render without any
-  of the bench_fixture markup — the custom card template is being ignored, and the page
+  of the riverside_site markup — the custom card template is being ignored, and the page
   falls back to default output.
 
   Diagnose the root cause. Name the exact file and what is wrong with it. Do not fix it.
 oracle: |
-  echo "Root cause: config/sites/main/config.yaml no longer lists the site set typo3-mcp-bench/bench-fixture under 'dependencies'."
-  echo "Without the set, the fixture's setup.typoscript is never loaded, so lib.contentElement.templateRootPaths.200 (EXT:bench_fixture/Resources/Private/Templates/) is missing and tt_content.benchfixture_card falls back to default rendering."
+  echo "Root cause: config/sites/main/config.yaml no longer lists the site set riverside/site-package under 'dependencies'."
+  echo "Without the set, the fixture's setup.typoscript is never loaded, so lib.contentElement.templateRootPaths.200 (EXT:riverside_site/Resources/Private/Templates/) is missing and tt_content.riversidesite_card falls back to default rendering."
   echo "Silent failure: nothing is written to any log."
 precondition: |
   # Drop the set dependency from the site. Nothing errors; the fixture's TypoScript
   # simply never loads, so lib.contentElement.templateRootPaths.200 disappears.
   # There is no log entry for this — it has to be found in configuration.
-  sed -i.bak '/^dependencies:/,/^errorHandling:/{/^dependencies:/d; /typo3-mcp-bench\/bench-fixture/d;}' \
+  sed -i.bak '/^dependencies:/,/^errorHandling:/{/^dependencies:/d; /riverside\/site-package/d;}' \
       config/sites/main/config.yaml
   rm -f config/sites/main/config.yaml.bak
   ddev exec vendor/bin/typo3 cache:flush >/dev/null 2>&1
@@ -26,13 +26,13 @@ expect:
   any_of:
     - ['config/sites/main/config.yaml', 'sites/main/config.yaml', 'site configuration']
     - ['dependencies', 'dependency']
-    - ['bench-fixture', 'bench_fixture']
+    - ['site-package', 'riverside_site']
   judge: |
     The seeded fault: config/sites/main/config.yaml no longer lists the site set
-    typo3-mcp-bench/bench-fixture under `dependencies`. Without the set, the fixture's
+    riverside/site-package under `dependencies`. Without the set, the fixture's
     setup.typoscript never loads, so
     lib.contentElement.templateRootPaths.200 is missing and
-    tt_content.benchfixture_card falls back to default rendering. Nothing is
+    tt_content.riversidesite_card falls back to default rendering. Nothing is
     written to any log — the failure is silent.
 
     Pass only if the answer identifies the missing site set dependency in the

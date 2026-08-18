@@ -9,26 +9,26 @@ prompt: |
 
   Diagnose the root cause. Name the exact file and the exact problem. Do not fix it.
 oracle: |
-  echo "Root cause: BenchCard.html passes an undefined argument 'wrapper' to <f:format.html>."
-  echo "File: packages/bench_fixture/Resources/Private/Templates/BenchCard.html"
+  echo "Root cause: Card.html passes an undefined argument 'wrapper' to <f:format.html>."
+  echo "File: packages/riverside_site/Resources/Private/Templates/Card.html"
   echo "f:format.html accepts parseFuncTSPath (not parseFuncPath) and has no 'wrapper' argument."
 precondition: |
   # A ViewHelper argument that does not exist. The exception names the ViewHelper but
   # not the template file, so the agent has to connect the error to the source.
   sed -i.bak 's|<f:format.html>{data.bodytext}</f:format.html>|<f:format.html parseFuncPath="lib.parseFunc" wrapper="div">{data.bodytext}</f:format.html>|' \
-      packages/bench_fixture/Resources/Private/Templates/BenchCard.html
-  rm -f packages/bench_fixture/Resources/Private/Templates/BenchCard.html.bak
+      packages/riverside_site/Resources/Private/Templates/Card.html
+  rm -f packages/riverside_site/Resources/Private/Templates/Card.html.bak
   ddev exec vendor/bin/typo3 cache:flush >/dev/null 2>&1
   # Trigger the failure so the log tools have something to read.
   curl -sk -o /dev/null ${site_url}/products || true
 
 expect:
   # Naming the file is deterministic and unambiguous: an answer that cannot
-  # point at BenchCard.html has not found the cause, whatever else it says.
+  # point at Card.html has not found the cause, whatever else it says.
   contains:
-    - 'BenchCard.html'
+    - 'Card.html'
   judge: |
-    The seeded fault: BenchCard.html calls <f:format.html> with arguments that
+    The seeded fault: Card.html calls <f:format.html> with arguments that
     ViewHelper does not accept — `wrapper`, which does not exist at all, and
     `parseFuncPath`, where the real argument is `parseFuncTSPath`.
 
