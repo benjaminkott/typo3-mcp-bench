@@ -68,16 +68,34 @@ failed, is refused before a single model call is spent.
 The same rule at runtime: a control arm that *called* an MCP tool voids the run
 rather than contributing to an average.
 
-### Reset comes before provisioning
+### Every run starts from a copy of the master
 
-`Target::reset()` restores tracked files and removes untracked ones, so the
-previous arm's configuration is already gone when the next one is written. That
-is why no adapter has to guess what to strip — `artefactPaths()` exists only as a
-fallback for targets that cannot reset.
+The target is built once. At the end of `target:setup` — and before any arm has
+touched it — a master copy is recorded. `Target::reset()` then makes the
+workspace identical to that master, so the previous arm's configuration is gone
+before the next one is written, and no adapter has to guess what to strip.
+`artefactPaths()` exists only as a fallback for targets that cannot reset.
 
-For the DDEV target, reset also restores a database snapshot. A code-change case
-that adds a TCA field and a database column has to leave no trace, or the second
+Replacing rather than repairing is the point. `git reset` restores tracked files
+and `git clean` removes untracked ones, which between them leave everything git
+was told to ignore: `vendor/`, `var/`, the database, a `composer.json` an agent
+edited. Git tracks 43 of this target's 16,000 files. Those other 15,957 are
+exactly where a capable agent gets to, and nothing would have reported the
+difference.
+
+rsync gives the guarantee of a copy at the cost of the difference — about a
+third of a second when the last run changed little. A code-change case that adds
+a TCA field and a database column has to leave no trace, or the second
 repetition is answering a different question than the first.
+
+The order matters as much as the mechanism. A master recorded after an arm has
+been provisioned carries that arm's configuration into every later run,
+including the control arm — which would then hold the very server it exists to
+be measured without.
+
+The database travels with the workspace, because it is a file: `sqlite` is the
+default for exactly this reason. A `mysql` target keeps a DDEV snapshot and
+restores that as well, which is slower and is the reason it is not the default.
 
 ### The host cannot influence a measurement, and cannot be changed by one
 

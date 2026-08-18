@@ -88,6 +88,11 @@ producing a null result that looks like a finding.
 agent runs have a long right tail, and one runaway run would otherwise swallow
 the signal.
 
+**The target is built once and copied per run.** A master is recorded before any
+arm touches it; every run starts as an exact copy of it, database included. Git
+tracks 43 of the target's 16,000 files, so a git-based reset would have left
+`vendor/`, `var/` and the database exactly as the last agent left them.
+
 **Cheap and wrong is not a win.** Every claim table carries cost-per-success next
 to success, and the context tax next to the benefit.
 
@@ -98,7 +103,7 @@ to success, and the context tax next to the benefit.
 | `bench.yaml` | the experiment: harnesses, models, MCP servers, skills, provisions, targets, matrix |
 | `bench.local.yaml` | machine-specific overrides, deep-merged, never committed |
 | `cases/<family>/<id>.yaml` | one question per file: prompt, ground truth, grading rule |
-| `fixtures/<name>/` | `package/` (a TYPO3 extension) plus an optional `seed.sh` |
+| `fixtures/<name>/` | `package/` (the TYPO3 extension), `seeder/` (build-time only) and `seed.sh` |
 | `targets/` | built systems under test — rebuilt, never committed |
 | `runs/<timestamp>--<label>/` | manifest, ledger, answers, summary — committed |
 | `var/` | sandbox homes, raw event streams, scratch — never committed |

@@ -228,10 +228,18 @@ final readonly class DdevTypo3Target implements Target
 
         // A file database travels with the workspace; a server does not.
         if (!$this->usesSqlite()) {
+            // A snapshot restore replaces the data but not the caches that were
+            // built against it, so this one still needs flushing.
             $this->restoreSnapshot();
+            $this->exec('vendor/bin/typo3 cache:flush', timeoutSeconds: 120);
         }
 
-        $this->exec('vendor/bin/typo3 cache:flush', timeoutSeconds: 120);
+        // No flush for a file database: the master's caches were built against
+        // the master's data and both have just been restored together, so the
+        // workspace is byte-identical to a state that was already consistent.
+        // Flushing would write to the database and cost a container round-trip
+        // for nothing — and it is the only thing that made a restored target
+        // differ from its master at all.
     }
 
     private function restoreSnapshot(): void
