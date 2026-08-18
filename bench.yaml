@@ -201,7 +201,11 @@ targets:
 matrix:
   harness: [opencode]
   model: [deepseek-free]
-  provision: [control, mcp-only, skills-only, full]
+  # The question this benchmark is pointed at: what does installing the whole
+  # thing get you, against the same agent without it. The other provisions stay
+  # defined above and are one flag away — `bench run --provision skills-only` —
+  # for when the question becomes "which half of the gain is prompt engineering".
+  provision: [control, full]
   target: [typo3-13]
 
 # ------------------------------------------------------------------------- run
