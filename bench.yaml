@@ -1,0 +1,226 @@
+# The experiment.
+#
+# Everything the benchmark can run is declared here; the `matrix:` section at
+# the bottom decides what it actually does. Machine-specific paths and anything
+# secret belong in bench.local.yaml, which is deep-merged over this file and is
+# not committed.
+#
+# ${bench_root} and ${bench_var} are built in. Any other ${NAME} is resolved
+# from `vars:` below, then from the environment, and is an error if neither has
+# it — an unresolved path would silently produce arms that measure nothing.
+
+version: 1
+
+vars:
+  # The checkout under test. The one path outside this repository; mounted
+  # read-only wherever it is used.
+  DEV_COMPANION_REPO: ${bench_root}/../typo3-cms-mcp
+
+# --------------------------------------------------------------------- harnesses
+#
+# How an agent is driven. `config:` is a native configuration fragment merged
+# into the project config the adapter generates, which is how provider
+# endpoints and model options reach the harness without this file having to
+# model them.
+#
+# Every harness runs with HOME, XDG_* and TMPDIR inside var/sandbox, so the
+# machine's own agent configuration can neither influence a measurement nor be
+# changed by one. `sandbox.inherit_env` and `sandbox.link` are the two narrow
+# doors left open, and they exist for credentials only.
+
+harnesses:
+  opencode:
+    adapter: opencode
+    bin: opencode
+    config:
+      # No internet, for every arm equally.
+      #
+      # A validation sweep caught the control arm answering a TYPO3 changelog
+      # question by searching the web, and the MCP arm doing the same on a
+      # system-extension question. Both make the benchmark unreadable: the
+      # control arm gains a knowledge source that is not under test, the MCP
+      # arm's correct answer can no longer be attributed to its tools, and
+      # neither result reproduces, because the web changes.
+      #
+      # Disabled rather than denied, so the tool schemas leave the context too
+      # and the context-tax comparison stays honest.
+      tools:
+        websearch: false
+        webfetch: false
+    sandbox:
+      inherit_env:
+        - OPENCODE_*
+        - ANTHROPIC_API_KEY
+        - OPENAI_API_KEY
+        - OPENROUTER_API_KEY
+      link:
+        # Auth token only — not the config tree, which would defeat the sandbox.
+        .local/share/opencode/auth.json: ~/.local/share/opencode/auth.json
+
+  claude:
+    adapter: claude
+    bin: claude
+    # The same rule, in this CLI's spelling.
+    args: ['--disallowed-tools', 'WebSearch', 'WebFetch']
+    sandbox:
+      inherit_env:
+        - ANTHROPIC_API_KEY
+        - CLAUDE_CODE_*
+      link:
+        .claude/.credentials.json: ~/.claude/.credentials.json
+
+# ------------------------------------------------------------------------ models
+#
+# `harness:` is a constraint, not a preference: the matrix drops combinations a
+# model cannot run under, so widening the harness axis never produces arms that
+# cannot start.
+
+models:
+  deepseek-free:
+    id: opencode/deepseek-v4-flash-free
+    harness: opencode
+    description: Default. Free tier, so a full sweep costs nothing but time.
+
+  # Uncomment as they become relevant — each one is another arm per provision.
+  # nemotron-free:
+  #   id: opencode/nemotron-3-ultra-free
+  #   harness: opencode
+  #
+  # sonnet:
+  #   id: claude-sonnet-5
+  #   harness: claude
+  #   effort: medium
+
+# -------------------------------------------------------------------- mcp servers
+#
+# Generic on purpose: dev-companion is the first entry, not a special case.
+# `version_ref` names a checkout whose commit is stamped into every run
+# manifest — without it, two runs weeks apart cannot tell an improved server
+# from an improved model.
+
+mcp:
+  dev-companion:
+    transport: stdio
+    command: [php, "${DEV_COMPANION_REPO}/bin/typo3-dev-companion"]
+    version_ref: ${DEV_COMPANION_REPO}
+    description: TYPO3/dev-companion — knowledge and project-fact lookup
+
+# ---------------------------------------------------------------------- skills
+#
+# Skills are a first-class arm ingredient. An installer usually ships tools and
+# skills together, and only a skills-without-MCP arm can say which half of a
+# gain is prompt engineering.
+
+skills:
+  dev-companion:
+    source: ${DEV_COMPANION_REPO}/skills
+    version_ref: ${DEV_COMPANION_REPO}
+
+# ------------------------------------------------------------------ provisions
+#
+# What an arm is equipped with — the variable under test. `control` is simply
+# the one with nothing in it, which is why the runner needs no special case for
+# it.
+
+provisions:
+  control:
+    description: No MCP server, no skills. The floor every other arm is measured against.
+
+  mcp-only:
+    mcp: [dev-companion]
+    description: The tools alone, without the published skills.
+
+  skills-only:
+    skills: [dev-companion]
+    description: The skills alone. Isolates prompt engineering from tool access.
+
+  full:
+    mcp: [dev-companion]
+    skills: [dev-companion]
+    description: Tools and skills together, configured by us.
+
+  shipped:
+    description: >
+      Whatever the real install command produces. Measures what a user actually
+      gets, including defaults we would not have chosen.
+    installer:
+      command: [vendor/bin/typo3-dev-companion, install, "--agent=${harness}"]
+      in_target: true
+      artefacts: [.typo3-dev-companion/state.json]
+
+# --------------------------------------------------------------------- targets
+#
+# The system under test. The docroot is a normal host directory on purpose:
+# agent CLIs run on the host, so a container-only target would leave the control
+# arm unable to read a single file and inflate every other arm's result.
+
+targets:
+  typo3-13:
+    driver: ddev-typo3
+    description: Vanilla TYPO3 13 with the benchmark fixture. The floor, not the average.
+    options:
+      path: targets/typo3-13
+      project_name: t3mcpbench-13
+      typo3: "^13"
+      php_version: "8.3"
+      mounts:
+        /var/www/dev-companion: ${DEV_COMPANION_REPO}
+      composer_repositories:
+        dev-companion: /var/www/dev-companion
+      require:
+        - "typo3/dev-companion:*@dev"
+      fixtures: [bench_fixture]
+      configuration:
+        BE/debug: "1"
+        FE/debug: "1"
+        SYS/devIPmask: "*"
+        SYS/displayErrors: "1"
+      additional_php:
+        # Set here rather than in settings.php on purpose: several lookup cases
+        # turn on an agent knowing that the runtime value is assembled from more
+        # than one file.
+        - '$GLOBALS["TYPO3_CONF_VARS"]["SYS"]["trustedHostsPattern"] = ".*";'
+        - '$GLOBALS["TYPO3_CONF_VARS"]["SYS"]["features"]["security.backend.enforceReferrer"] = false;'
+
+  smoke:
+    driver: directory
+    description: >
+      A plain git directory, no services. Not part of the default matrix — it is
+      how the harness, the grading and the report get proven end to end in
+      seconds, before anyone waits on a TYPO3 build. Reach it with
+      `bench run --target smoke`.
+    options:
+      path: targets/smoke
+
+# ---------------------------------------------------------------------- matrix
+#
+# The cross product of these axes is the arm list. An empty axis means
+# "everything defined above", which is convenient while exploring and worth
+# narrowing once the question is sharp.
+
+matrix:
+  harness: [opencode]
+  model: [deepseek-free]
+  provision: [control, mcp-only, skills-only, full]
+  target: [typo3-13]
+
+# ------------------------------------------------------------------------- run
+
+run:
+  # One run per arm is noise: agent runs have a long right tail, and a single
+  # sample cannot tell a better tool from a luckier sampling seed.
+  reps: 5
+  timeout: 480
+  # Serial within a target — reset restores shared state. Raise this only when
+  # the matrix spans several targets.
+  target_concurrency: 1
+
+# ----------------------------------------------------------------------- judge
+#
+# Runs from an empty workspace with no provision: grading with the tools under
+# test would make the benchmark its own oracle.
+
+judge:
+  enabled: true
+  model: deepseek-free
+  timeout: 240
