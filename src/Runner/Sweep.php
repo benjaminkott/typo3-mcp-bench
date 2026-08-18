@@ -101,8 +101,13 @@ final class Sweep
             foreach ($arm->provision->skills as $skillSetName) {
                 $skillSet = $this->config->skillSet($skillSetName);
                 if (!is_dir($skillSet->source)) {
+                    // The first thing a fresh checkout hits, because the path
+                    // points at a sibling repository that is not there yet.
+                    // Naming the fix is worth more than naming the problem.
                     $problems[] = sprintf(
-                        'skill set "%s" (used by provision "%s") has no source directory at %s',
+                        'skill set "%s" (used by provision "%s") has no source directory at %s'
+                        . ' — point it at your checkout in bench.local.yaml, e.g.'
+                        . ' `vars: {DEV_COMPANION_REPO: /path/to/checkout}`',
                         $skillSetName,
                         $arm->provision->name,
                         $skillSet->source,

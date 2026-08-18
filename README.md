@@ -25,6 +25,10 @@ measurement nor be changed by one.
 composer install
 cd web && npm install && npm run build && cd ..
 
+# Point the MCP checkout at wherever yours lives (defaults to a sibling
+# directory). bench.local.yaml is deep-merged over bench.yaml, never committed.
+printf 'vars:\n  DEV_COMPANION_REPO: /path/to/dev-companion\n' > bench.local.yaml
+
 ./bin/bench doctor                     # what is configured, and what is missing
 ./bin/bench run --target smoke --case smoke --reps 1   # prove the pipeline, ~5s
 
