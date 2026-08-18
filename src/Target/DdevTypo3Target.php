@@ -163,22 +163,22 @@ final readonly class DdevTypo3Target implements Target
         $this->runPostInstall($progress);
         $this->initialiseGit($progress);
 
-        $progress('recording the clean database');
-        if ($this->usesSqlite()) {
-            $pristine = $this->pristineDatabaseFile();
-            Fs::ensureDirectory(\dirname($pristine));
-            // Checkpoint first: without it the freshly written pages and content
-            // are still in the write-ahead log and the copy is a database that
-            // looks installed and is empty.
-            $this->checkpointSqlite();
-            if (!copy($this->liveDatabaseFile(), $pristine)) {
-                throw new BenchException(sprintf('could not record the clean database of target %s', $this->name));
-            }
-        } else {
+        if (!$this->usesSqlite()) {
+            $progress('taking the clean database snapshot');
             // `ddev snapshot` ignores -p and silently prints help instead, so it
             // is always run from inside the project directory.
             $this->ddev(['snapshot', '--name', self::SNAPSHOT]);
+        } else {
+            // The file database is part of the workspace and travels with the
+            // master, so it needs no separate copy — only a checkpoint, or the
+            // seeded rows would still be in the write-ahead log.
+            $progress('checkpointing the database');
+            $this->checkpointSqlite();
         }
+
+        // Recorded before the marker, and before any arm has touched the
+        // project: this copy is what every run starts from.
+        $this->recordMaster($progress);
 
         // Written last: until it exists, the project on disk is an unfinished
         // build that later commands must not take at face value.
@@ -187,63 +187,45 @@ final readonly class DdevTypo3Target implements Target
             'project_name' => $this->projectName,
             'site_url' => $this->siteUrl(),
             'typo3' => $this->typo3Constraint,
-            'snapshot' => self::SNAPSHOT,
+            'database' => $this->database,
         ], \JSON_PRETTY_PRINT) . "\n");
 
         $progress(sprintf('done — %s/typo3/ (admin / %s)', $this->siteUrl(), $this->adminPassword));
     }
 
+    /**
+     * Replaces the workspace with the master built at setup time.
+     *
+     * Not a repair of what a run left behind. `git reset` restores tracked
+     * files and `git clean` removes untracked ones, which leaves everything git
+     * was told to ignore — vendor/, var/, a composer.json an agent edited.
+     * Those are exactly the places a capable agent reaches, and nothing would
+     * have reported the difference.
+     *
+     * rsync makes the workspace identical to the master and transfers only what
+     * differs, so the guarantee is a copy while the cost is proportional to
+     * what the last run touched.
+     */
     public function reset(): void
     {
-        // `reset --hard` restores the index as well as the working tree; an
-        // arm that staged something must leave no trace either.
-        $reset = $this->runner->run(['git', 'reset', '--hard', '-q', 'HEAD'], $this->workspace, $this->hostEnv(), 120);
-        if (!$reset->isSuccessful()) {
+        $master = $this->masterDirectory();
+        if (!is_dir($master)) {
             throw new BenchException(sprintf(
-                'could not reset the working tree of %s: %s',
+                'target %s has no master to reset from at %s — run `bench target:setup %s`',
                 $this->name,
-                trim($reset->stderr) ?: 'git reset failed',
+                $master,
+                $this->name,
             ));
         }
-        $this->runner->run(['git', 'clean', '-qfd'], $this->workspace, $this->hostEnv(), 120);
 
-        $this->usesSqlite() ? $this->restoreSqlite() : $this->restoreSnapshot();
+        $this->rsync($master, $this->workspace, sprintf('restore target %s from its master', $this->name));
+
+        // A file database travels with the workspace; a server does not.
+        if (!$this->usesSqlite()) {
+            $this->restoreSnapshot();
+        }
 
         $this->exec('vendor/bin/typo3 cache:flush', timeoutSeconds: 120);
-    }
-
-    /**
-     * The whole reason the default database is a file.
-     *
-     * Restoring a MySQL snapshot costs about sixteen seconds and runs before
-     * every single measurement; over a sweep that is most of an hour spent on
-     * something that measures nothing, and it fails often enough to need retry
-     * logic. Copying a file is atomic, instant, and cannot half-succeed.
-     */
-    private function restoreSqlite(): void
-    {
-        $pristine = $this->pristineDatabaseFile();
-        if (!is_file($pristine)) {
-            throw new BenchException(sprintf(
-                'no pristine database for target %s at %s — run `bench target:setup %s`',
-                $this->name,
-                $pristine,
-                $this->name,
-            ));
-        }
-
-        $live = $this->liveDatabaseFile();
-        Fs::ensureDirectory(\dirname($live));
-        // Side files carry the write-ahead log; leaving them behind would
-        // reapply the previous run's writes on top of the restored file.
-        foreach (['', '-wal', '-shm', '-journal'] as $suffix) {
-            if (is_file($live . $suffix)) {
-                unlink($live . $suffix);
-            }
-        }
-        if (!copy($pristine, $live)) {
-            throw new BenchException(sprintf('could not restore the database of target %s', $this->name));
-        }
     }
 
     private function restoreSnapshot(): void
@@ -262,6 +244,45 @@ final readonly class DdevTypo3Target implements Target
             self::SNAPSHOT,
             $this->name,
         ));
+    }
+
+    /**
+     * The built target, kept aside and never run against.
+     *
+     * Recorded before any arm is provisioned. A master taken afterwards carries
+     * that arm's configuration into every later run — including the control
+     * arm, which would then hold the very server it exists to be measured
+     * without.
+     */
+    private function masterDirectory(): string
+    {
+        return $this->paths->var('master', $this->name);
+    }
+
+    private function recordMaster(\Closure $progress): void
+    {
+        $progress('recording the master the runs are copied from');
+        $master = $this->masterDirectory();
+        Fs::remove($master);
+        Fs::ensureDirectory(\dirname($master));
+        $this->rsync($this->workspace, $master, sprintf('record the master of target %s', $this->name));
+    }
+
+    private function rsync(string $from, string $to, string $what): void
+    {
+        $result = $this->runner->run(
+            ['rsync', '-a', '--delete', rtrim($from, '/') . '/', rtrim($to, '/') . '/'],
+            $this->paths->root,
+            $this->hostEnv(),
+            900,
+        );
+        if (!$result->isSuccessful()) {
+            throw new BenchException(sprintf(
+                'could not %s: %s',
+                $what,
+                trim($result->stderr) ?: 'rsync failed',
+            ));
+        }
     }
 
     /**
@@ -334,12 +355,6 @@ final readonly class DdevTypo3Target implements Target
         }
 
         return str_starts_with($path, '/') ? $path : $this->workspace . '/' . $path;
-    }
-
-    /** Kept outside the workspace, so `git clean` during a reset cannot remove it. */
-    private function pristineDatabaseFile(): string
-    {
-        return $this->paths->var('pristine', $this->name . '.sqlite');
     }
 
     private function usesSqlite(): bool
@@ -695,12 +710,22 @@ final readonly class DdevTypo3Target implements Target
         $inWorkspace = $this->workspace . '/.bench-seed.sh';
         Fs::write($inWorkspace, Fs::read($seed));
 
+        // The seeder is staged next to the project so the seed can install it
+        // for the length of its run; it is build-time tooling and must not be
+        // in a target anything is measured against.
+        $seederSource = $this->paths->fixtures() . '/' . $fixture . '/seeder';
+        if (is_dir($seederSource)) {
+            Fs::mirror($seederSource, $this->workspace . '/.bench-seeder');
+        }
+
         $result = $this->exec('bash .bench-seed.sh', [
             'BENCH_TARGET' => $this->name,
             'BENCH_SITE_URL' => $this->siteUrl(),
             'BENCH_PROJECT_NAME' => $this->projectName,
             'BENCH_FIXTURE' => $fixture,
-        ], 600);
+            'BENCH_SEEDER_SOURCE' => self::CONTAINER_ROOT . '/.bench-seeder',
+        ], 900);
+        Fs::remove($this->workspace . '/.bench-seeder');
         Fs::remove($inWorkspace);
 
         if (!$result->isSuccessful()) {

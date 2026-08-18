@@ -1,0 +1,15 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false
+
+  TYPO3\McpBench\Seeder\:
+    resource: '../Classes/*'
+
+  TYPO3\McpBench\Seeder\Command\SeedCommand:
+    tags:
+      - name: 'console.command'
+        command: 'benchfixture:seed'
+        description: 'Seed the benchmark fixture content through the DataHandler'
+        schedulable: false
