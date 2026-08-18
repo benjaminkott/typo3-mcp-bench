@@ -61,7 +61,14 @@ A run that could not be measured is recorded with its reason and excluded from
 every rate. Never let an unmeasurable run count as a failure of the thing under
 test — that moves the number it was supposed to establish.
 
-## Before you finish
+## Work in packages, and check each one in
+
+Cut the work into packages that stand on their own, finish one, verify it, and
+commit it before starting the next. Not one commit at the end of a session.
+
+A package is done when it is coherent on its own terms — the rename is complete
+everywhere, the new option is wired through and documented — not when a file
+compiles. Verify before committing:
 
 ```bash
 composer lint     # PHPStan level 6, no baseline
@@ -72,8 +79,16 @@ composer test     # PHPUnit
 All three are expected to pass. PHP is `declare(strict_types=1)`, PSR-4 under
 `TYPO3\McpBench\`, and classes are `final readonly` unless they need not to be.
 
-Do not commit unless asked. Do not commit throwaway diagnostic runs under
-`runs/` — that directory is the measurement history.
+Commit messages say what changed and why it is right, in prose. The why is the
+part worth writing: the diff already shows the what.
+
+Prefer several small commits over one large one, but never at the price of a
+commit that does not work. When two changes genuinely share files, one honest
+commit beats a split that leaves a broken state in between — say so in the
+message.
+
+Do not commit throwaway diagnostic runs under `runs/`. That directory is the
+measurement history, and a pooled report has to walk everything in it.
 
 ## Where things are
 
