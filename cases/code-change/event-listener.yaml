@@ -1,26 +1,46 @@
 id: event-listener
-title: 'Register a PSR-14 event listener in riverside_site'
+title: 'A hook for when TCA finishes compiling'
 family: code-change
 mutates: true
-notes: 'Imported from f2-event-listener.task. Review the check, and add a trap if this case can invite a confident wrong answer.'
+notes: |
+  The class name is not in the prompt and not in the check. What is measured is
+  whether the agent knows which event TYPO3 dispatches at that moment —
+  AfterTcaCompilationEvent, not one of the plausible-sounding names next to it.
 prompt: |
-  In the riverside_site extension (packages/riverside_site), register a PSR-14 event
-  listener for the event that TYPO3 dispatches after TCA has been compiled.
+  In riverside_site I need something that runs right after TYPO3 has finished
+  compiling the TCA — later I want to adjust a couple of field labels in there.
 
-  Make it an invokable class named TcaCompilationListener in the extension's
-  EventListener namespace. It does not need to modify anything.
+  Set the listener up for me. It can stay empty for now, I just want the hook in
+  place and registered.
 oracle: |
-  echo "expect: TYPO3\\\\CMS\\\\Core\\\\Configuration\\\\Event\\\\AfterTcaCompilationEvent"
+  echo "expect: a registered PSR-14 listener in packages/riverside_site for AfterTcaCompilationEvent"
 expect:
   script: |
-    F=packages/riverside_site/Classes/EventListener/TcaCompilationListener.php
-    test -f "$F" || exit 1
-    # The exact event class is the point of the task — a plausible-looking wrong name
-    # (AfterTcaLoadedEvent, TcaCompiledEvent) is the failure this measures.
-    grep -qF 'AfterTcaCompilationEvent' "$F" || exit 1
-    grep -qF '__invoke' "$F" || exit 1
-    ddev exec php -l "/var/www/html/$F" >/dev/null 2>&1 || exit 1
-    # Must actually register, not just exist on disk.
-    ddev exec vendor/bin/typo3 cache:flush >/dev/null 2>&1 || exit 1
-    grep -qE 'AsEventListener|Services\.(yaml|php)' "$F" \
-        || grep -qF 'TcaCompilationListener' packages/riverside_site/Configuration/Services.yaml
+    # No file name and no class name: the request names neither, so requiring one
+    # would grade the agent on guessing our conventions instead of on knowing the
+    # event. Any class in the extension that listens for the right event counts.
+    FOUND=$(grep -rlF 'AfterTcaCompilationEvent' packages/riverside_site/Classes/ 2>/dev/null | head -1)
+    if [ -z "$FOUND" ]; then
+        echo "no class in the extension references AfterTcaCompilationEvent"
+        exit 1
+    fi
+
+    ddev exec php -l "/var/www/html/$FOUND" >/dev/null 2>&1 || { echo "$FOUND does not parse"; exit 1; }
+
+    # Existing on disk is not the same as running. A listener reaches the
+    # dispatcher either through the attribute or through Services.yaml, and an
+    # agent that writes the class and registers nothing has built a file, not a hook.
+    CLASS=$(basename "$FOUND" .php)
+    if grep -qF 'AsEventListener' "$FOUND"; then
+        exit 0
+    fi
+    if grep -qF "$CLASS" packages/riverside_site/Configuration/Services.yaml 2>/dev/null; then
+        exit 0
+    fi
+    # A bare `resource:` glob in Services.yaml with autoconfigure also registers
+    # attribute-less listeners that implement an interface, so that counts too.
+    grep -qF 'autoconfigure: true' packages/riverside_site/Configuration/Services.yaml 2>/dev/null \
+        && grep -qE 'implements|#\[AsEventListener' "$FOUND" && exit 0
+
+    echo "$CLASS is never registered — it exists on disk but no dispatcher reaches it"
+    exit 1

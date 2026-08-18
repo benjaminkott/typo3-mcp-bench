@@ -4,10 +4,10 @@ family: diagnosis
 mutates: true
 notes: 'The exception names the ViewHelper but not the template, so the agent has to connect the error to the source file.'
 prompt: |
-  Opening ${site_url}/products returns an error instead of the
-  page.
+  ${site_url}/products throws an error instead of showing the page.
 
-  Diagnose the root cause. Name the exact file and the exact problem. Do not fix it.
+  Can you work out what is actually wrong? I want to know the file and the cause
+  before anyone touches it — do not change anything yet.
 oracle: |
   echo "Root cause: Card.html passes an undefined argument 'wrapper' to <f:format.html>."
   echo "File: packages/riverside_site/Resources/Private/Templates/Card.html"

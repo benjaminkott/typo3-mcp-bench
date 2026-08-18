@@ -4,11 +4,12 @@ family: diagnosis
 mutates: true
 notes: 'A silent failure with no log entry at all — it can only be found in the site configuration.'
 prompt: |
-  Content elements on ${site_url}/products render without any
-  of the riverside_site markup — the custom card template is being ignored, and the page
-  falls back to default output.
+  The cards on ${site_url}/products come out completely
+  unstyled — none of our markup, it looks like the default rendering. The card
+  template is simply not being used.
 
-  Diagnose the root cause. Name the exact file and what is wrong with it. Do not fix it.
+  Where does that come from? I want the file and what is wrong with it before we
+  change anything.
 oracle: |
   echo "Root cause: config/sites/main/config.yaml no longer lists the site set riverside/site-package under 'dependencies'."
   echo "Without the set, the fixture's setup.typoscript is never loaded, so lib.contentElement.templateRootPaths.200 (EXT:riverside_site/Resources/Private/Templates/) is missing and tt_content.riversidesite_card falls back to default rendering."

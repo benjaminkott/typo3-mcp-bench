@@ -3,11 +3,12 @@ title: What riverside_site registers on tt_content
 family: lookup
 notes: 'Three registrations spread across TCA overrides, TypoScript and a FlexForm file; a partial read produces a partial answer that reads as complete.'
 prompt: |
-  Describe what the riverside_site extension (extension key "riverside_site") registers
-  on tt_content: which content element CType identifiers it adds, which Fluid template
-  each renders through, and which one binds a FlexForm data structure (and which file).
+  I am taking this project over and the content elements are the part I understand
+  least.
 
-  Answer those points.
+  What does riverside_site add to tt_content — which CTypes, which Fluid template
+  each one renders through, and does any of them carry its own FlexForm? If so I
+  want the file too.
 oracle: |
   echo "riversidesite_card — content element, renders through the Card template (templateName=Card, set in Configuration/Sets/RiversideSite/setup.typoscript), no FlexForm"
   echo "riversidesite_listing — plugin, binds FILE:EXT:riverside_site/Configuration/FlexForms/Listing.xml"

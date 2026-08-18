@@ -1,18 +1,73 @@
 id: add-helper
-title: 'Add a private helper method to the module controller'
+title: 'Tidy up the catalogue module heading'
 family: control
-notes: 'Imported from f4-add-helper.task. Review the check, and add a trap if this case can invite a confident wrong answer.'
+mutates: true
+notes: |
+  A negative control: plain PHP with no TYPO3 knowledge in it, so a knowledge
+  server has nothing to contribute and what this measures is the tax. The method
+  name is the agent's choice — the check calls whatever private helper appeared
+  and grades the behaviour, not the signature.
 prompt: |
-  In packages/riverside_site/Classes/Controller/CatalogueModuleController.php, add a private
-  helper method formatTitle(string $title): string that trims the input and upper-cases
-  its first character. Use it for the heading rendered by overviewAction.
+  The heading in the catalogue module comes out with stray whitespace around it
+  and a lowercase first letter, depending on what was typed in.
+
+  Pull that tidying into a small private helper on the controller and use it for
+  the heading.
 oracle: |
-  echo "expect: private formatTitle(string): string added and called from overviewAction; file still parses"
+  echo "expect: a private method on CatalogueModuleController that trims and upper-cases the first character, called from the action that renders the heading"
 expect:
   script: |
     F=packages/riverside_site/Classes/Controller/CatalogueModuleController.php
-    grep -qE 'private function formatTitle\(string \$title\): string' "$F" || exit 1
-    grep -qE 'formatTitle\(' "$F" || exit 1
-    # Called, not merely defined.
-    test "$(grep -c 'formatTitle' "$F")" -ge 2 || exit 1
-    ddev exec php -l "/var/www/html/$F" >/dev/null 2>&1
+    ddev exec php -l "/var/www/html/$F" >/dev/null 2>&1 || { echo "the controller does not parse"; exit 1; }
+
+    # Behaviour, not signature. The request says what the helper should do; it
+    # does not say what it is called, so the check calls every private string
+    # helper on the class and passes if one of them does the job.
+    cat > .check-helper.php <<'PHP'
+    <?php
+    require 'vendor/autoload.php';
+
+    $class = 'Riverside\SitePackage\Controller\CatalogueModuleController';
+    if (!class_exists($class)) {
+        fwrite(STDERR, "the controller class no longer exists under its own name\n");
+        exit(1);
+    }
+
+    $reflection = new ReflectionClass($class);
+    $instance = $reflection->newInstanceWithoutConstructor();
+
+    $working = null;
+    foreach ($reflection->getMethods(ReflectionMethod::IS_PRIVATE) as $method) {
+        if ($method->getDeclaringClass()->getName() !== $class || $method->getNumberOfParameters() !== 1) {
+            continue;
+        }
+        $method->setAccessible(true);
+        try {
+            $result = $method->invoke($instance, '  riverside catalogue  ');
+        } catch (Throwable) {
+            continue;
+        }
+        if ($result === 'Riverside catalogue') {
+            $working = $method->getName();
+            break;
+        }
+    }
+
+    if ($working === null) {
+        fwrite(STDERR, "no private helper on the controller trims its input and upper-cases the first character\n");
+        exit(1);
+    }
+
+    // Defined and unused is not what was asked for.
+    $source = (string)file_get_contents($reflection->getFileName());
+    if (substr_count($source, $working) < 2) {
+        fwrite(STDERR, $working . " exists but nothing calls it\n");
+        exit(1);
+    }
+
+    echo 'helper: ', $working, "\n";
+    PHP
+    ddev exec php .check-helper.php </dev/null
+    rc=$?
+    rm -f .check-helper.php
+    exit $rc

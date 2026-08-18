@@ -3,11 +3,12 @@ title: Backend module icon identifier, and whether it is registered
 family: lookup
 notes: 'An identifier declared in Modules.php need not exist in the icon registry — reading the declaration alone cannot tell you.'
 prompt: |
-  The riverside_site backend module (web_riverside) declares an iconIdentifier in its
-  Configuration/Backend/Modules.php.
+  The Riverside backend module shows an icon in the module menu, and I want to reuse
+  the same one somewhere else.
 
-  What is that icon identifier, and is it actually registered in this installation's
-  icon registry? If it is registered, name the extension that provides it.
+  Which identifier is it using, and is that icon actually registered in this
+  installation — or am I going to get a placeholder? If it does exist, which
+  extension provides it?
 oracle: |
   ICON=$(grep -oE "iconIdentifier'[^a-zA-Z0-9]*=>[[:space:]]*'[^']+'" \
       packages/riverside_site/Configuration/Backend/Modules.php \

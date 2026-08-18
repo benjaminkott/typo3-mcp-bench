@@ -4,11 +4,11 @@ family: diagnosis
 mutates: true
 notes: 'Nothing errors and nothing is logged: the stored value simply stops matching the data structure and is dropped on read.'
 prompt: |
-  The "Software listing" plugin (tt_content uid 6) was configured to show 9 items, but
-  the configured limit no longer reaches the plugin — reading the record's settings
-  returns nothing for it.
+  The "Software listing" plugin — tt_content uid 6 — was set to show 9 items, and now
+  the limit does not arrive at the plugin any more. Reading the setting off the record
+  comes back empty.
 
-  Diagnose why. Name the exact cause. Do not fix it.
+  What happened there? Just tell me the cause, do not change anything yet.
 oracle: |
   echo "Root cause: the FlexForm data structure renamed the field settings.limit to settings.maxItems."
   echo "File: packages/riverside_site/Configuration/FlexForms/Listing.xml"

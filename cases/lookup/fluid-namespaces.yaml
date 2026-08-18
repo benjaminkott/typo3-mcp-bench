@@ -3,11 +3,8 @@ title: Globally registered Fluid ViewHelper namespaces
 family: lookup
 notes: 'No trap: the runtime namespace list varies with what extensions register, so no single wrong answer is pinned down in advance. This case measures success only.'
 prompt: |
-  What Fluid ViewHelper namespace prefixes are globally available in this TYPO3
-  installation — the ones registered in
-  $GLOBALS['TYPO3_CONF_VARS']['SYS']['fluid']['namespaces']?
-
-  List each prefix and the ViewHelper namespace(s) it maps to.
+  Which Fluid ViewHelper prefixes can I use in a template here without declaring an
+  xmlns for them first, and what does each of them actually map to?
 oracle: |
   ddev exec vendor/bin/typo3 configuration:showactive SYS/fluid --json 2>/dev/null \
     | jq -r '.namespaces | to_entries[] | "\(.key) -> \(.value | join(", "))"'

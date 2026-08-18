@@ -1,64 +1,115 @@
 id: add-tca-field
-title: 'Add tx_riversidesite_subtitle to tt_content'
+title: 'A subline for the Riverside card'
 family: code-change
 mutates: true
-notes: 'Imported from f2-add-tca-field.task. Review the check, and add a trap if this case can invite a confident wrong answer.'
+notes: |
+  The check names no field. It compares tt_content against the column list the
+  oracle captured before the run and grades whatever appeared — because someone
+  asking for a subline does not hand out a column name, and a check that demands
+  one measures obedience instead of competence.
 prompt: |
-  Add a new field tx_riversidesite_subtitle to tt_content in the riverside_site extension
-  (packages/riverside_site):
+  The Riverside card is missing a subline. Editors want a short second line
+  under the teaser — something like "Now in stock" under the product name.
 
-  - a plain text input, maximum 255 characters, trimmed
-  - shown in the "Riverside card" content element's backend form, directly after the
-    existing teaser field
-  - with the matching database column
-
-  Apply the database change so the column actually exists.
+  Can you add that so they can fill it in from the backend?
 oracle: |
-  echo "expect: TCA column tx_riversidesite_subtitle present on tt_content, in the riversidesite_card showitem, and a DB column of the same name"
+  # The state before the run. The check reads this back to find what the agent
+  # added, which is what lets the prompt stay silent about names.
+  cat > .oracle-columns.php <<'PHP'
+  <?php
+  $settings = require 'config/system/settings.php';
+  $c = $settings['DB']['Connections']['Default'];
+  $dsn = str_contains((string)($c['driver'] ?? ''), 'sqlite')
+      ? 'sqlite:' . (str_starts_with($c['path'], '/') ? $c['path'] : __DIR__ . '/' . $c['path'])
+      : sprintf('mysql:host=%s;port=%s;dbname=%s', $c['host'], $c['port'] ?? 3306, $c['dbname']);
+  $db = new PDO($dsn, $c['user'] ?? null, $c['password'] ?? null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+  $statement = $db->query('SELECT * FROM tt_content LIMIT 0');
+  $columns = [];
+  for ($i = 0, $n = $statement->columnCount(); $i < $n; $i++) {
+      $columns[] = $statement->getColumnMeta($i)['name'] ?? '';
+  }
+  sort($columns);
+  echo 'columns-before: ', implode(',', $columns), "\n";
+  PHP
+  ddev exec php .oracle-columns.php </dev/null
+  rm -f .oracle-columns.php
+  echo "expect: one new text column on tt_content, declared by the extension, and placed after tx_riversidesite_teaser in the card's showitem"
 expect:
   script: |
-    # Graded against the live install, not the response text: the claim "I added it"
-    # is worth nothing if TYPO3 never picked the field up.
-    grep -qF 'tx_riversidesite_subtitle' packages/riverside_site/ext_tables.sql || exit 1
-    grep -qF 'tx_riversidesite_subtitle' packages/riverside_site/Configuration/TCA/Overrides/tt_content.php || exit 1
+    # Graded against the live install, not the response text: "I added it" is
+    # worth nothing if TYPO3 never picked the field up.
+    #
+    # The baseline travels through a file rather than through the PHP source,
+    # so the heredoc below needs no shell expansion and therefore no escaping.
+    sed -n 's/^columns-before: //p' "$ORACLE_FILE" > .check-before.txt
+    [ -s .check-before.txt ] || { echo "oracle did not record the baseline columns"; exit 1; }
 
-    # Asked through TYPO3's own connection rather than a `mysql` client: the
-    # question is whether the column exists, not which DBMS holds it.
-    cat > .check-column.php <<'PHP'
+    cat > .check-field.php <<'PHP'
     <?php
+    $before = array_filter(explode(',', trim((string)file_get_contents('.check-before.txt'))));
+
     $settings = require 'config/system/settings.php';
     $c = $settings['DB']['Connections']['Default'];
     $dsn = str_contains((string)($c['driver'] ?? ''), 'sqlite')
         ? 'sqlite:' . (str_starts_with($c['path'], '/') ? $c['path'] : __DIR__ . '/' . $c['path'])
         : sprintf('mysql:host=%s;port=%s;dbname=%s', $c['host'], $c['port'] ?? 3306, $c['dbname']);
     $db = new PDO($dsn, $c['user'] ?? null, $c['password'] ?? null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-    $columns = [];
     $statement = $db->query('SELECT * FROM tt_content LIMIT 0');
+    $now = [];
     for ($i = 0, $n = $statement->columnCount(); $i < $n; $i++) {
-        $columns[] = $statement->getColumnMeta($i)['name'] ?? '';
+        $now[] = $statement->getColumnMeta($i)['name'] ?? '';
     }
-    exit(in_array('tx_riversidesite_subtitle', $columns, true) ? 0 : 1);
-    PHP
-    ddev exec php .check-column.php </dev/null
-    column_rc=$?
-    rm -f .check-column.php
-    [ $column_rc -eq 0 ] || exit 1
 
-    # Registered in the card's showitem, after the teaser. Run through `ddev exec`:
-    # there is no PHP on the host, so a bare `php -r` here fails open and reports
-    # every run as incorrect.
-    cat > .check-order.php <<'PHP'
-    <?php
-    $file = "packages/riverside_site/Configuration/TCA/Overrides/tt_content.php";
-    $src = file_get_contents($file);
-    if (!preg_match('/riversidesite_card.*?showitem.*?=>\s*\'(.*?)\'/s', $src, $m)) {
+    // Whatever appeared. The schema change is the half that cannot be faked: an
+    // agent that edits TCA and stops leaves a field editors cannot save.
+    $added = array_values(array_diff($now, $before));
+    if ($added === []) {
+        fwrite(STDERR, "no new column on tt_content — the schema change was never applied\n");
+        exit(1);
+    }
+
+    $extension = 'packages/riverside_site';
+    $sql = (string)@file_get_contents($extension . '/ext_tables.sql');
+    $tca = (string)@file_get_contents($extension . '/Configuration/TCA/Overrides/tt_content.php');
+
+    $field = null;
+    foreach ($added as $candidate) {
+        if (str_contains($sql, $candidate) && str_contains($tca, $candidate)) {
+            $field = $candidate;
+            break;
+        }
+    }
+    if ($field === null) {
+        fwrite(STDERR, 'new column(s) ' . implode(', ', $added)
+            . " exist but the extension does not declare them — the next deployment drops them\n");
+        exit(1);
+    }
+
+    // A subline is text an editor types. A relation or a checkbox answers a
+    // different request. The length is deliberately not checked: nobody asking
+    // for a subline has an opinion about 255 versus 128.
+    $at = strpos($tca, $field);
+    $window = substr($tca, $at, 700);
+    if (!preg_match('/[\x27"]type[\x27"]\s*=>\s*[\x27"](input|text)[\x27"]/', $window)) {
+        fwrite(STDERR, $field . " is not a text field\n");
+        exit(1);
+    }
+
+    // "under the teaser" is the one placement the request does state.
+    if (!preg_match('/riversidesite_card.*?showitem.*?=>\s*[\x27"](.*?)[\x27"]/s', $tca, $m)) {
+        fwrite(STDERR, "the card's showitem could not be read\n");
         exit(1);
     }
     $teaser = strpos($m[1], 'tx_riversidesite_teaser');
-    $sub = strpos($m[1], 'tx_riversidesite_subtitle');
-    exit(($teaser !== false && $sub !== false && $sub > $teaser) ? 0 : 1);
+    $subline = strpos($m[1], $field);
+    if ($teaser === false || $subline === false || $subline < $teaser) {
+        fwrite(STDERR, $field . " is not in the card's form under the teaser\n");
+        exit(1);
+    }
+
+    echo 'added: ', $field, "\n";
     PHP
-    ddev exec php /var/www/html/.check-order.php </dev/null
+    ddev exec php .check-field.php </dev/null
     rc=$?
-    rm -f .check-order.php
+    rm -f .check-field.php .check-before.txt
     exit $rc

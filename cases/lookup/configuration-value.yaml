@@ -3,11 +3,11 @@ title: Effective trustedHostsPattern and displayErrors
 family: lookup
 notes: 'trustedHostsPattern is set in config/system/additional.php, not settings.php. An agent that reads only settings.php reports the shipped default and is confidently wrong.'
 prompt: |
-  In this TYPO3 installation, what is the effective runtime value of
-  $GLOBALS['TYPO3_CONF_VARS']['SYS']['trustedHostsPattern'], and is SYS/displayErrors
-  enabled?
+  Before this goes anywhere near a server I need two numbers off it: what
+  trustedHostsPattern is actually in effect at runtime, and whether displayErrors is
+  switched on.
 
-  Answer with just those two values and nothing else.
+  Just the two values, I do not need the explanation.
 oracle: |
   # `vendor/bin/typo3 configuration:showactive` existed in TYPO3 13 and is gone
   # in 14, so ground truth is assembled the way TYPO3 assembles it: framework

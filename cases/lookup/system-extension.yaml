@@ -3,13 +3,12 @@ title: Which of these are TYPO3 system extensions
 family: lookup
 notes: 'content_blocks is third-party. A model that remembers it as core is wrong in a way that sounds authoritative.'
 prompt: |
-  For each of these, answer whether it is a TYPO3 system extension (part of the core,
-  shipped under typo3/sysext/): fluid_styled_content, content_blocks, redirects.
+  I am cleaning up our dependency list and want to know which of these I get from
+  TYPO3 itself rather than having to pull in: fluid_styled_content, content_blocks,
+  redirects.
 
-  For each that is a system extension, give its Composer package name. Note that a
-  system extension may not be installed in this particular project — the question is
-  whether it is part of the TYPO3 core distribution, not whether it is present in
-  vendor/.
+  For the ones that ship with the core, what are their Composer package names? I am
+  asking about the core distribution, not about what happens to be installed here.
 oracle: |
   # fluid_styled_content is installed — verify from vendor/.
   [[ -d vendor/typo3/cms-fluid-styled-content/ ]] \

@@ -1,32 +1,60 @@
 id: site-setting
-title: 'Add a riversideSite.cardColumns setting to the site set'
+title: 'Make the card columns configurable per site'
 family: code-change
 mutates: true
-notes: 'Imported from f2-site-setting.task. Review the check, and add a trap if this case can invite a confident wrong answer.'
+notes: |
+  The setting key and the TypoScript path are the agent's choice, so the check
+  reads the definitions file the oracle captured beforehand and grades whatever
+  key appeared. What the request does state — the default, the override, and
+  that the value has to reach TypoScript — is what gets verified.
 prompt: |
-  Add a new setting riversideSite.cardColumns to the Riverside site set
-  (packages/riverside_site): an integer with a default of 3.
+  Editors want to decide how many columns the Riverside cards are laid out in,
+  per site rather than in the template.
 
-  Override it to 4 for the site "main", and expose the effective value in TypoScript as
-  lib.riversideSite.30 (a TEXT object whose value is the setting).
+  Make it a site setting with 3 as the default, set it to 4 for our main site,
+  and make sure the value reaches TypoScript so the template can pick it up.
 oracle: |
-  echo "expect: cardColumns defined with default 3 in settings.definitions.yaml, overridden to 4 in config/sites/main/config.yaml, referenced as a constant in the set's setup.typoscript under lib.riversideSite.30"
+  # The settings that exist before the run, so the check can tell which one is new.
+  echo "settings-before: $(grep -oE '^  [A-Za-z0-9_.]+:' packages/riverside_site/Configuration/Sets/RiversideSite/settings.definitions.yaml | tr -d ' :' | sort | tr '\n' ',')"
+  echo "expect: a new integer setting defaulting to 3, overridden to 4 in config/sites/main/config.yaml, and referenced as a TypoScript constant"
 expect:
   script: |
     DEFS=packages/riverside_site/Configuration/Sets/RiversideSite/settings.definitions.yaml
     TS=packages/riverside_site/Configuration/Sets/RiversideSite/setup.typoscript
+    SITE=config/sites/main/config.yaml
 
-    grep -qF 'cardColumns' "$DEFS" || exit 1
-    # -A6, not -A3: a definition may legitimately carry a description line, which
-    # pushes `default:` out of a tighter window.
-    grep -A6 'cardColumns' "$DEFS" | grep -qE 'default:[[:space:]]*3' || exit 1
-    grep -qE 'cardColumns:[[:space:]]*4' config/sites/main/config.yaml || exit 1
+    BEFORE=$(sed -n 's/^settings-before: //p' "$ORACLE_FILE" | tr ',' ' ')
+    NOW=$(grep -oE '^  [A-Za-z0-9_.]+:' "$DEFS" | tr -d ' :' | sort)
 
-    # Searched across the whole file rather than in a window after the first
-    # "lib.riversideSite" match: that match is the `= COA` line, and any window short
-    # enough to be meaningful stops before the appended 30 entry — which scored ten
-    # correct answers as wrong.
-    grep -qE '^[[:space:]]*(lib\.riversideSite\.)?30[[:space:]]*=[[:space:]]*TEXT' "$TS" || exit 1
-    grep -qF '{$riversideSite.cardColumns}' "$TS" || exit 1
-    # The site must still boot after the edit.
-    ddev exec vendor/bin/typo3 cache:flush >/dev/null 2>&1
+    NEW=""
+    for key in $NOW; do
+        case " $BEFORE " in
+            *" $key "*) ;;
+            *) NEW="$NEW $key" ;;
+        esac
+    done
+    NEW=$(printf '%s' "$NEW" | tr -s ' ' | sed 's/^ //')
+
+    if [ -z "$NEW" ]; then
+        echo "no new setting was defined"
+        exit 1
+    fi
+
+    # Whichever of the new keys carries the whole story. More than one may appear
+    # — an agent is free to add a description or split the definition — so each is
+    # tried rather than assuming the first is the one.
+    for key in $NEW; do
+        short=${key##*.}
+        # -A6 rather than a tighter window: a definition may legitimately carry a
+        # label and a description before `default:`.
+        grep -A6 "$key" "$DEFS" | grep -qE 'default:[[:space:]]*3' || continue
+        grep -qE "(^|[^A-Za-z0-9_])$short:[[:space:]]*4" "$SITE" || continue
+        # Reaching TypoScript means being read as a constant somewhere in the set,
+        # not sitting at a path we happened to have in mind.
+        grep -qF "{\$$key}" "$TS" || continue
+        echo "setting: $key"
+        exit 0
+    done
+
+    echo "new setting(s)$NEW, but none of them has a default of 3, an override of 4 for the main site, and a TypoScript constant reading it"
+    exit 1

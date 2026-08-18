@@ -3,13 +3,12 @@ title: Backend module identity, route and inherited navigation component
 family: lookup
 notes: 'The navigationComponent is inherited from the ''web'' parent, so reading Modules.php alone reports none.'
 prompt: |
-  The riverside_site extension registers a backend module.
+  I want to link into the riverside_site backend module from somewhere else, and I
+  need to know what I am linking to.
 
-  What is the module's identifier, the route path it answers on, the controller::method
-  the default route targets, and the navigation component it resolves to — as the module
-  tree resolves it, inheritance from the parent included?
-
-  Answer those four points.
+  What is its identifier and the route path it answers on, which controller method
+  does the default route end up in, and which navigation component does the module
+  get in the end?
 oracle: |
   echo "identifier=web_riverside"
   echo "path=/module/web/riverside"

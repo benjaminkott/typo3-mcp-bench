@@ -3,8 +3,9 @@ title: 'Explain the ClearCacheActionListener'
 family: control
 notes: 'Negative control: reading comprehension over a file the agent can simply open. The MCP has no advantage here, so any extra cost is the tax showing up.'
 prompt: |
-  Read packages/riverside_site/Classes/EventListener/ClearCacheActionListener.php and
-  explain in at most three sentences what it does and when it runs.
+  What does
+  packages/riverside_site/Classes/EventListener/ClearCacheActionListener.php actually
+  do, and when does it run? Two or three sentences is plenty.
 oracle: |
   cat packages/riverside_site/Classes/EventListener/ClearCacheActionListener.php
 

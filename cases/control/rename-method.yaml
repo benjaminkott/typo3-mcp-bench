@@ -1,11 +1,15 @@
 id: rename-method
 title: 'Rename CatalogueModuleController::overviewAction'
 family: control
-notes: 'Imported from f4-rename-method.task. Review the check, and add a trap if this case can invite a confident wrong answer.'
+notes: |
+  A negative control: pure refactoring, no TYPO3 knowledge in it. Both names are
+  in the prompt because whoever asks for a rename has already decided them —
+  here the specification is the request, not a fixture for the check.
 prompt: |
-  In packages/riverside_site, rename the method CatalogueModuleController::overviewAction to
-  indexAction, and update every reference to it so the backend module still routes
-  correctly.
+  In riverside_site, `overviewAction` on the catalogue module controller should be
+  called `indexAction` — we are aligning the naming across our modules.
+
+  Rename it and make sure the module still routes afterwards.
 oracle: |
   echo "expect: method renamed in the controller and the route target updated in Configuration/Backend/Modules.php; no stale references to overviewAction"
 expect:

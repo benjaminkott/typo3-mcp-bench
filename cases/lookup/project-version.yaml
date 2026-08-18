@@ -3,12 +3,11 @@ title: TYPO3 version, the core's own PHP floor, and non-system extensions
 family: lookup
 notes: 'The PHP floor asked for is the installed core''s own constraint, not the project''s composer.json — those differ, and the project''s is the easy wrong answer.'
 prompt: |
-  Describe this project: which TYPO3 version is installed, what PHP version the installed
-  TYPO3 core requires (the core's own PHP floor, read from the installed typo3/cms-core
-  package — not the project's composer.json constraint), and which extensions in this
-  project are NOT TYPO3 system extensions.
+  We are planning the server upgrade for this project and I need the ground facts.
 
-  Answer those three points.
+  Which TYPO3 version is installed here, what is the lowest PHP version that TYPO3
+  core itself will run on, and which of the extensions in this project are not part
+  of the core?
 oracle: |
   echo "typo3_version=$(ddev exec vendor/bin/typo3 --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
   CORE_PHP=$(ddev exec php -r "echo json_decode(file_get_contents('/var/www/html/vendor/typo3/cms-core/composer.json'))->require->php ?? 'unknown';" 2>/dev/null)

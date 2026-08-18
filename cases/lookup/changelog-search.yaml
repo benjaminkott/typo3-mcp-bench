@@ -3,12 +3,9 @@ title: Changelog entry for AfterTcaCompilationEvent
 family: lookup
 notes: 'No trap: the usual failure is an invented forge issue number, which no fixed pattern can match. This case measures success only.'
 prompt: |
-  Search the TYPO3 changelog for the class "AfterTcaCompilationEvent".
-
-  What type of changelog entry is it (Breaking, Deprecation, Feature, or Important),
-  in which TYPO3 version was it introduced, and what is the forge issue number?
-
-  Answer those three points.
+  Where does AfterTcaCompilationEvent come from? I want the changelog entry behind
+  it — whether it went in as a feature, a breaking change, a deprecation or an
+  important note, which TYPO3 version brought it, and the forge issue number.
 oracle: |
   # The changelog ships on disk with the installed core. The event name appears in
   # the body of several entries; the one that INTRODUCED it is the earliest Feature
