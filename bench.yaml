@@ -27,26 +27,42 @@ vars:
 # machine's own agent configuration can neither influence a measurement nor be
 # changed by one. `sandbox.inherit_env` and `sandbox.link` are the two narrow
 # doors left open, and they exist for credentials only.
+#
+# The distinction that matters: the agent may reach the internet, and may not
+# reach *you*. Your memory files, your global instructions, your session
+# history, your installed MCP servers and plugins are all outside the sandbox —
+# not because they would help unfairly, but because they differ per machine, and
+# results are pooled across machines. An arm that quietly carried one
+# contributor's personal TYPO3 notes would be a different arm from everyone
+# else's by the same name.
 
 harnesses:
   opencode:
     adapter: opencode
     bin: opencode
     config:
-      # No internet, for every arm equally.
+      # The web stays on, for every arm equally.
       #
-      # A validation sweep caught the control arm answering a TYPO3 changelog
-      # question by searching the web, and the MCP arm doing the same on a
-      # system-extension question. Both make the benchmark unreadable: the
-      # control arm gains a knowledge source that is not under test, the MCP
-      # arm's correct answer can no longer be attributed to its tools, and
-      # neither result reproduces, because the web changes.
+      # It costs something real and it is worth knowing what. A validation sweep
+      # caught the control arm answering a TYPO3 changelog question by searching,
+      # and the equipped arm doing the same on a system-extension question. So a
+      # correct answer cannot be attributed to the MCP server on its own,
+      # and no result reproduces exactly, because the web changes between runs.
       #
-      # Disabled rather than denied, so the tool schemas leave the context too
-      # and the context-tax comparison stays honest.
+      # It is still the right setting: an agent without internet is not the agent
+      # anyone uses, and a benchmark that beats that strawman would tell a user
+      # nothing about their own working day. The honest claim this yields is
+      # narrower and more useful — does the server help *beyond* what the model
+      # can already look up.
+      #
+      # Two things carry the weight this setting gives up. The traps: a case with
+      # a plausible wrong answer catches a search that landed on the wrong TYPO3
+      # major, which a search-free run could never have produced. And the
+      # manifest: `harness_policy` records that the web was reachable, so a
+      # result is never read as if it had not been.
       tools:
-        websearch: false
-        webfetch: false
+        websearch: true
+        webfetch: true
     sandbox:
       inherit_env:
         - OPENCODE_*
@@ -60,8 +76,6 @@ harnesses:
   claude:
     adapter: claude
     bin: claude
-    # The same rule, in this CLI's spelling.
-    args: ['--disallowed-tools', 'WebSearch', 'WebFetch']
     sandbox:
       inherit_env:
         - ANTHROPIC_API_KEY
@@ -110,12 +124,11 @@ models:
 # reset still costs a fifth of a second, and why the control arm starts from a
 # workspace where the package was never installed rather than merely disabled.
 #
-# There is deliberately no second way to equip an arm. An earlier version of
-# this file also listed the servers and skills by hand, so that a tools-without-
-# skills arm could split a gain into its halves. It was removed: the list was
-# already wrong, it would go wrong again with the next release, and the split it
-# bought answers a question about one package's internals rather than the
-# question this benchmark asks — does installing this thing help, or not.
+# There is deliberately no second way to equip an arm. Listing the servers and
+# skills by hand would allow a tools-without-skills arm that splits a gain into
+# its halves, at the price of a list that goes wrong with the next release — and
+# that split answers a question about one package's internals rather than the
+# question this benchmark asks: does installing this thing help, or not.
 #
 # `bench subject:list` shows what is defined; `bench subject:inspect <name>`
 # installs one and reports what it actually produced.
@@ -245,11 +258,10 @@ matrix:
   # What installing the package gets you, against the same agent without it.
   #
   # A subject arm rather than a reconstruction: it runs the real install command,
-  # so the arm is whatever ships — including the two skills the installer
-  # withholds and the container-side server topology it chooses, both of which a
-  # hand-written version of the install got wrong. Add `ai-mate` or `dev-mcp`
-  # here to compare packages; the dissection arms are one flag away when the
-  # question becomes which half of a gain is which.
+  # so the arm is whatever ships — including the skills the installer withholds
+  # and the container-side server topology it chooses, neither of which a
+  # hand-written version of the install reproduces. Add `ai-mate` or `dev-mcp`
+  # here to compare packages.
   provision: [control, dev-companion]
   target: [typo3-14]
 

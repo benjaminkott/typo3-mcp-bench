@@ -159,6 +159,16 @@ final readonly class ClaudeAdapter implements HarnessAdapter
         );
     }
 
+    /**
+     * Yes: `CLAUDE.md` is collected from the working directory upwards to the
+     * filesystem root, so anything this repository puts beside a target is
+     * project instructions as far as the agent is concerned.
+     */
+    public function readsInstructionsAboveWorkspace(): bool
+    {
+        return true;
+    }
+
     public function attachedMcpServers(string $workspace, Sandbox $sandbox, HarnessConfig $harness): array
     {
         $file = $workspace . '/' . self::MCP_CONFIG;

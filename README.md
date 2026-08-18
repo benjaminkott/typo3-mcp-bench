@@ -95,18 +95,18 @@ tracks 43 of the target's 16,000 files, so a git-based reset would have left
 **The agent cannot tell it is being measured.** The project it is dropped into is
 an ordinary customer site called Riverside — package name, namespace, table
 prefix, backend labels, page titles, extension icon, DDEV project and first git
-commit all agree on that story. No `BENCH_*` variable reaches an agent process
-and `$HOME` no longer ends in the arm's name, which had been telling the agent
-not just that it was in an experiment but which side of it. An agent that
-recognises a benchmark hedges and double-checks, and stops predicting the user
-it stands in for.
+commit all agree on that story. No `BENCH_*` variable reaches an agent process,
+and `$HOME` carries nothing of the arm's name — an agent that could read it
+would learn not just that it is in an experiment but which side of it. An agent
+that recognises a benchmark hedges and double-checks, and stops predicting the
+user it stands in for.
 
 **What a tool provides is measured, not declared.** A subject in `bench.yaml`
 says only where its code comes from and which command switches it on. Every run
 starts as an exact copy of a master, so what the install command wrote is simply
-the difference afterwards, recorded per run. An earlier version listed each
-package's servers and skills by hand; that list was already out of date, and it
-had stopped describing the package and started describing the transcription.
+the difference afterwards, recorded per run. Listing a package's servers and
+skills by hand describes the transcription rather than the package, and goes out
+of date with the next release.
 
 **Every tool gets its own master.** The target is built once, then each subject
 is installed into its own copy. A run restores the master for its arm — so the

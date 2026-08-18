@@ -8,6 +8,7 @@ use TYPO3\McpBench\Cases\BenchCase;
 use TYPO3\McpBench\Cases\CaseContext;
 use TYPO3\McpBench\Config\Arm;
 use TYPO3\McpBench\Config\BenchConfig;
+use TYPO3\McpBench\Config\SubjectVersions;
 use TYPO3\McpBench\Grading\DeterministicGrader;
 use TYPO3\McpBench\Grading\Verdict;
 use TYPO3\McpBench\Harness\AdapterRegistry;
@@ -49,6 +50,7 @@ final class Sweep
 
     public function __construct(
         private readonly BenchConfig $config,
+        private readonly SubjectVersions $subjectVersions,
         private readonly Paths $paths,
         private readonly AdapterRegistry $adapters,
         private readonly TargetFactory $targetFactory,
@@ -92,9 +94,24 @@ final class Sweep
             $targetName = $arm->target->name;
             if (!isset($seenTarget[$targetName])) {
                 $seenTarget[$targetName] = true;
-                $reason = $this->target($arm)->unavailableReason();
+                $target = $this->target($arm);
+                $reason = $target->unavailableReason();
                 if ($reason !== null) {
                     $problems[] = sprintf('target "%s": %s', $targetName, $reason);
+                }
+                $reachable = $this->adapters->has($arm->harness->adapter)
+                    && $this->adapters->get($arm->harness->adapter)->readsInstructionsAboveWorkspace();
+                foreach ($reachable ? $this->strayInstructionFiles($target->workspace()) : [] as $file) {
+                    $problems[] = sprintf(
+                        "target \"%s\" runs below %s, and harness \"%s\" reads instruction files from\n"
+                        . "  parent directories. Whatever that file says reaches the agent as project\n"
+                        . "  instructions, and this repository's conventions describe the experiment.\n"
+                        . '  Move the target out of the repository, or run this case under a harness'
+                        . ' that stops at the project root.',
+                        $targetName,
+                        $file,
+                        $arm->harness->name,
+                    );
                 }
             }
 
@@ -232,6 +249,7 @@ final class Sweep
                 streamFile: null,
                 void: true,
                 voidReason: 'provision-invalid',
+                subjectVersion: $this->subjectVersion($arm),
             );
         }
 
@@ -318,6 +336,7 @@ final class Sweep
         ));
 
         return new RunRecord(
+            subjectVersion: $this->subjectVersion($arm),
             runId: $run->id,
             startedAt: $startedAt,
             case: $case,
@@ -332,6 +351,49 @@ final class Sweep
             void: $void,
             voidReason: $voidReason,
         );
+    }
+
+    /**
+     * Agent instruction files in a target's ancestry.
+     *
+     * Agent CLIs look for `AGENTS.md` and `CLAUDE.md` in the working directory
+     * *and every directory above it*, so a file at this repository's root is
+     * handed to the agent under test as if someone had written it for the
+     * project. This repository's own conventions describe the benchmark in
+     * plain words — including that the fixture is a fiction — which is exactly
+     * what the whole concealment rule exists to keep away from an agent.
+     *
+     * Anything inside the workspace itself is fine and often correct: a real
+     * project has an AGENTS.md, and a subject's installer writes one.
+     *
+     * @return list<string>
+     */
+    private function strayInstructionFiles(string $workspace): array
+    {
+        $found = [];
+        $directory = \dirname(realpath($workspace) ?: $workspace);
+        while (true) {
+            foreach (['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', '.cursorrules'] as $name) {
+                if (is_file($directory . '/' . $name)) {
+                    $found[] = $directory . '/' . $name;
+                }
+            }
+            $parent = \dirname($directory);
+            if ($parent === $directory) {
+                return $found;
+            }
+            $directory = $parent;
+        }
+    }
+
+    /** Which revision of the tool this arm measured, or null for the control. */
+    private function subjectVersion(Arm $arm): ?string
+    {
+        $name = $arm->provision->subject;
+
+        return $name === null
+            ? null
+            : $this->subjectVersions->of($this->config->subject($name), $arm->target->name);
     }
 
     /**

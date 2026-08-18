@@ -147,6 +147,21 @@ final readonly class OpencodeAdapter implements HarnessAdapter
         );
     }
 
+    /**
+     * No: the walk is bounded by the project root.
+     *
+     *   H.up({targets: ["AGENTS.md"], start: <cwd>, stop: <project root>})
+     *
+     * A target is its own git repository — `target:setup` initialises one for
+     * the history the agent sees — so the project root is the workspace and the
+     * walk never leaves it. The one other source is `<config>/AGENTS.md`, which
+     * resolves inside the sandboxed XDG config and is therefore empty.
+     */
+    public function readsInstructionsAboveWorkspace(): bool
+    {
+        return false;
+    }
+
     public function attachedMcpServers(string $workspace, Sandbox $sandbox, HarnessConfig $harness): array
     {
         $file = $workspace . '/opencode.json';

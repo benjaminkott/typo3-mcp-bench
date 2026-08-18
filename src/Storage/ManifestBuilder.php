@@ -6,8 +6,10 @@ namespace TYPO3\McpBench\Storage;
 
 use TYPO3\McpBench\Config\Arm;
 use TYPO3\McpBench\Config\BenchConfig;
+use TYPO3\McpBench\Config\SubjectVersions;
 use TYPO3\McpBench\Runner\SweepPlan;
 use TYPO3\McpBench\Sandbox\ProcessRunner;
+use TYPO3\McpBench\Support\Paths;
 use TYPO3\McpBench\Target\TargetFactory;
 
 /**
@@ -25,12 +27,17 @@ final readonly class ManifestBuilder
     public function __construct(
         private BenchConfig $config,
         private TargetFactory $targets,
+        private Paths $paths,
+        private SubjectVersions $versions,
         private ProcessRunner $runner = new ProcessRunner(),
     ) {}
 
     /** @return array<string, mixed> */
     public function build(SweepPlan $plan, RunHandle $run): array
     {
+        $targets = $this->targetDescriptions($plan);
+        $subjects = $this->subjects($plan);
+
         return [
             'run_id' => $run->id,
             'label' => $plan->label,
@@ -50,7 +57,8 @@ final readonly class ManifestBuilder
             'mcp_servers' => $this->mcpServers($plan),
             'skill_sets' => $this->skillSets($plan),
             'provisions' => $this->provisions($plan),
-            'targets' => $this->targetDescriptions($plan),
+            'subjects' => $subjects,
+            'targets' => $targets,
             'harness_versions' => $this->harnessVersions($plan),
             'harness_policy' => $this->harnessPolicy($plan),
             'host' => [
@@ -58,7 +66,121 @@ final readonly class ManifestBuilder
                 'os' => php_uname('s') . ' ' . php_uname('r'),
                 'hostname' => gethostname() ?: null,
             ],
+            // Last, and the first thing a reviewer should read: what has to be
+            // equal before these rows may be pooled with anyone else's.
+            'fingerprint' => $this->fingerprint($plan, $targets)->toArray(),
         ];
+    }
+
+    /**
+     * The tools under test, at the version that was actually installed.
+     *
+     * A checkout reports its commit; a published package reports the version
+     * Composer resolved, read out of the master that arm starts from rather
+     * than out of the constraint, because "^0.3" is not an answer to "which one
+     * did you measure".
+     *
+     * @return array<string, mixed>
+     */
+    private function subjects(SweepPlan $plan): array
+    {
+        $out = [];
+        foreach ($plan->arms as $arm) {
+            $name = $arm->provision->subject;
+            if ($name === null || isset($out[$name])) {
+                continue;
+            }
+            $subject = $this->config->subject($name);
+            $out[$name] = [
+                'source' => $subject->path !== null ? 'checkout' : 'package',
+                'package' => $subject->package,
+                'constraint' => $subject->version,
+                'install' => $subject->install,
+                'version' => $this->versions->of($subject, $arm->target->name),
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param array<string, mixed> $targets
+     */
+    private function fingerprint(SweepPlan $plan, array $targets): Fingerprint
+    {
+        $cases = [];
+        foreach ($plan->cases as $case) {
+            $file = $this->paths->cases() . '/' . ltrim($case->file, '/');
+            $cases[$case->id] = is_file($file) ? hash_file('sha256', $file) : null;
+        }
+
+        // Paths and git revisions are per machine even when the content is
+        // identical, so they are stripped rather than hashed — otherwise every
+        // contributor's target would look like a different experiment.
+        $comparableTargets = [];
+        foreach ($targets as $name => $description) {
+            $comparable = \is_array($description) ? $description : [];
+            unset($comparable['workspace'], $comparable['revision'], $comparable['site_url']);
+            $comparableTargets[$name] = $comparable;
+        }
+
+        // Subjects are absent for the same reason model and harness are: one
+        // contributor measures dev-companion, another ai-mate, and their rows
+        // belong in the same table precisely because they differ there. Which
+        // version produced which number is recorded per row instead.
+        return new Fingerprint([
+            'cases' => Fingerprint::digestOf($cases),
+            'fixtures' => Fingerprint::digestOf($this->fixtureDigests($plan)),
+            'targets' => Fingerprint::digestOf($comparableTargets),
+        ]);
+    }
+
+    /**
+     * Every file of every fixture a target installs, hashed as one thing.
+     *
+     * The fixture is the world the questions are asked about. A changed TCA
+     * label moves what a lookup case is scored against, and pooling rows from
+     * before and after would average two different questions.
+     *
+     * @return array<string, string>
+     */
+    private function fixtureDigests(SweepPlan $plan): array
+    {
+        $digests = [];
+        foreach ($plan->arms as $arm) {
+            foreach ((array)($arm->target->options['fixtures'] ?? []) as $fixture) {
+                $name = (string)$fixture;
+                if (isset($digests[$name])) {
+                    continue;
+                }
+                $digests[$name] = $this->directoryDigest($this->paths->fixtures() . '/' . $name . '/package');
+            }
+        }
+
+        return $digests;
+    }
+
+    private function directoryDigest(string $directory): string
+    {
+        if (!is_dir($directory)) {
+            return 'missing';
+        }
+
+        $files = [];
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
+        );
+        /** @var \SplFileInfo $file */
+        foreach ($iterator as $file) {
+            if (!$file->isFile()) {
+                continue;
+            }
+            $relative = substr($file->getPathname(), \strlen($directory) + 1);
+            $files[$relative] = hash_file('sha256', $file->getPathname());
+        }
+        ksort($files);
+
+        return Fingerprint::digestOf($files);
     }
 
     /** @return array<string, mixed> */

@@ -105,11 +105,10 @@ provides, and the omission is the point.
 
 We do not know in advance. A TYPO3 MCP package may ship a server, skills, an
 `AGENTS.md` block, a guidelines file under `.ai/`, a `CLAUDE.md` include, or
-some combination that changes at the next release. An earlier version of this
-file listed dev-companion's twelve published skills by hand. The list was
-already a reconstruction of what the installer does, it was already slightly
-wrong, and an arm built from it measures the transcription rather than the
-package.
+some combination that changes at the next release. Listing them by hand — say,
+dev-companion's twelve published skills — is a reconstruction of what the
+installer does, and an arm built from it measures the transcription rather than
+the package.
 
 The master architecture makes the declaration unnecessary. Every run begins as
 an exact copy of a known state, so what the install command wrote is the
@@ -133,11 +132,11 @@ at setup. The install command writes agent configuration and *does* depend on
 the harness — `--agent=${harness}` — so it runs per arm, after the reset, and
 costs a fraction of a second.
 
-What this buys is a control arm that is genuinely a control. Previously the
-target required `typo3/dev-companion` at build time so the install command had
-something to run, which meant every arm carried the package in `composer.json`
-including the one defined by not having it. It also means adding a second tool
-costs a Composer install and 136 MB, not a rebuild.
+What this buys is a control arm that is genuinely a control. A target that
+requires the package at build time so the install command has something to run
+puts it in every arm's `composer.json`, including the arm defined by not having
+it. It also means adding a second tool costs a Composer install and 136 MB
+rather than a rebuild.
 
 The harness baseline is written before the installer runs, not instead of it.
 The policy that has to hold for every arm equally — web search and fetch off —
@@ -173,22 +172,34 @@ which shows up as an MCP server that was configured, verified, and silently neve
 loaded. That failure mode cost a full debugging cycle to find; the explicit
 assignment is the fix, and `bench tax` is how you would notice it again.
 
-### The agent reaches only what the benchmark says it reaches
+### The agent may reach the internet, and may not reach you
 
-Agent CLIs ship with web search and fetch tools. Left on, they wreck a
-knowledge-MCP benchmark three ways at once: the control arm gains a knowledge
-source that is not under test, a correct answer from the equipped arm can no
-longer be attributed to its tools, and no result reproduces, because the web
-changes between runs.
+Agent CLIs ship with web search and fetch. They are on, for every arm equally.
 
-A validation sweep caught all three happening — the control arm answering a
-changelog question by searching the web, the equipped arm doing the same on a
-system-extension question. Both are disabled in `bench.yaml`, for every arm
-equally, and the harness's whole tool policy is recorded in the run manifest:
-what the agent could reach is part of what a number means.
+It costs something real. Agents do use it: a control arm will answer a TYPO3
+changelog question by searching, and an equipped arm will do the same on a
+system-extension question. So a correct answer cannot be attributed to the MCP
+server alone, and no result reproduces exactly, because the web changes.
 
-They are *disabled* rather than *denied*, so their schemas leave the context too
-and the context-tax comparison measures only what is under test.
+It is still the right setting. An agent without internet is not the agent anyone
+uses, and a benchmark that beats that strawman says nothing about a working day.
+Leaving it on narrows the claim to the one worth making: does the server help
+*beyond* what the model can already look up. A server that only repeats what a
+search returns should score near zero here, and that is information.
+
+Two things carry the weight this gives up. Traps: a case with a plausible wrong
+answer catches a search that landed on the wrong TYPO3 major, which is a failure
+mode a search-free run could not produce and a real user meets constantly. And
+`harness_policy` in the manifest, which records what the agent could reach — so
+a number is never read as though the web were unavailable.
+
+What the agent must *not* reach is the person running it. `HOME`, every `XDG_*`
+directory and `TMPDIR` point inside `var/sandbox`, so memory files, global
+instructions, session history, installed MCP servers and CLI plugins are all
+out of reach; only named credential files are symlinked in. That is not about
+fairness. Those things differ per machine, and rows from different machines are
+pooled into one table — an arm carrying one contributor's personal TYPO3 notes
+would be a different arm from everyone else's by the same name.
 
 ### The agent cannot tell it is being measured
 
@@ -198,24 +209,25 @@ hedges where it would otherwise have committed, and reaches for tools it would
 otherwise have skipped. Evaluation awareness is a measurement error, and it is
 one that inflates results in the flattering direction.
 
-So nothing an agent can read names this repository or this experiment:
+So nothing an agent can read names this repository or this experiment. The rule
+applies to every surface it can reach:
 
-| what it would have seen | what it sees |
+| surface | what it says |
 |---|---|
-| extension `bench_fixture`, `tx_benchfixture_*`, CType `benchfixture_card` | `riverside_site`, `tx_riversidesite_*`, `riversidesite_card` |
-| package `typo3-mcp-bench/bench-fixture`, namespace `TYPO3\McpBench\Fixture` | `riverside/site-package`, `Riverside\SitePackage` |
-| labels "Benchmark card", "Benchmark fixture cache", page "Fixture records" | "Riverside card", "Riverside caches", page "Catalogue" |
-| code comments naming the tools a fixture detail exists to exercise | comments explaining the site package's own behaviour |
-| `https://t3mcpbench-14.ddev.site`, project name `typo3-mcp-bench typo3-14` | `https://riverside.ddev.site`, project name `Riverside` |
-| `git log` → `bench: clean baseline` by `bench@local` | `Initial project state` by `Riverside` |
-| `TYPO3_MCP_BENCH=1`, `TYPO3_MCP_BENCH_RUN=<run id>` in the environment | neither variable exists |
-| `$HOME` ending in `…/opencode.deepseek-free.shipped.typo3-14/home` | `…/home/dev` |
-| staged helpers `.bench-seed.sh`, `.bench-seeder`, `.bench-settings.php` | `.t3-import.sh`, `.t3-import`, `.t3-settings.php` |
+| extension key, table prefix, CType | `riverside_site`, `tx_riversidesite_*`, `riversidesite_card` |
+| package name, namespace | `riverside/site-package`, `Riverside\SitePackage` |
+| backend labels, page titles | "Riverside card", "Riverside caches", page "Catalogue" |
+| code comments in the fixture | why the site package behaves as it does, never which tool a detail exercises |
+| site URL, TYPO3 project name | `https://riverside.ddev.site`, `Riverside` |
+| `git log` | `Initial project state` by `Riverside` |
+| the environment | no `BENCH_*` variable of any kind |
+| `$HOME` | `…/home/dev` — nothing of the run or the arm |
+| staged build helpers | `.t3-import.sh`, `.t3-import`, `.t3-settings.php` |
 
-The `$HOME` entry is the one worth dwelling on: the arm name contains the
-provision, so an agent reading its own home directory learned not merely that it
-was in an experiment but *which side of it* — the one difference that can bias
-the two arms against each other rather than both in the same direction.
+The `$HOME` entry is the one worth dwelling on. An arm name contains the
+provision, so an agent that could read its own home directory would learn not
+merely that it is in an experiment but *which side of it* — the one leak that
+biases the two arms against each other rather than both in the same direction.
 
 Two exposures remain, both deliberate:
 

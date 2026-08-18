@@ -31,9 +31,86 @@ final readonly class Aggregator
     /** @return array<string, mixed> */
     public function summarise(RunHandle $run): array
     {
-        $rows = array_values(array_filter($run->rows(), static fn (array $r): bool => ($r['void'] ?? false) !== true));
-        $allRows = $run->rows();
         $manifest = $run->manifest();
+
+        $summary = [
+            'run_id' => $run->id,
+            'started_at' => $run->startedAt->format(\DateTimeInterface::ATOM),
+            'label' => (string)($manifest['label'] ?? ''),
+            'manifest' => $manifest,
+            ...$this->build($run->rows()),
+        ];
+
+        // The fixed context tax is measured by its own command; when it has
+        // run for this sweep, the report carries it next to the benefit so a
+        // reader sees both halves of the trade at once.
+        $taxFile = $run->directory . '/tax.json';
+        if (is_file($taxFile)) {
+            $summary['context_tax'] = \TYPO3\McpBench\Support\Json::readFile($taxFile);
+        }
+
+        $pinned = $this->baselines?->pinned();
+        if ($pinned !== null) {
+            $summary['baseline'] = ['run_id' => $pinned['run_id'], 'is_self' => $pinned['run_id'] === $run->id];
+        }
+
+        return $summary;
+    }
+
+    /**
+     * One table from several runs.
+     *
+     * Coverage is expected to be sparse and uneven: contributors have different
+     * model access and measure different tools, so one person's rows fill in the
+     * Opus column while another's fill in a free tier, and a third submits only
+     * ai-mate. Rows group by arm exactly as they do within a single run, which
+     * is why this works at all — the arm id already carries harness, model,
+     * provision and target.
+     *
+     * Callers must have established that the runs share a fingerprint. Pooling
+     * across different cases or a different fixture averages two experiments.
+     *
+     * @param list<RunHandle> $runs
+     *
+     * @return array<string, mixed>
+     */
+    public function pool(array $runs): array
+    {
+        $rows = [];
+        $contributors = [];
+        foreach ($runs as $run) {
+            $rows = [...$rows, ...$run->rows()];
+            $manifest = $run->manifest();
+            $contributors[] = [
+                'run_id' => $run->id,
+                'label' => (string)($manifest['label'] ?? ''),
+                'started_at' => $run->startedAt->format(\DateTimeInterface::ATOM),
+                'host' => $manifest['host']['hostname'] ?? null,
+                'harnesses' => $manifest['matrix']['harnesses'] ?? [],
+                'models' => $manifest['matrix']['models'] ?? [],
+                'provisions' => $manifest['matrix']['provisions'] ?? [],
+                'subjects' => array_keys((array)($manifest['subjects'] ?? [])),
+            ];
+        }
+
+        return [
+            'run_id' => null,
+            'started_at' => $contributors[0]['started_at'] ?? null,
+            'label' => sprintf('pooled from %d run(s)', \count($runs)),
+            'pooled_from' => $contributors,
+            'manifest' => $runs === [] ? [] : $runs[array_key_last($runs)]->manifest(),
+            ...$this->build($rows),
+        ];
+    }
+
+    /**
+     * @param list<array<string, mixed>> $allRows
+     *
+     * @return array<string, mixed>
+     */
+    private function build(array $allRows): array
+    {
+        $rows = array_values(array_filter($allRows, static fn (array $r): bool => ($r['void'] ?? false) !== true));
 
         $arms = $this->arms($rows);
         $control = $this->controlArms($arms);
@@ -44,11 +121,7 @@ final readonly class Aggregator
                 : $this->delta($arm, $reference);
         }
 
-        $summary = [
-            'run_id' => $run->id,
-            'started_at' => $run->startedAt->format(\DateTimeInterface::ATOM),
-            'label' => (string)($manifest['label'] ?? ''),
-            'manifest' => $manifest,
+        return [
             'totals' => [
                 'rows' => \count($allRows),
                 'measured' => \count($rows),
@@ -70,21 +143,6 @@ final readonly class Aggregator
                 array_filter($allRows, static fn (array $r): bool => ($r['void'] ?? false) === true),
             )),
         ];
-
-        // The fixed context tax is measured by its own command; when it has
-        // run for this sweep, the report carries it next to the benefit so a
-        // reader sees both halves of the trade at once.
-        $taxFile = $run->directory . '/tax.json';
-        if (is_file($taxFile)) {
-            $summary['context_tax'] = \TYPO3\McpBench\Support\Json::readFile($taxFile);
-        }
-
-        $pinned = $this->baselines?->pinned();
-        if ($pinned !== null) {
-            $summary['baseline'] = ['run_id' => $pinned['run_id'], 'is_self' => $pinned['run_id'] === $run->id];
-        }
-
-        return $summary;
     }
 
     /**

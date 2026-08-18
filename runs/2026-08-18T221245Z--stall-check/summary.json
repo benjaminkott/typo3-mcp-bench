@@ -1,0 +1,392 @@
+{
+    "run_id": "2026-08-18T221245Z--stall-check",
+    "started_at": "2026-08-18T22:12:45+00:00",
+    "label": "stall-check",
+    "manifest": {
+        "run_id": "2026-08-18T221245Z--stall-check",
+        "label": "stall-check",
+        "started_at": "2026-08-18T22:12:45+00:00",
+        "config_file": "/home/benji/projects/typo3-mcp-bench/bench.yaml",
+        "reps": 2,
+        "planned_runs": 2,
+        "cases": [
+            {
+                "id": "add-tca-field",
+                "title": "Add tx_benchfixture_subtitle to tt_content",
+                "family": "code-change",
+                "tags": [],
+                "mutates": true,
+                "deterministic": true,
+                "has_trap": false,
+                "file": "add-tca-field.yaml"
+            }
+        ],
+        "arms": [
+            {
+                "id": "opencode.deepseek-free.shipped.typo3-14",
+                "label": "shipped/deepseek-free",
+                "harness": "opencode",
+                "adapter": "opencode",
+                "model": "deepseek-free",
+                "model_id": "opencode/deepseek-v4-flash-free",
+                "provision": "shipped",
+                "target": "typo3-14"
+            }
+        ],
+        "matrix": {
+            "harnesses": [
+                "opencode"
+            ],
+            "models": [
+                "deepseek-free"
+            ],
+            "provisions": [
+                "shipped"
+            ],
+            "targets": [
+                "typo3-14"
+            ]
+        },
+        "models": {
+            "deepseek-free": {
+                "id": "opencode/deepseek-v4-flash-free",
+                "variant": null,
+                "effort": null,
+                "harnesses": [
+                    "opencode"
+                ]
+            }
+        },
+        "mcp_servers": [],
+        "skill_sets": [],
+        "provisions": {
+            "shipped": {
+                "mcp": [],
+                "skills": [],
+                "instructions": [],
+                "installer": [
+                    "vendor/bin/typo3-dev-companion",
+                    "install",
+                    "--agent=${harness}"
+                ],
+                "is_control": false,
+                "description": "Whatever the real install command produces. Measures what a user actually gets, including defaults we would not have chosen.\n"
+            }
+        },
+        "targets": {
+            "typo3-14": {
+                "driver": "ddev-typo3",
+                "workspace": "/home/benji/projects/typo3-mcp-bench/targets/typo3-14",
+                "project_name": "t3mcpbench-14",
+                "site_url": "https://t3mcpbench-14.ddev.site",
+                "typo3_constraint": "^14",
+                "base_package": "typo3/cms-base-distribution",
+                "typo3_version": "TYPO3 CMS 14.3.6 (Application Context: Development/Ddev) - PHP 8.3.30",
+                "php_version": "8.3",
+                "revision": "4232181834850998006f612c92e3db100bb3fa6b"
+            }
+        },
+        "harness_versions": {
+            "opencode": "1.18.18"
+        },
+        "harness_policy": {
+            "opencode": {
+                "config": {
+                    "tools": {
+                        "websearch": false,
+                        "webfetch": false
+                    }
+                },
+                "args": [],
+                "inherit_env": [
+                    "OPENCODE_*",
+                    "ANTHROPIC_API_KEY",
+                    "OPENAI_API_KEY",
+                    "OPENROUTER_API_KEY"
+                ],
+                "linked_credentials": [
+                    ".local/share/opencode/auth.json"
+                ]
+            }
+        },
+        "host": {
+            "php": "8.3.23",
+            "os": "Linux 6.18.33.2-microsoft-standard-WSL2",
+            "hostname": "BENJI-DESKTOP"
+        }
+    },
+    "totals": {
+        "rows": 1,
+        "measured": 1,
+        "void": 0,
+        "errored": 0,
+        "judge_pending": 0,
+        "cost_usd": 0
+    },
+    "arms": [
+        {
+            "id": "opencode.deepseek-free.shipped.typo3-14",
+            "label": "shipped/deepseek-free",
+            "harness": "opencode",
+            "model": "deepseek-free",
+            "model_id": "opencode/deepseek-v4-flash-free",
+            "provision": "shipped",
+            "target": "typo3-14",
+            "is_control": false,
+            "runs": 1,
+            "graded": 1,
+            "passed": 1,
+            "success_rate": 1,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0,
+            "total_cost_usd": 0,
+            "cost_per_success": 0,
+            "median_turns": 41,
+            "median_duration_ms": 410009,
+            "median_input_tokens": 2302571,
+            "median_output_tokens": 25249,
+            "mcp_calls": 7,
+            "tool_output_bytes": 156604,
+            "families": {
+                "code-change": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 41,
+                    "median_duration_ms": 410009,
+                    "median_input_tokens": 2302571,
+                    "median_output_tokens": 25249,
+                    "mcp_calls": 7,
+                    "tool_output_bytes": 156604
+                }
+            },
+            "delta_vs_control": null
+        }
+    ],
+    "cases": [
+        {
+            "id": "add-tca-field",
+            "title": "Add tx_benchfixture_subtitle to tt_content",
+            "family": "code-change",
+            "tags": [],
+            "arms": {
+                "opencode.deepseek-free.shipped.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 41,
+                    "median_duration_ms": 410009,
+                    "median_input_tokens": 2302571,
+                    "median_output_tokens": 25249,
+                    "mcp_calls": 7,
+                    "tool_output_bytes": 156604
+                }
+            }
+        }
+    ],
+    "tools": [
+        {
+            "name": "bash",
+            "short_name": "bash",
+            "server": null,
+            "is_mcp": false,
+            "calls": 29,
+            "failed_calls": 0,
+            "output_bytes": 18959,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "opencode.deepseek-free.shipped.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 654
+        },
+        {
+            "name": "read",
+            "short_name": "read",
+            "server": null,
+            "is_mcp": false,
+            "calls": 15,
+            "failed_calls": 0,
+            "output_bytes": 82203,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "opencode.deepseek-free.shipped.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 5480
+        },
+        {
+            "name": "edit",
+            "short_name": "edit",
+            "server": null,
+            "is_mcp": false,
+            "calls": 3,
+            "failed_calls": 0,
+            "output_bytes": 78,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "opencode.deepseek-free.shipped.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 26
+        },
+        {
+            "name": "typo3-dev-companion_typo3_schema_lookup",
+            "short_name": "typo3_schema_lookup",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 2,
+            "failed_calls": 0,
+            "output_bytes": 5550,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "opencode.deepseek-free.shipped.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 2775
+        },
+        {
+            "name": "typo3-dev-companion_typo3_project_describe",
+            "short_name": "typo3_project_describe",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 1,
+            "failed_calls": 0,
+            "output_bytes": 2418,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "opencode.deepseek-free.shipped.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 2418
+        },
+        {
+            "name": "skill",
+            "short_name": "skill",
+            "server": null,
+            "is_mcp": false,
+            "calls": 1,
+            "failed_calls": 0,
+            "output_bytes": 8128,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "opencode.deepseek-free.shipped.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 8128
+        },
+        {
+            "name": "typo3-dev-companion_typo3_extension_describe",
+            "short_name": "typo3_extension_describe",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 1,
+            "failed_calls": 0,
+            "output_bytes": 3339,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "opencode.deepseek-free.shipped.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 3339
+        },
+        {
+            "name": "typo3-dev-companion_typo3_task_guide",
+            "short_name": "typo3_task_guide",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 1,
+            "failed_calls": 0,
+            "output_bytes": 14938,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "opencode.deepseek-free.shipped.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 14938
+        },
+        {
+            "name": "typo3-dev-companion_typo3_hint_lookup",
+            "short_name": "typo3_hint_lookup",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 1,
+            "failed_calls": 0,
+            "output_bytes": 15223,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "opencode.deepseek-free.shipped.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 15223
+        },
+        {
+            "name": "glob",
+            "short_name": "glob",
+            "server": null,
+            "is_mcp": false,
+            "calls": 1,
+            "failed_calls": 0,
+            "output_bytes": 2058,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "opencode.deepseek-free.shipped.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 2058
+        },
+        {
+            "name": "typo3-dev-companion_typo3_changelog_lookup",
+            "short_name": "typo3_changelog_lookup",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 1,
+            "failed_calls": 0,
+            "output_bytes": 3311,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "opencode.deepseek-free.shipped.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 3311
+        },
+        {
+            "name": "grep",
+            "short_name": "grep",
+            "server": null,
+            "is_mcp": false,
+            "calls": 1,
+            "failed_calls": 0,
+            "output_bytes": 399,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "opencode.deepseek-free.shipped.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 399
+        }
+    ],
+    "void_runs": []
+}

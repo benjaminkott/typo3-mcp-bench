@@ -36,6 +36,16 @@ final readonly class RunRecord
         public ?string $streamFile,
         public bool $void = false,
         public ?string $voidReason = null,
+        /**
+         * The revision of the tool this row measured — a commit for a checkout,
+         * a released version for a package.
+         *
+         * On the row rather than only in the manifest, because rows get pooled.
+         * One contributor submits dev-companion, another ai-mate, and a merged
+         * table that cannot say which version produced which number is a table
+         * of anecdotes.
+         */
+        public ?string $subjectVersion = null,
     ) {}
 
     /** @return array<string, mixed> */
@@ -58,6 +68,8 @@ final readonly class RunRecord
             'model' => $this->arm->model->name,
             'model_id' => $this->arm->model->id,
             'provision' => $this->arm->provision->name,
+            'subject' => $this->arm->provision->subject,
+            'subject_version' => $this->subjectVersion,
             'target' => $this->arm->target->name,
             'is_control' => $this->arm->isControl(),
 

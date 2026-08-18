@@ -19,6 +19,7 @@ use TYPO3\McpBench\Runner\Sweep;
 use TYPO3\McpBench\Storage\BaselineStore;
 use TYPO3\McpBench\Storage\RunStore;
 use TYPO3\McpBench\Support\Paths;
+use TYPO3\McpBench\Config\SubjectVersions;
 use TYPO3\McpBench\Target\TargetFactory;
 
 /**
@@ -33,6 +34,7 @@ use TYPO3\McpBench\Target\TargetFactory;
 final class Bench
 {
     private ?BenchConfig $config = null;
+    private ?SubjectVersions $subjectVersions = null;
 
     public function __construct(
         public readonly Paths $paths,
@@ -59,6 +61,12 @@ final class Bench
         return new AdapterRegistry();
     }
 
+    /** Shared, so the manifest and every ledger row report the same revision. */
+    public function subjectVersions(): SubjectVersions
+    {
+        return $this->subjectVersions ??= new SubjectVersions($this->paths);
+    }
+
     public function targets(): TargetFactory
     {
         return new TargetFactory($this->paths);
@@ -78,6 +86,7 @@ final class Bench
     {
         return new Sweep(
             config: $this->config(),
+            subjectVersions: $this->subjectVersions(),
             paths: $this->paths,
             adapters: $this->adapters(),
             targetFactory: $this->targets(),

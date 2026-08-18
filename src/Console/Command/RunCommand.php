@@ -110,7 +110,7 @@ final class RunCommand extends BenchCommand
         }
 
         $run = $this->bench->runs()->createRun($plan->label);
-        $run->writeManifest((new ManifestBuilder($config, $this->bench->targets()))->build($plan, $run));
+        $run->writeManifest((new ManifestBuilder($config, $this->bench->targets(), $this->bench->paths, $this->bench->subjectVersions()))->build($plan, $run));
         $this->io->writeln(sprintf(' run: <info>%s</info>', $run->id));
         $this->io->newLine();
 

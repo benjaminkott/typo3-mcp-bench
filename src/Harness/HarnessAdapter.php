@@ -62,4 +62,18 @@ interface HarnessAdapter
      * @return list<string>
      */
     public function attachedMcpServers(string $workspace, Sandbox $sandbox, HarnessConfig $harness): array;
+
+    /**
+     * Whether this CLI reads instruction files from directories above the
+     * workspace.
+     *
+     * It decides whether a target may live inside this repository at all.
+     * `AGENTS.md` and `CLAUDE.md` are handed to an agent as if a colleague had
+     * written them for the project, and this repository's own conventions
+     * describe the experiment in plain words — including that the fixture is a
+     * fiction. A CLI that stops at the project root cannot see them; one that
+     * walks to the filesystem root can, and the preflight refuses that
+     * combination rather than measuring an agent that was told what it is.
+     */
+    public function readsInstructionsAboveWorkspace(): bool;
 }

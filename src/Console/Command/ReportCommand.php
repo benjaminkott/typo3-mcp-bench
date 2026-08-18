@@ -12,6 +12,8 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use TYPO3\McpBench\Console\BenchCommand;
 use TYPO3\McpBench\Support\BenchException;
+use TYPO3\McpBench\Storage\Fingerprint;
+use TYPO3\McpBench\Storage\RunHandle;
 use TYPO3\McpBench\Support\Json;
 
 /**
@@ -35,8 +37,13 @@ final class ReportCommand extends BenchCommand
             throw new BenchException($runId !== null ? sprintf('no run "%s"', $runId) : 'no runs recorded yet — start one with `bench run`');
         }
 
-        $summary = $this->bench->aggregator()->summarise($run);
-        Json::writeFile($run->summaryFile(), $summary);
+        if ($input->getOption('pool')) {
+            $pool = $this->poolWith($run);
+            $summary = $this->bench->aggregator()->pool($pool);
+        } else {
+            $summary = $this->bench->aggregator()->summarise($run);
+            Json::writeFile($run->summaryFile(), $summary);
+        }
 
         if ($input->getOption('json')) {
             $output->writeln(Json::encode($summary, pretty: true));
@@ -44,7 +51,8 @@ final class ReportCommand extends BenchCommand
             return Command::SUCCESS;
         }
 
-        $this->io->title(sprintf('%s%s', $run->id, $summary['label'] !== '' ? '  ' . $summary['label'] : ''));
+        $this->io->title(sprintf('%s%s', $summary['run_id'] ?? 'pooled', $summary['label'] !== '' ? '  ' . $summary['label'] : ''));
+        $this->contributors($summary);
 
         $totals = (array)$summary['totals'];
         $this->io->writeln(sprintf(
@@ -64,7 +72,9 @@ final class ReportCommand extends BenchCommand
         $this->contextTax($summary);
         $this->voids($summary);
 
-        $this->io->writeln(sprintf(' summary: <info>%s</info>', $run->summaryFile()));
+        if (!$input->getOption('pool')) {
+            $this->io->writeln(sprintf(' summary: <info>%s</info>', $run->summaryFile()));
+        }
 
         return Command::SUCCESS;
     }
@@ -73,7 +83,79 @@ final class ReportCommand extends BenchCommand
     {
         $this
             ->addArgument('run', InputArgument::OPTIONAL, 'Run id; defaults to the most recent run')
-            ->addOption('json', null, InputOption::VALUE_NONE, 'Emit the full summary as JSON');
+            ->addOption('json', null, InputOption::VALUE_NONE, 'Emit the full summary as JSON')
+            ->addOption('pool', null, InputOption::VALUE_NONE, 'Merge every run that shares this one\'s fingerprint into one table');
+    }
+
+    /**
+     * Every recorded run that measured the same thing as this one.
+     *
+     * Comparability is decided by the fingerprint rather than by the label or
+     * the date, because the failure being prevented is silent: a colleague's
+     * target that resolved different dependency versions, or a case reworded
+     * since, produces rows that merge without complaint and average two
+     * different experiments.
+     *
+     * Runs that differ are named along with the part that differs, because
+     * "not comparable" is not something a reviewer can act on and "your cases
+     * digest differs" is.
+     *
+     * @return list<RunHandle>
+     */
+    private function poolWith(RunHandle $reference): array
+    {
+        $wanted = Fingerprint::fromManifest($reference->manifest());
+        if ($wanted === null) {
+            throw new BenchException(sprintf(
+                "run %s predates fingerprinting and cannot be pooled.\n"
+                . '  Runs recorded before it carry no record of what they measured against.',
+                $reference->id,
+            ));
+        }
+
+        $pool = [];
+        $rejected = [];
+        foreach ($this->bench->runs()->list() as $candidate) {
+            $theirs = Fingerprint::fromManifest($candidate->manifest());
+            if ($theirs === null) {
+                $rejected[$candidate->id] = 'no fingerprint';
+                continue;
+            }
+            $differences = $wanted->differences($theirs);
+            if ($differences === []) {
+                $pool[] = $candidate;
+                continue;
+            }
+            $rejected[$candidate->id] = 'differs in ' . implode(', ', $differences);
+        }
+
+        foreach ($rejected as $id => $why) {
+            $this->io->writeln(sprintf(' <comment>excluded %s — %s</comment>', $id, $why));
+        }
+
+        return $pool;
+    }
+
+    /** @param array<string, mixed> $summary */
+    private function contributors(array $summary): void
+    {
+        $pooled = $summary['pooled_from'] ?? null;
+        if (!\is_array($pooled) || $pooled === []) {
+            return;
+        }
+
+        $rows = [];
+        foreach ($pooled as $entry) {
+            $entry = (array)$entry;
+            $rows[] = [
+                (string)$entry['run_id'],
+                (string)($entry['host'] ?? '—'),
+                implode(', ', (array)$entry['harnesses']),
+                implode(', ', (array)$entry['models']),
+                implode(', ', (array)$entry['provisions']),
+            ];
+        }
+        $this->io->table(['run', 'host', 'harness', 'model', 'provision'], $rows);
     }
 
     /** @param array<string, mixed> $summary */

@@ -37,9 +37,9 @@ target's git history starts from. `Riverside` is a name; `bench_fixture` was a
 disclosure.
 
 The same rule governs everything else in the target: no `BENCH_*` variable
-reaches an agent process, `$HOME` no longer carries the arm name, and the
-staged build helpers are named after TYPO3, not after this repository. What
-remains is the checkout's own path — see `docs/architecture.md`.
+reaches an agent process, `$HOME` carries nothing of the arm name, and the
+staged build helpers are named after TYPO3 rather than after this repository.
+What remains is the checkout's own path — see `docs/architecture.md`.
 
 Report the fixture's shape next to any number the benchmark produces, and frame
 results as a conservative lower bound: the gap between arms will be wider on a
@@ -49,8 +49,8 @@ is more for the tools to describe.
 ## The database fixture
 
 `database/<target>.sqlite` is the live state as a file, and it is what
-`target:setup` installs. A file cannot half-apply the way a script can — the
-seed once skipped two of its nine statements and still reported success.
+`target:setup` installs. A file cannot half-apply the way a script can: a seed
+that skips two of its nine statements still reports success.
 
 `seed.sh` remains the source. It is reviewable and diffable and says what the
 state *means*; the database says only what it looks like. To change the state,
