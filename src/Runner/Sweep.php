@@ -259,6 +259,7 @@ final class Sweep
                 streamFile: $streamFile,
                 stderrFile: $streamFile . '.stderr',
                 maxUsd: $this->config->run->maxUsdPerRun,
+                attachedServers: $provision->attachedServers,
             ),
             $arm->harness,
         );

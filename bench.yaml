@@ -99,9 +99,13 @@ models:
 # from an improved model.
 
 mcp:
-  dev-companion:
+  typo3-dev-companion:
     transport: stdio
-    command: [php, "${DEV_COMPANION_REPO}/bin/typo3-dev-companion"]
+    # The topology the real installer writes: the server runs inside the
+    # container, not on the host. It matters — in there it sees the TYPO3
+    # installation with its own context and a reachable database, which is a
+    # different server from the same binary started on the host.
+    command: [ddev, exec, php, vendor/bin/typo3-dev-companion]
     version_ref: ${DEV_COMPANION_REPO}
     description: TYPO3/dev-companion — knowledge and project-fact lookup
 
@@ -115,6 +119,22 @@ skills:
   dev-companion:
     source: ${DEV_COMPANION_REPO}/skills
     version_ref: ${DEV_COMPANION_REPO}
+    # `install` publishes 12 of the 14 entries here: it skips base.md and any
+    # skill whose front matter marks it a draft. Copying the directory wholesale
+    # would equip an arm with unreviewed work no user ever receives.
+    only:
+      - typo3-backend-module-development
+      - typo3-content-element-development
+      - typo3-core-issue-triage
+      - typo3-core-patch-checkout
+      - typo3-core-patch-development
+      - typo3-core-patch-review
+      - typo3-development-installation
+      - typo3-extension-cleanup
+      - typo3-extension-conformance
+      - typo3-extension-documentation
+      - typo3-extension-testing
+      - typo3-extension-upgrade
 
 # ------------------------------------------------------------------ provisions
 #
@@ -127,7 +147,7 @@ provisions:
     description: No MCP server, no skills. The floor every other arm is measured against.
 
   mcp-only:
-    mcp: [dev-companion]
+    mcp: [typo3-dev-companion]
     description: The tools alone, without the published skills.
 
   skills-only:
@@ -135,7 +155,7 @@ provisions:
     description: The skills alone. Isolates prompt engineering from tool access.
 
   full:
-    mcp: [dev-companion]
+    mcp: [typo3-dev-companion]
     skills: [dev-companion]
     description: Tools and skills together, configured by us.
 
@@ -201,11 +221,14 @@ targets:
 matrix:
   harness: [opencode]
   model: [deepseek-free]
-  # The question this benchmark is pointed at: what does installing the whole
-  # thing get you, against the same agent without it. The other provisions stay
-  # defined above and are one flag away — `bench run --provision skills-only` —
-  # for when the question becomes "which half of the gain is prompt engineering".
-  provision: [control, full]
+  # What installing the package gets you, against the same agent without it.
+  #
+  # `shipped` rather than `full`: it runs the real install command, so the arm
+  # is whatever ships — including the two skills the installer withholds and the
+  # container-side server topology it chooses, both of which a reconstruction of
+  # the install got wrong. The dissection arms stay defined above and are one
+  # flag away when the question becomes which half of a gain is which.
+  provision: [control, shipped]
   target: [typo3-13]
 
 # ------------------------------------------------------------------------- run

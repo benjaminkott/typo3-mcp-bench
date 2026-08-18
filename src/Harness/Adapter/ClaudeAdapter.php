@@ -133,7 +133,7 @@ final readonly class ClaudeAdapter implements HarnessAdapter
             stderrFile: $request->stderrFile,
         );
 
-        $parsed = (new ClaudeStreamParser())->parse($request->streamFile, $request->arm->provision->mcp);
+        $parsed = (new ClaudeStreamParser())->parse($request->streamFile, $request->attachedServers);
 
         if ($parsed->turns === 0 && $parsed->answer === '') {
             return AgentResult::failure(

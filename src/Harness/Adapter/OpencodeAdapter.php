@@ -117,9 +117,9 @@ final readonly class OpencodeAdapter implements HarnessAdapter
             stderrFile: $request->stderrFile,
         );
 
-        // The arm knows which servers it attached, so MCP tool names can be
-        // attributed to a server instead of guessed from their spelling.
-        $parsed = (new OpencodeStreamParser())->parse($request->streamFile, $request->arm->provision->mcp);
+        // Attribute MCP tool names against the servers actually attached,
+        // which is the only list that exists when an installer chose them.
+        $parsed = (new OpencodeStreamParser())->parse($request->streamFile, $request->attachedServers);
 
         if ($parsed->turns === 0) {
             return AgentResult::failure(
