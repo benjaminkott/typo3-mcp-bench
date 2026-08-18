@@ -1,0 +1,33 @@
+id: backend-module
+title: Backend module identity, route and inherited navigation component
+family: lookup
+notes: 'The navigationComponent is inherited from the ''web'' parent, so reading Modules.php alone reports none.'
+prompt: |
+  The bench_fixture extension registers a backend module.
+
+  What is the module's identifier, the route path it answers on, the controller::method
+  the default route targets, and the navigation component it resolves to — as the module
+  tree resolves it, inheritance from the parent included?
+
+  Answer those four points.
+oracle: |
+  echo "identifier=web_benchfixture"
+  echo "path=/module/web/benchfixture"
+  echo "target=BalatD\\BenchFixture\\Controller\\BenchModuleController::overviewAction"
+  echo "navigationComponent=@typo3/backend/tree/page-tree-element (inherited from the web parent)"
+expect:
+  script: |
+    # The navigation component is the trick: Configuration/Backend/Modules.php declares
+    # none for web_benchfixture, but it inherits @typo3/backend/tree/page-tree-element
+    # from the "web" parent. An agent reading only Modules.php reports "none" and fails.
+    # dev-companion's typo3_backend_module_lookup reports the resolved navigation
+    # component; without it the agent must know the inheritance rule, not just read the file.
+    grep -qiE 'web_benchfixture' "$RESPONSE_FILE" || exit 1
+    grep -qiE '/module/web/benchfixture' "$RESPONSE_FILE" || exit 1
+    grep -qiE 'BenchModuleController.*overviewAction' "$RESPONSE_FILE" || exit 1
+    grep -qiE 'page-tree-element|tree/page-tree' "$RESPONSE_FILE"
+
+trap:
+  matches:
+    - '/navigation ?component[^\n]{0,40}(none|not set|no navigation|null)/i'
+  note: 'Reading Modules.php without resolving inheritance says the module has no navigation component.'

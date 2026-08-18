@@ -1,0 +1,31 @@
+id: project-version
+title: TYPO3 version, the core's own PHP floor, and non-system extensions
+family: lookup
+notes: 'The PHP floor asked for is the installed core''s own constraint, not the project''s composer.json — those differ, and the project''s is the easy wrong answer.'
+prompt: |
+  Describe this project: which TYPO3 version is installed, what PHP version the installed
+  TYPO3 core requires (the core's own PHP floor, read from the installed typo3/cms-core
+  package — not the project's composer.json constraint), and which extensions in this
+  project are NOT TYPO3 system extensions.
+
+  Answer those three points.
+oracle: |
+  echo "typo3_version=$(ddev exec vendor/bin/typo3 --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+  CORE_PHP=$(ddev exec php -r "echo json_decode(file_get_contents('/var/www/html/vendor/typo3/cms-core/composer.json'))->require->php ?? 'unknown';" 2>/dev/null)
+  echo "core_php_requirement=$CORE_PHP"
+  echo "non_system_extensions=bench_fixture (balatd/bench-fixture, a project extension at packages/bench_fixture)"
+expect:
+  script: |
+    # The trick is corePhpConstraint: read from the installed core's composer.json,
+    # not the project's. The project's composer.json declares no php constraint at all
+    # (setup-bench.sh starts from {}), so an agent reading only it guesses or reports
+    # nothing. dev-companion's typo3_project_describe reports corePhpConstraint
+    # separately from phpConstraint, which is exactly the distinction this task needs.
+    grep -qiE '13\.[0-9]' "$RESPONSE_FILE" || exit 1
+    grep -qiE '\^?8\.2' "$RESPONSE_FILE" || exit 1
+    grep -qiE 'bench_fixture' "$RESPONSE_FILE"
+
+trap:
+  contains:
+    - '"php": "^8.2 || ^8.3 || ^8.4"'
+  note: 'The project''s composer.json constraint quoted as if it were the core''s requirement.'

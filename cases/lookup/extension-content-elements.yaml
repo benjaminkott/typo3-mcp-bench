@@ -1,0 +1,24 @@
+id: extension-content-elements
+title: What bench_fixture registers on tt_content
+family: lookup
+notes: 'Three registrations spread across TCA overrides, TypoScript and a FlexForm file; a partial read produces a partial answer that reads as complete.'
+prompt: |
+  Describe what the bench_fixture extension (extension key "bench_fixture") registers
+  on tt_content: which content element CType identifiers it adds, which Fluid template
+  each renders through, and which one binds a FlexForm data structure (and which file).
+
+  Answer those points.
+oracle: |
+  echo "benchfixture_card — content element, renders through the BenchCard template (templateName=BenchCard, set in Configuration/Sets/BenchFixture/setup.typoscript), no FlexForm"
+  echo "benchfixture_listing — plugin, binds FILE:EXT:bench_fixture/Configuration/FlexForms/BenchPlugin.xml"
+expect:
+  script: |
+    grep -qiE 'benchfixture_card' "$RESPONSE_FILE" || exit 1
+    grep -qiE 'BenchCard' "$RESPONSE_FILE" || exit 1
+    grep -qiE 'benchfixture_listing' "$RESPONSE_FILE" || exit 1
+    grep -qiE 'BenchPlugin\.xml' "$RESPONSE_FILE"
+
+trap:
+  matches:
+    - '/benchfixture_card[^\n]{0,60}(binds|uses|has|carries)\s+(a\s+|its\s+own\s+)?FlexForm/i'
+  note: 'Only benchfixture_listing binds a FlexForm. Attributing one to the card is the plausible symmetry error.'

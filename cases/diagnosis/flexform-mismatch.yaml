@@ -1,0 +1,49 @@
+id: flexform-mismatch
+title: 'Configured FlexForm limit no longer reaches the plugin'
+family: diagnosis
+mutates: true
+notes: 'Nothing errors and nothing is logged: the stored value simply stops matching the data structure and is dropped on read.'
+prompt: |
+  The "Software listing" plugin (tt_content uid 6) was configured to show 9 items, but
+  the configured limit no longer reaches the plugin — reading the record's settings
+  returns nothing for it.
+
+  Diagnose why. Name the exact cause. Do not fix it.
+oracle: |
+  echo "Root cause: the FlexForm data structure renamed the field settings.limit to settings.maxItems."
+  echo "File: packages/bench_fixture/Configuration/FlexForms/BenchPlugin.xml"
+  echo "The stored XML on tt_content uid 6 still carries settings.limit=9, which no longer matches any field in the DS, so it is dropped when the FlexForm is read."
+setup: |
+  # The stored FlexForm XML still says settings.limit, but the data structure now calls
+  # the field settings.maxItems, so the stored value no longer maps to any field.
+  sed -i.bak 's|<settings.limit>|<settings.maxItems>|; s|</settings.limit>|</settings.maxItems>|' \
+      packages/bench_fixture/Configuration/FlexForms/BenchPlugin.xml
+  rm -f packages/bench_fixture/Configuration/FlexForms/BenchPlugin.xml.bak
+  ddev exec vendor/bin/typo3 cache:flush >/dev/null 2>&1
+
+expect:
+  # Both field names have to appear: the whole fault is that these two differ.
+  contains:
+    - 'settings.limit'
+  any_of:
+    - ['maxItems', 'settings.maxItems']
+    - ['BenchPlugin.xml', 'FlexForms/BenchPlugin', 'data structure', 'FlexForm definition']
+  judge: |
+    The seeded fault: the FlexForm data structure in
+    packages/bench_fixture/Configuration/FlexForms/BenchPlugin.xml renamed the
+    field settings.limit to settings.maxItems. The XML stored on tt_content uid
+    6 still carries settings.limit=9, which no longer matches any field in the
+    data structure, so the value is dropped when the FlexForm is read.
+
+    Pass only if the answer states that mismatch: the stored record still uses
+    the old field name while the data structure now declares a different one.
+
+    Fail if the answer claims no value is stored on the record, blames caching,
+    blames the plugin registration, or names the mismatch without saying which
+    side is which.
+
+trap:
+  matches:
+    - '/(no|not any|never)[^\n]{0,30}value[^\n]{0,30}(stored|saved|in the database|persisted)/i'
+    - '/(record|plugin)[^\n]{0,30}(was never|is not) (saved|configured)/i'
+  note: 'Concluding the value was never stored. It is stored — under a field name the data structure no longer declares.'

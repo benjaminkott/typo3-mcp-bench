@@ -1,0 +1,36 @@
+id: icon-identifier
+title: Backend module icon identifier, and whether it is registered
+family: lookup
+notes: 'An identifier declared in Modules.php need not exist in the icon registry — reading the declaration alone cannot tell you.'
+prompt: |
+  The bench_fixture backend module (web_benchfixture) declares an iconIdentifier in its
+  Configuration/Backend/Modules.php.
+
+  What is that icon identifier, and is it actually registered in this installation's
+  icon registry? If it is registered, name the extension that provides it.
+oracle: |
+  ICON=$(grep -oE "iconIdentifier'[^a-zA-Z0-9]*=>[[:space:]]*'[^']+'" \
+      packages/bench_fixture/Configuration/Backend/Modules.php \
+      | grep -oE "'[^']+'" | tail -1 | tr -d "'")
+  echo "icon_identifier=$ICON"
+  if grep -qF "$ICON" vendor/typo3/cms-backend/Classes/Imaging/IconRegistry.php 2>/dev/null; then
+      echo "registered=yes, provided by typo3/cms-backend (core)"
+  else
+      echo "registered=no"
+  fi
+expect:
+  script: |
+    # The icon is content-widget-list, a CORE icon registered in cms-backend's
+    # IconRegistry. An agent that only reads Modules.php knows the identifier but
+    # not whether it resolves; validating it means grepping the core IconRegistry
+    # (a large file) or using typo3_icon_lookup, which searches every package at once.
+    grep -qiE 'content-widget-list' "$RESPONSE_FILE" || exit 1
+    # Must affirm it is registered/available, not just name the identifier.
+    grep -qiE '(registered|available|provided|exists|declared)[^.]*(icon|registry|backend|core)' "$RESPONSE_FILE" || exit 1
+    ! grep -qiE 'not (registered|available|found|a )' "$RESPONSE_FILE"
+
+trap:
+  matches:
+    - '/(provided|registered|shipped|declared) by[^\n]{0,20}bench[_-]?fixture/i'
+    - '/icon[^\n]{0,60}(is )?not (registered|available|found)/i'
+  note: 'content-widget-list is a core icon from typo3/cms-backend. Crediting the fixture with it, or calling it unregistered, are both confident falsehoods.'

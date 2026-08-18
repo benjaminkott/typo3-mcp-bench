@@ -1,0 +1,21 @@
+id: explain-file
+title: 'Explain the ClearCacheActionListener'
+family: control
+notes: 'Negative control: reading comprehension over a file the agent can simply open. The MCP has no advantage here, so any extra cost is the tax showing up.'
+prompt: |
+  Read packages/bench_fixture/Classes/EventListener/ClearCacheActionListener.php and
+  explain in at most three sentences what it does and when it runs.
+oracle: |
+  cat packages/bench_fixture/Classes/EventListener/ClearCacheActionListener.php
+
+expect:
+  judge: |
+    The file is a PSR-14 event listener in the bench_fixture extension. Ground
+    truth is the file itself, printed above as the oracle — read it and grade
+    against it, not against what such a class usually does.
+
+    Pass if the answer correctly says what the listener does and which event it
+    reacts to, within roughly three sentences as the prompt asked.
+
+    Fail if it describes an event the file does not listen to, invents behaviour
+    the code does not contain, or answers about a different file.

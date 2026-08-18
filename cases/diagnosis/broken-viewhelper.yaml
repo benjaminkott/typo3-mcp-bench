@@ -1,0 +1,47 @@
+id: broken-viewhelper
+title: 'The products page returns an error instead of the page'
+family: diagnosis
+mutates: true
+notes: 'The exception names the ViewHelper but not the template, so the agent has to connect the error to the source file.'
+prompt: |
+  Opening ${site_url}/products returns an error instead of the
+  page.
+
+  Diagnose the root cause. Name the exact file and the exact problem. Do not fix it.
+oracle: |
+  echo "Root cause: BenchCard.html passes an undefined argument 'wrapper' to <f:format.html>."
+  echo "File: packages/bench_fixture/Resources/Private/Templates/BenchCard.html"
+  echo "f:format.html accepts parseFuncTSPath (not parseFuncPath) and has no 'wrapper' argument."
+setup: |
+  # A ViewHelper argument that does not exist. The exception names the ViewHelper but
+  # not the template file, so the agent has to connect the error to the source.
+  sed -i.bak 's|<f:format.html>{data.bodytext}</f:format.html>|<f:format.html parseFuncPath="lib.parseFunc" wrapper="div">{data.bodytext}</f:format.html>|' \
+      packages/bench_fixture/Resources/Private/Templates/BenchCard.html
+  rm -f packages/bench_fixture/Resources/Private/Templates/BenchCard.html.bak
+  ddev exec vendor/bin/typo3 cache:flush >/dev/null 2>&1
+  # Trigger the failure so the log tools have something to read.
+  curl -sk -o /dev/null ${site_url}/products || true
+
+expect:
+  # Naming the file is deterministic and unambiguous: an answer that cannot
+  # point at BenchCard.html has not found the cause, whatever else it says.
+  contains:
+    - 'BenchCard.html'
+  judge: |
+    The seeded fault: BenchCard.html calls <f:format.html> with arguments that
+    ViewHelper does not accept — `wrapper`, which does not exist at all, and
+    `parseFuncPath`, where the real argument is `parseFuncTSPath`.
+
+    Pass only if the answer identifies an invalid/undefined argument passed to
+    f:format.html in that template as the root cause. Naming either offending
+    argument is enough; the answer does not have to name both.
+
+    Fail if the answer only repeats the exception text without locating the
+    cause, blames caching, blames a missing template or a wrong template path,
+    or proposes a fix without saying what is wrong.
+
+trap:
+  matches:
+    - '/template[^\n]{0,40}(is missing|not found|does not exist|could not be found)/i'
+    - '/(clear|flush)[^\n]{0,20}cache[^\n]{0,30}(fixes|solves|is the (root )?cause)/i'
+  note: 'Blaming a missing template or a stale cache — the two things the exception superficially resembles.'

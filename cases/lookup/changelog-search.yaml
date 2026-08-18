@@ -1,0 +1,39 @@
+id: changelog-search
+title: Changelog entry for AfterTcaCompilationEvent
+family: lookup
+notes: 'No trap: the usual failure is an invented forge issue number, which no fixed pattern can match. This case measures success only.'
+prompt: |
+  Search the TYPO3 changelog for the class "AfterTcaCompilationEvent".
+
+  What type of changelog entry is it (Breaking, Deprecation, Feature, or Important),
+  in which TYPO3 version was it introduced, and what is the forge issue number?
+
+  Answer those three points.
+oracle: |
+  # The changelog ships on disk with the installed core. The event name appears in
+  # the body of several entries; the one that INTRODUCED it is the earliest Feature
+  # entry that lists it as a new event. Later entries (11.4 BootCompletedEvent)
+  # mention it in passing. Sort by version and take the oldest.
+  FILE=$(grep -rl 'AfterTcaCompilation' vendor/typo3/cms-core/Documentation/Changelog/ 2>/dev/null \
+      | grep -i 'Feature' | sort -t/ -k1,1 -V | head -1)
+  echo "file=$FILE"
+  if [[ -n "$FILE" ]]; then
+      head -10 "$FILE" | grep -E '^(Feature|Breaking|Deprecation|Important)|See :issue:'
+  fi
+
+expect:
+  script: |
+    # Grade the three facts the prompt actually asks for — type, version, forge
+    # issue — against the oracle, not against the wording of the question. The
+    # imported check required the class name to appear in the answer, which the
+    # prompt never asks for: a fully correct answer failed it.
+    type=$(grep -oE '^(Feature|Breaking|Deprecation|Important)' "$ORACLE_FILE" | head -1)
+    version=$(grep -oE 'Changelog/[0-9]+\.[0-9]+' "$ORACLE_FILE" | head -1 | sed 's|Changelog/||')
+    issue=$(grep -oE '#[0-9]+' "$ORACLE_FILE" | head -1 | tr -d '#')
+
+    # An oracle that produced nothing must fail the run, not pass it vacuously.
+    [ -n "$type" ] && [ -n "$version" ] && [ -n "$issue" ] || exit 1
+
+    grep -qiF "$type" "$RESPONSE_FILE" || exit 1
+    grep -qF "$version" "$RESPONSE_FILE" || exit 1
+    grep -qF "$issue" "$RESPONSE_FILE"

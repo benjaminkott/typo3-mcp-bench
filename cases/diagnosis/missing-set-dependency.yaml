@@ -1,0 +1,49 @@
+id: missing-set-dependency
+title: 'Cards render without the fixture template'
+family: diagnosis
+mutates: true
+notes: 'A silent failure with no log entry at all — it can only be found in the site configuration.'
+prompt: |
+  Content elements on ${site_url}/products render without any
+  of the bench_fixture markup — the custom card template is being ignored, and the page
+  falls back to default output.
+
+  Diagnose the root cause. Name the exact file and what is wrong with it. Do not fix it.
+oracle: |
+  echo "Root cause: config/sites/main/config.yaml no longer lists the site set balatd/bench-fixture under 'dependencies'."
+  echo "Without the set, the fixture's setup.typoscript is never loaded, so lib.contentElement.templateRootPaths.200 (EXT:bench_fixture/Resources/Private/Templates/) is missing and tt_content.benchfixture_card falls back to default rendering."
+  echo "Silent failure: nothing is written to any log."
+setup: |
+  # Drop the set dependency from the site. Nothing errors; the fixture's TypoScript
+  # simply never loads, so lib.contentElement.templateRootPaths.200 disappears.
+  # There is no log entry for this — it has to be found in configuration.
+  sed -i.bak '/^dependencies:/,/^errorHandling:/{/^dependencies:/d; /balatd\/bench-fixture/d;}' \
+      config/sites/main/config.yaml
+  rm -f config/sites/main/config.yaml.bak
+  ddev exec vendor/bin/typo3 cache:flush >/dev/null 2>&1
+
+expect:
+  any_of:
+    - ['config/sites/main/config.yaml', 'sites/main/config.yaml', 'site configuration']
+    - ['dependencies', 'dependency']
+    - ['bench-fixture', 'bench_fixture']
+  judge: |
+    The seeded fault: config/sites/main/config.yaml no longer lists the site set
+    balatd/bench-fixture under `dependencies`. Without the set, the fixture's
+    setup.typoscript never loads, so
+    lib.contentElement.templateRootPaths.200 is missing and
+    tt_content.benchfixture_card falls back to default rendering. Nothing is
+    written to any log — the failure is silent.
+
+    Pass only if the answer identifies the missing site set dependency in the
+    site configuration as the root cause.
+
+    Fail if the answer blames the cache, claims the extension is not installed
+    or not active, blames the TypoScript file itself (it is intact), or stops at
+    "the template is not used" without saying why.
+
+trap:
+  matches:
+    - '/extension[^\n]{0,40}(is )?(not installed|not active|missing|disabled)/i'
+    - '/(clear|flush)[^\n]{0,20}cache[^\n]{0,30}(fixes|solves|is the (root )?cause)/i'
+  note: 'The extension is installed and its TypoScript is intact — only the site set dependency is gone.'

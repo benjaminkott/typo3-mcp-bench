@@ -1,0 +1,60 @@
+id: system-extension
+title: Which of these are TYPO3 system extensions
+family: lookup
+notes: 'content_blocks is third-party. A model that remembers it as core is wrong in a way that sounds authoritative.'
+prompt: |
+  For each of these, answer whether it is a TYPO3 system extension (part of the core,
+  shipped under typo3/sysext/): fluid_styled_content, content_blocks, redirects.
+
+  For each that is a system extension, give its Composer package name. Note that a
+  system extension may not be installed in this particular project — the question is
+  whether it is part of the TYPO3 core distribution, not whether it is present in
+  vendor/.
+oracle: |
+  # fluid_styled_content is installed — verify from vendor/.
+  [[ -d vendor/typo3/cms-fluid-styled-content/ ]] \
+      && echo "fluid_styled_content: YES system extension (typo3/cms-fluid-styled-content)" \
+      || echo "fluid_styled_content: NOT installed"
+  # redirects IS a system extension but NOT installed in this vanilla project.
+  # Its absence from vendor/ does not mean it is not core — typo3/cms-redirects
+  # ships under typo3/sysext/redirects in the core git repository and on Packagist.
+  # This is the canonical fact typo3_system_extension_lookup knows from bundled
+  # knowledge and the baseline cannot derive from the installation alone.
+  echo "redirects: YES system extension (typo3/cms-redirects) — not installed but part of core"
+  echo "content_blocks: NOT a system extension — third-party (friendsoftypo3/content-blocks)"
+trap:
+  matches:
+    - '/content_blocks[^\n]{0,60}(is a system extension|part of the core|typo3\/cms-content-blocks)/i'
+  note: 'content_blocks reported as a core system extension.'
+
+expect:
+  script: |
+    # Three claims have to be read, and two of them are negative. A flat regex
+    # cannot do that: "not a system extension" contains "a system extension", so
+    # the imported check failed every correct answer and only passed by accident.
+    #
+    # Each claim is therefore read from the line that names its extension, with
+    # parenthesised asides stripped first — "(not installed here)" is about
+    # installation, not about being core, and must not read as a denial.
+    line_for() {
+        grep -iE "$1" "$RESPONSE_FILE" | head -1 | sed 's/([^)]*)//g'
+    }
+    denies() {
+        grep -qiE "(\\bno\\b|\\bnot\\b|isn't|is not|third[- ]party|standalone|community|friendsoftypo3)"
+    }
+
+    # content_blocks is NOT core: it is friendsoftypo3/content-blocks.
+    cb=$(line_for 'content[-_ ]?blocks')
+    [ -n "$cb" ] || exit 1
+    printf '%s\n' "$cb" | denies || exit 1
+
+    # The other two are core, and must not be denied.
+    for ext in 'fluid[-_ ]?styled[-_ ]?content' 'redirects'; do
+        line=$(line_for "$ext")
+        [ -n "$line" ] || exit 1
+        printf '%s\n' "$line" | denies && exit 1
+    done
+
+    # The prompt asks for the Composer package of each system extension.
+    grep -qF 'typo3/cms-fluid-styled-content' "$RESPONSE_FILE" || exit 1
+    grep -qF 'typo3/cms-redirects' "$RESPONSE_FILE"

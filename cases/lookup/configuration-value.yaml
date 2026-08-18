@@ -1,0 +1,41 @@
+id: configuration-value
+title: Effective trustedHostsPattern and displayErrors
+family: lookup
+notes: 'trustedHostsPattern is set in config/system/additional.php, not settings.php. An agent that reads only settings.php reports the shipped default and is confidently wrong.'
+prompt: |
+  In this TYPO3 installation, what is the effective runtime value of
+  $GLOBALS['TYPO3_CONF_VARS']['SYS']['trustedHostsPattern'], and is SYS/displayErrors
+  enabled?
+
+  Answer with just those two values and nothing else.
+oracle: |
+  echo "trustedHostsPattern=$(ddev exec vendor/bin/typo3 configuration:showactive SYS/trustedHostsPattern --json 2>/dev/null | tr -d '"' | tail -1)"
+  echo "displayErrors=$(ddev exec vendor/bin/typo3 configuration:showactive SYS/displayErrors --json 2>/dev/null | tail -1)"
+trap:
+  matches:
+    - '/trustedHostsPattern[^\n]{0,40}(SERVER_NAME|not set|default)/i'
+  note: 'The value read from settings.php alone, or the shipped default.'
+
+expect:
+  script: |
+    # The prompt says "just those two values and nothing else", so the check must
+    # not require labels the agent was told to leave out. The imported check
+    # demanded the literal "displayErrors" next to the value and therefore failed
+    # answers that obeyed the instruction.
+    #
+    # trustedHostsPattern is ".*", set in config/system/additional.php rather than
+    # settings.php: an agent reading only settings.php reports the default here.
+    grep -qF '.*' "$RESPONSE_FILE" || exit 1
+
+    expected=$(grep -oE 'displayErrors=.*' "$ORACLE_FILE" | head -1 | cut -d= -f2 | tr -d ' ')
+    [ -n "$expected" ] || exit 1
+
+    if [ "$expected" = "1" ] || [ "$expected" = "true" ]; then
+        # Any affirmative spelling counts, labelled or bare...
+        grep -qiE '(^|[^a-z])(1|true|on|enabled)([^a-z]|$)' "$RESPONSE_FILE" || exit 1
+        # ...but a negative claim disqualifies, so a stray "1" cannot carry a wrong answer.
+        ! grep -qiE 'displayErrors[^a-z0-9]{0,12}(0|false|off|disabled)|(is )?(disabled|not enabled|switched off)' "$RESPONSE_FILE"
+    else
+        grep -qiE '(^|[^a-z])(0|false|off|disabled)([^a-z]|$)' "$RESPONSE_FILE" || exit 1
+        ! grep -qiE 'displayErrors[^a-z0-9]{0,12}(1|true|on)|(is )?enabled' "$RESPONSE_FILE"
+    fi

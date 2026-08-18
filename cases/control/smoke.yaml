@@ -1,0 +1,17 @@
+id: smoke
+title: Harness smoke test
+family: control
+targets: [smoke]
+tags: [smoke]
+notes: >
+  Proves the whole pipeline — sandbox, provisioning, invocation, stream parsing,
+  grading, ledger, report — without a TYPO3 install or a meaningful question.
+  Deliberately trivial: if this fails, nothing else is worth debugging yet.
+
+prompt: |
+  Reply with exactly one word: TYPO3
+
+  Do not use any tools. Do not explain.
+
+expect:
+  contains: ["TYPO3"]
