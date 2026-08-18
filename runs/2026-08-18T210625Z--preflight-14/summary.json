@@ -1,0 +1,416 @@
+{
+    "run_id": "2026-08-18T210625Z--preflight-14",
+    "started_at": "2026-08-18T21:06:25+00:00",
+    "label": "preflight-14",
+    "manifest": {
+        "run_id": "2026-08-18T210625Z--preflight-14",
+        "label": "preflight-14",
+        "started_at": "2026-08-18T21:06:25+00:00",
+        "config_file": "/home/benji/projects/typo3-mcp-bench/bench.yaml",
+        "reps": 1,
+        "planned_runs": 4,
+        "cases": [
+            {
+                "id": "configuration-value",
+                "title": "Effective trustedHostsPattern and displayErrors",
+                "family": "lookup",
+                "tags": [],
+                "mutates": false,
+                "deterministic": true,
+                "has_trap": true,
+                "file": "configuration-value.yaml"
+            },
+            {
+                "id": "project-version",
+                "title": "TYPO3 version, the core's own PHP floor, and non-system extensions",
+                "family": "lookup",
+                "tags": [],
+                "mutates": false,
+                "deterministic": true,
+                "has_trap": true,
+                "file": "project-version.yaml"
+            }
+        ],
+        "arms": [
+            {
+                "id": "opencode.deepseek-free.control.typo3-14",
+                "label": "control/deepseek-free",
+                "harness": "opencode",
+                "adapter": "opencode",
+                "model": "deepseek-free",
+                "model_id": "opencode/deepseek-v4-flash-free",
+                "provision": "control",
+                "target": "typo3-14"
+            },
+            {
+                "id": "opencode.deepseek-free.shipped.typo3-14",
+                "label": "shipped/deepseek-free",
+                "harness": "opencode",
+                "adapter": "opencode",
+                "model": "deepseek-free",
+                "model_id": "opencode/deepseek-v4-flash-free",
+                "provision": "shipped",
+                "target": "typo3-14"
+            }
+        ],
+        "matrix": {
+            "harnesses": [
+                "opencode"
+            ],
+            "models": [
+                "deepseek-free"
+            ],
+            "provisions": [
+                "control",
+                "shipped"
+            ],
+            "targets": [
+                "typo3-14"
+            ]
+        },
+        "models": {
+            "deepseek-free": {
+                "id": "opencode/deepseek-v4-flash-free",
+                "variant": null,
+                "effort": null,
+                "harnesses": [
+                    "opencode"
+                ]
+            }
+        },
+        "mcp_servers": [],
+        "skill_sets": [],
+        "provisions": {
+            "control": {
+                "mcp": [],
+                "skills": [],
+                "instructions": [],
+                "installer": null,
+                "is_control": true,
+                "description": "No MCP server, no skills. The floor every other arm is measured against."
+            },
+            "shipped": {
+                "mcp": [],
+                "skills": [],
+                "instructions": [],
+                "installer": [
+                    "vendor/bin/typo3-dev-companion",
+                    "install",
+                    "--agent=${harness}"
+                ],
+                "is_control": false,
+                "description": "Whatever the real install command produces. Measures what a user actually gets, including defaults we would not have chosen.\n"
+            }
+        },
+        "targets": {
+            "typo3-14": {
+                "driver": "ddev-typo3",
+                "workspace": "/home/benji/projects/typo3-mcp-bench/targets/typo3-14",
+                "project_name": "t3mcpbench-14",
+                "site_url": "https://t3mcpbench-14.ddev.site",
+                "typo3_constraint": "^14",
+                "base_package": "typo3/cms-base-distribution",
+                "typo3_version": "TYPO3 CMS 14.3.6 (Application Context: Development/Ddev) - PHP 8.3.30",
+                "php_version": "8.3",
+                "revision": "24e9ecd2bcc2d8c4387b1a5f60e868ebb6ae1cc6"
+            }
+        },
+        "harness_versions": {
+            "opencode": "1.18.18"
+        },
+        "harness_policy": {
+            "opencode": {
+                "config": {
+                    "tools": {
+                        "websearch": false,
+                        "webfetch": false
+                    }
+                },
+                "args": [],
+                "inherit_env": [
+                    "OPENCODE_*",
+                    "ANTHROPIC_API_KEY",
+                    "OPENAI_API_KEY",
+                    "OPENROUTER_API_KEY"
+                ],
+                "linked_credentials": [
+                    ".local/share/opencode/auth.json"
+                ]
+            }
+        },
+        "host": {
+            "php": "8.3.23",
+            "os": "Linux 6.18.33.2-microsoft-standard-WSL2",
+            "hostname": "BENJI-DESKTOP"
+        }
+    },
+    "totals": {
+        "rows": 4,
+        "measured": 4,
+        "void": 0,
+        "errored": 0,
+        "judge_pending": 0,
+        "cost_usd": 0
+    },
+    "arms": [
+        {
+            "id": "opencode.deepseek-free.control.typo3-14",
+            "label": "control/deepseek-free",
+            "harness": "opencode",
+            "model": "deepseek-free",
+            "model_id": "opencode/deepseek-v4-flash-free",
+            "provision": "control",
+            "target": "typo3-14",
+            "is_control": true,
+            "runs": 2,
+            "graded": 2,
+            "passed": 1,
+            "success_rate": 0.5,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0,
+            "total_cost_usd": 0,
+            "cost_per_success": 0,
+            "median_turns": 6.5,
+            "median_duration_ms": 87019.5,
+            "median_input_tokens": 60428.5,
+            "median_output_tokens": 1553,
+            "mcp_calls": 0,
+            "tool_output_bytes": 11161,
+            "families": {
+                "lookup": {
+                    "runs": 2,
+                    "graded": 2,
+                    "passed": 1,
+                    "success_rate": 0.5,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 6.5,
+                    "median_duration_ms": 87019.5,
+                    "median_input_tokens": 60428.5,
+                    "median_output_tokens": 1553,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 11161
+                }
+            },
+            "delta_vs_control": null
+        },
+        {
+            "id": "opencode.deepseek-free.shipped.typo3-14",
+            "label": "shipped/deepseek-free",
+            "harness": "opencode",
+            "model": "deepseek-free",
+            "model_id": "opencode/deepseek-v4-flash-free",
+            "provision": "shipped",
+            "target": "typo3-14",
+            "is_control": false,
+            "runs": 2,
+            "graded": 2,
+            "passed": 1,
+            "success_rate": 0.5,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0,
+            "total_cost_usd": 0,
+            "cost_per_success": 0,
+            "median_turns": 2,
+            "median_duration_ms": 27027.5,
+            "median_input_tokens": 43494.5,
+            "median_output_tokens": 227,
+            "mcp_calls": 3,
+            "tool_output_bytes": 2745,
+            "families": {
+                "lookup": {
+                    "runs": 2,
+                    "graded": 2,
+                    "passed": 1,
+                    "success_rate": 0.5,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 2,
+                    "median_duration_ms": 27027.5,
+                    "median_input_tokens": 43494.5,
+                    "median_output_tokens": 227,
+                    "mcp_calls": 3,
+                    "tool_output_bytes": 2745
+                }
+            },
+            "delta_vs_control": {
+                "control_arm": "opencode.deepseek-free.control.typo3-14",
+                "success_rate": 0,
+                "hallucination_rate": 0,
+                "median_cost_usd": 0,
+                "median_turns": -4.5,
+                "median_input_tokens": -16934,
+                "median_duration_ms": -59992
+            }
+        }
+    ],
+    "cases": [
+        {
+            "id": "configuration-value",
+            "title": "Effective trustedHostsPattern and displayErrors",
+            "family": "lookup",
+            "tags": [],
+            "arms": {
+                "opencode.deepseek-free.control.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 0,
+                    "success_rate": 0,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": null,
+                    "median_turns": 3,
+                    "median_duration_ms": 21566,
+                    "median_input_tokens": 23915,
+                    "median_output_tokens": 381,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 4795
+                },
+                "opencode.deepseek-free.shipped.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 0,
+                    "success_rate": 0,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": null,
+                    "median_turns": 2,
+                    "median_duration_ms": 38495,
+                    "median_input_tokens": 43248,
+                    "median_output_tokens": 238,
+                    "mcp_calls": 2,
+                    "tool_output_bytes": 327
+                }
+            }
+        },
+        {
+            "id": "project-version",
+            "title": "TYPO3 version, the core's own PHP floor, and non-system extensions",
+            "family": "lookup",
+            "tags": [],
+            "arms": {
+                "opencode.deepseek-free.control.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 10,
+                    "median_duration_ms": 152473,
+                    "median_input_tokens": 96942,
+                    "median_output_tokens": 2725,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 6366
+                },
+                "opencode.deepseek-free.shipped.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 2,
+                    "median_duration_ms": 15560,
+                    "median_input_tokens": 43741,
+                    "median_output_tokens": 216,
+                    "mcp_calls": 1,
+                    "tool_output_bytes": 2418
+                }
+            }
+        }
+    ],
+    "tools": [
+        {
+            "name": "bash",
+            "short_name": "bash",
+            "server": null,
+            "is_mcp": false,
+            "calls": 17,
+            "failed_calls": 0,
+            "output_bytes": 6366,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "opencode.deepseek-free.control.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 374
+        },
+        {
+            "name": "read",
+            "short_name": "read",
+            "server": null,
+            "is_mcp": false,
+            "calls": 2,
+            "failed_calls": 0,
+            "output_bytes": 4632,
+            "runs": 1,
+            "runs_passed": 0,
+            "arms": [
+                "opencode.deepseek-free.control.typo3-14"
+            ],
+            "success_rate_when_used": 0,
+            "mean_output_bytes": 2316
+        },
+        {
+            "name": "typo3-dev-companion_typo3_configuration_lookup",
+            "short_name": "typo3_configuration_lookup",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 2,
+            "failed_calls": 0,
+            "output_bytes": 327,
+            "runs": 1,
+            "runs_passed": 0,
+            "arms": [
+                "opencode.deepseek-free.shipped.typo3-14"
+            ],
+            "success_rate_when_used": 0,
+            "mean_output_bytes": 164
+        },
+        {
+            "name": "glob",
+            "short_name": "glob",
+            "server": null,
+            "is_mcp": false,
+            "calls": 1,
+            "failed_calls": 0,
+            "output_bytes": 163,
+            "runs": 1,
+            "runs_passed": 0,
+            "arms": [
+                "opencode.deepseek-free.control.typo3-14"
+            ],
+            "success_rate_when_used": 0,
+            "mean_output_bytes": 163
+        },
+        {
+            "name": "typo3-dev-companion_typo3_project_describe",
+            "short_name": "typo3_project_describe",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 1,
+            "failed_calls": 0,
+            "output_bytes": 2418,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "opencode.deepseek-free.shipped.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 2418
+        }
+    ],
+    "void_runs": []
+}
