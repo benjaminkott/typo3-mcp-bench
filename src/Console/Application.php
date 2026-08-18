@@ -12,6 +12,7 @@ use TYPO3\McpBench\Console\Command\CasesImportCommand;
 use TYPO3\McpBench\Console\Command\CasesListCommand;
 use TYPO3\McpBench\Console\Command\CasesValidateCommand;
 use TYPO3\McpBench\Console\Command\DoctorCommand;
+use TYPO3\McpBench\Console\Command\FixtureCaptureCommand;
 use TYPO3\McpBench\Console\Command\JudgeCommand;
 use TYPO3\McpBench\Console\Command\McpInspectCommand;
 use TYPO3\McpBench\Console\Command\ReportCommand;
@@ -43,6 +44,8 @@ final class Application extends BaseApplication
             new CasesListCommand($bench),
             new CasesValidateCommand($bench),
             new CasesImportCommand($bench),
+
+            new FixtureCaptureCommand($bench),
 
             new TargetSetupCommand($bench),
             new TargetStatusCommand($bench),

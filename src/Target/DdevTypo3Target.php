@@ -603,8 +603,76 @@ final readonly class DdevTypo3Target implements Target
                 escapeshellarg($packageName . ":*@dev"),
             ), sprintf('installing fixture %s', $fixture), 900);
 
-            $this->seedFixture($fixture, $progress);
+            if (!$this->restoreFixtureDatabase($fixture, $progress)) {
+                $this->seedFixture($fixture, $progress);
+            }
         }
+    }
+
+    /**
+     * Installs the fixture's committed database, if it ships one.
+     *
+     * A database file is a fixture like any other: it states the live state
+     * exactly, byte for byte, instead of describing a procedure that produces
+     * it. Seeding is a script that can half-succeed — and did, silently, for
+     * two of its statements — while a file either is there or is not.
+     *
+     * It is bound to a TYPO3 major, because it carries that version's schema,
+     * so it is stored per target and a missing one falls back to seeding rather
+     * than failing. `bench fixture:capture` writes it from a seeded target.
+     */
+    private function restoreFixtureDatabase(string $fixture, \Closure $progress): bool
+    {
+        $file = $this->fixtureDatabaseFile($fixture);
+        if (!$this->usesSqlite() || !is_file($file)) {
+            return false;
+        }
+
+        $progress(sprintf('installing the committed database of fixture %s', $fixture));
+        $live = $this->liveDatabaseFile();
+        Fs::ensureDirectory(\dirname($live));
+        foreach (['', '-wal', '-shm', '-journal'] as $suffix) {
+            if (is_file($live . $suffix)) {
+                unlink($live . $suffix);
+            }
+        }
+        if (!copy($file, $live)) {
+            throw new BenchException(sprintf('could not install the database of fixture %s', $fixture));
+        }
+        $this->exec('vendor/bin/typo3 cache:flush', timeoutSeconds: 120);
+
+        return true;
+    }
+
+    /** Where a fixture keeps its prepared database for this target. */
+    public function fixtureDatabaseFile(string $fixture): string
+    {
+        return sprintf('%s/%s/database/%s.sqlite', $this->paths->fixtures(), $fixture, $this->name);
+    }
+
+    /** @return list<string> */
+    public function fixtureNames(): array
+    {
+        return $this->fixtures;
+    }
+
+    /** Copies the target's current database out as the fixture's committed one. */
+    public function captureFixtureDatabase(string $fixture): string
+    {
+        if (!$this->usesSqlite()) {
+            throw new BenchException(sprintf(
+                'target %s does not use a file database, so there is nothing to capture',
+                $this->name,
+            ));
+        }
+        $this->checkpointSqlite();
+        $destination = $this->fixtureDatabaseFile($fixture);
+        Fs::ensureDirectory(\dirname($destination));
+        if (!copy($this->liveDatabaseFile(), $destination)) {
+            throw new BenchException(sprintf('could not capture the database of fixture %s', $fixture));
+        }
+
+        return $destination;
     }
 
     /**

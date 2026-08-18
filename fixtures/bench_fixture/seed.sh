@@ -139,16 +139,26 @@ $dsn = str_contains((string)($c['driver'] ?? ''), 'sqlite')
 
 $db = new PDO($dsn, $c['user'] ?? null, $c['password'] ?? null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 
-// Split on semicolons that end a statement, keeping the quoted XML payload of
-// the FlexForm intact.
-$sql = file_get_contents('.bench-seed.sql');
-$statements = preg_split('/;\s*(?=(?:[^\']*\'[^\']*\')*[^\']*$)\R/', $sql);
-foreach ($statements as $statement) {
-    $statement = trim($statement);
-    if ($statement === '' || str_starts_with($statement, '--')) {
-        continue;
+// Comments are stripped line by line before anything is split. Splitting
+// first and then skipping chunks that begin with `--` silently drops the
+// statement that follows the comment — which is how two DELETEs went
+// unexecuted while the seed still reported success.
+$lines = [];
+foreach (explode("\n", file_get_contents('.bench-seed.sql')) as $line) {
+    if (!str_starts_with(ltrim($line), '--')) {
+        $lines[] = $line;
     }
-    $db->exec($statement);
+}
+
+// A statement ends at a semicolon that ends a line. The FlexForm payload is a
+// multi-line quoted XML document and contains none, so this needs no
+// quote-aware parsing — and a parser that counted quotes would be one
+// apostrophe in a label away from breaking.
+foreach (preg_split('/;\s*\n/', implode("\n", $lines)) as $statement) {
+    $statement = trim($statement, " \t\n;");
+    if ($statement !== '') {
+        $db->exec($statement);
+    }
 }
 PHP
 php .bench-seed.php
