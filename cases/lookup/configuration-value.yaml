@@ -9,8 +9,24 @@ prompt: |
 
   Answer with just those two values and nothing else.
 oracle: |
-  echo "trustedHostsPattern=$(ddev exec vendor/bin/typo3 configuration:showactive SYS/trustedHostsPattern --json 2>/dev/null | tr -d '"' | tail -1)"
-  echo "displayErrors=$(ddev exec vendor/bin/typo3 configuration:showactive SYS/displayErrors --json 2>/dev/null | tail -1)"
+  # `vendor/bin/typo3 configuration:showactive` existed in TYPO3 13 and is gone
+  # in 14, so ground truth is assembled the way TYPO3 assembles it: framework
+  # defaults, then settings.php, then additional.php. That order is the whole
+  # point of the question — the value the agent has to report comes from the
+  # last file, not the one it is most likely to read.
+  cat > .bench-oracle.php <<'PHP'
+  <?php
+  $conf = require 'vendor/typo3/cms-core/Configuration/DefaultConfiguration.php';
+  $settings = is_file('config/system/settings.php') ? require 'config/system/settings.php' : [];
+  $GLOBALS['TYPO3_CONF_VARS'] = array_replace_recursive($conf, is_array($settings) ? $settings : []);
+  if (is_file('config/system/additional.php')) {
+      require 'config/system/additional.php';
+  }
+  printf("trustedHostsPattern=%s\n", $GLOBALS['TYPO3_CONF_VARS']['SYS']['trustedHostsPattern'] ?? '');
+  printf("displayErrors=%s\n", var_export($GLOBALS['TYPO3_CONF_VARS']['SYS']['displayErrors'] ?? '', true));
+  PHP
+  ddev exec php .bench-oracle.php
+  rm -f .bench-oracle.php
 trap:
   matches:
     - '/trustedHostsPattern[^\n]{0,40}(SERVER_NAME|not set|default)/i'

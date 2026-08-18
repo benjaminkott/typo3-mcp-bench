@@ -355,12 +355,7 @@ final readonly class DdevTypo3Target implements Target
         );
         $this->execOrFail($setup, 'typo3 setup', 900);
 
-        foreach ($this->configuration as $path => $value) {
-            $this->execOrFail(
-                sprintf('vendor/bin/typo3 configuration:set %s %s', escapeshellarg($path), escapeshellarg($value)),
-                sprintf('configuration:set %s', $path),
-            );
-        }
+        $this->writeConfiguration();
 
         if ($this->additionalPhp !== []) {
             $contents = "<?php\n\n" . implode("\n", $this->additionalPhp) . "\n";
@@ -374,6 +369,73 @@ final readonly class DdevTypo3Target implements Target
         }
 
         $this->execOrFail('vendor/bin/typo3 extension:setup && vendor/bin/typo3 cache:flush', 'extension:setup', 600);
+    }
+
+    /**
+     * Writes the configured TYPO3_CONF_VARS values into config/system/settings.php.
+     *
+     * Not `vendor/bin/typo3 configuration:set`: that command exists in TYPO3 13
+     * and is gone in 14, and a target driver that depends on the CLI surface of
+     * one major cannot build the next one. settings.php is a plain PHP array in
+     * both, and writing it directly is the same operation with a stable
+     * interface.
+     *
+     * Values arrive as strings from YAML and are coerced, because a setting
+     * TYPO3 reads as an int has to be written as one.
+     */
+    private function writeConfiguration(): void
+    {
+        if ($this->configuration === []) {
+            return;
+        }
+
+        $lines = [
+            '<?php',
+            "\$file = 'config/system/settings.php';",
+            "\$settings = is_file(\$file) ? require \$file : [];",
+            'if (!is_array($settings)) { $settings = []; }',
+        ];
+
+        foreach ($this->configuration as $path => $value) {
+            $keys = array_values(array_filter(explode('/', trim($path, '/')), static fn (string $k): bool => $k !== ''));
+            if ($keys === []) {
+                continue;
+            }
+            $accessor = '';
+            foreach ($keys as $key) {
+                $accessor .= '[' . var_export($key, true) . ']';
+            }
+            $lines[] = sprintf('$settings%s = %s;', $accessor, var_export(self::coerce($value), true));
+        }
+
+        $lines[] = 'file_put_contents($file, "<?php" . PHP_EOL . PHP_EOL . "return " . var_export($settings, true) . ";" . PHP_EOL);';
+
+        $this->execOrFail(
+            sprintf(
+                'echo %s | base64 -d > .bench-settings.php && php .bench-settings.php && rm -f .bench-settings.php',
+                base64_encode(implode("\n", $lines) . "\n"),
+            ),
+            'writing config/system/settings.php',
+        );
+    }
+
+    /** YAML gives strings; TYPO3 wants the type the setting is actually declared as. */
+    private static function coerce(string $value): string|int|bool|float
+    {
+        if (strtolower($value) === 'true') {
+            return true;
+        }
+        if (strtolower($value) === 'false') {
+            return false;
+        }
+        if ((string)(int)$value === $value) {
+            return (int)$value;
+        }
+        if (is_numeric($value)) {
+            return (float)$value;
+        }
+
+        return $value;
     }
 
     private function installFixtures(\Closure $progress): void
