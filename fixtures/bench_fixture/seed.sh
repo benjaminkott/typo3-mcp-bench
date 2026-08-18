@@ -56,16 +56,21 @@ EOF
 # heredoc through `ddev exec` swallows stdin and prints its option dump instead
 # of executing anything.
 cat > .bench-seed.sql <<'SQL'
--- `typo3 setup --create-site` leaves a legacy sys_template that fights the site
--- set two ways, and both are silent:
---   clear=3 discards constants AND setup, wiping everything the set provides;
---   include_static_file pulls fluid_styled_content's TypoScript in AFTER the
---   set, re-declaring lib.contentElement.templateRootPaths from key 0 and
---   dropping the set's .200 entry.
--- Either one leaves the fixture looking installed while none of its TypoScript
--- is live. The set already depends on typo3/fluid-styled-content, so the static
--- includes are redundant here.
-UPDATE sys_template SET clear = 0, include_static_file = '' WHERE root = 1;
+-- This fixture is site-set based: its TypoScript comes from
+-- Configuration/Sets/BenchFixture, which is what TYPO3 13 and 14 recommend and
+-- what the site configuration depends on. A TypoScript record is not part of
+-- that, and TYPO3 14 no longer creates one.
+--
+-- Older installers did, and it fought the set silently in two ways: clear=3
+-- discarded constants and setup, wiping everything the set provides, while
+-- include_static_file pulled fluid_styled_content's TypoScript in after the
+-- set, re-declaring lib.contentElement.templateRootPaths from key 0 and
+-- dropping the set's .200 entry. Either left the fixture looking installed
+-- while none of its TypoScript was live.
+--
+-- So any such record is removed rather than patched: the fixture states that it
+-- has no TypoScript record, instead of carrying a repair for one.
+DELETE FROM sys_template;
 
 -- Every seeded table is cleared first so the script is re-runnable.
 DELETE FROM pages WHERE uid > 1;

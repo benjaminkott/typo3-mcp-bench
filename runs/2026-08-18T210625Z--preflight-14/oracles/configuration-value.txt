@@ -1,0 +1,6 @@
+
+Fatal error: Uncaught Error: Class "TYPO3\CMS\Core\LinkHandling\LinkHandlingInterface" not found in /var/www/html/vendor/typo3/cms-core/Configuration/DefaultConfiguration.php:537
+Stack trace:
+#0 /var/www/html/.bench-oracle.php(2): require()
+#1 {main}
+  thrown in /var/www/html/vendor/typo3/cms-core/Configuration/DefaultConfiguration.php on line 537
