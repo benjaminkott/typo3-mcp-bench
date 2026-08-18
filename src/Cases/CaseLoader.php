@@ -20,7 +20,7 @@ final readonly class CaseLoader
 {
     private const KNOWN_KEYS = [
         'id', 'title', 'family', 'tags', 'targets', 'mutates', 'timeout',
-        'prompt', 'oracle', 'setup', 'expect', 'trap', 'notes',
+        'prompt', 'oracle', 'precondition', 'expect', 'trap', 'notes',
     ];
 
     public function __construct(
@@ -72,6 +72,18 @@ final readonly class CaseLoader
             throw new BenchException(sprintf('%s must contain a mapping', $file));
         }
 
+        if (\array_key_exists('setup', $data)) {
+            // Renamed rather than kept as an alias: `setup` read like the
+            // fixture's seed, which builds the world, where this breaks it for
+            // one case. Two things that run at different times and mean
+            // opposite things should not share a name.
+            throw new BenchException(sprintf(
+                '%s: `setup:` is now `precondition:` — it establishes what this one case starts from,'
+                . ' which is not what the fixture seed does.',
+                $file,
+            ));
+        }
+
         $unknown = array_diff(array_keys($data), self::KNOWN_KEYS);
         if ($unknown !== []) {
             throw new BenchException(sprintf(
@@ -98,7 +110,7 @@ final readonly class CaseLoader
             mutates: (bool)($data['mutates'] ?? false),
             timeoutSeconds: \is_int($data['timeout'] ?? null) ? $data['timeout'] : null,
             oracle: Script::fromValue($data['oracle'] ?? null),
-            setup: Script::fromValue($data['setup'] ?? null),
+            precondition: Script::fromValue($data['precondition'] ?? null),
             trap: Trap::fromArray(\is_array($data['trap'] ?? null) ? $data['trap'] : null),
             notes: \is_string($data['notes'] ?? null) ? $data['notes'] : null,
         );

@@ -123,8 +123,11 @@ final readonly class DdevTypo3Target implements Target
         if (!is_dir($this->workspace . '/.ddev')) {
             return sprintf('no DDEV project at %s — run `bench target:setup %s`', $this->workspace, $this->name);
         }
-        if (!is_file($this->workspace . '/.bench-target.json')) {
+        if (!is_file($this->markerFile())) {
             return sprintf('the target at %s is incomplete — a previous setup did not finish', $this->workspace);
+        }
+        if (!is_dir($this->masterDirectory())) {
+            return sprintf('target %s has no master to copy runs from — run `bench target:setup %s`', $this->name, $this->name);
         }
 
         return null;
@@ -180,9 +183,12 @@ final readonly class DdevTypo3Target implements Target
         // project: this copy is what every run starts from.
         $this->recordMaster($progress);
 
-        // Written last: until it exists, the project on disk is an unfinished
-        // build that later commands must not take at face value.
-        Fs::write($this->workspace . '/.bench-target.json', json_encode([
+        // Written last, and outside the project: until it exists, what is on
+        // disk is an unfinished build that later commands must not take at face
+        // value. It lives in var/ because it is the benchmark's bookkeeping and
+        // has no business inside the system under test — and because a reset
+        // replaces the workspace wholesale, which would delete it.
+        Fs::write($this->markerFile(), json_encode([
             'target' => $this->name,
             'project_name' => $this->projectName,
             'site_url' => $this->siteUrl(),
@@ -257,6 +263,12 @@ final readonly class DdevTypo3Target implements Target
     private function masterDirectory(): string
     {
         return $this->paths->var('master', $this->name);
+    }
+
+    /** The benchmark's own record of this target, kept out of the target. */
+    private function markerFile(): string
+    {
+        return $this->paths->var('targets', $this->name . '.json');
     }
 
     private function recordMaster(\Closure $progress): void
@@ -755,10 +767,6 @@ final readonly class DdevTypo3Target implements Target
             '/public/index.php',
             '/public/typo3',
             '/var/',
-            // Written after the baseline commit, so it is untracked — and
-            // `git clean` during a reset would delete the very file that says
-            // this target finished building. Ignored files survive `clean -fd`.
-            '/.bench-target.json',
             '',
         ]));
         $this->runner->run(['git', 'init', '-q'], $this->workspace, $this->hostEnv(), 60);

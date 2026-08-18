@@ -81,8 +81,8 @@ final readonly class CaseContext
             oracle: $case->oracle !== null
                 ? new Script((string)$this->apply($case->oracle->shell), $case->oracle->timeoutSeconds)
                 : null,
-            setup: $case->setup !== null
-                ? new Script((string)$this->apply($case->setup->shell), $case->setup->timeoutSeconds)
+            precondition: $case->precondition !== null
+                ? new Script((string)$this->apply($case->precondition->shell), $case->precondition->timeoutSeconds)
                 : null,
             trap: $case->trap,
             notes: $case->notes,

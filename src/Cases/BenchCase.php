@@ -32,7 +32,7 @@ final readonly class BenchCase
         public bool $mutates = false,
         public ?int $timeoutSeconds = null,
         public ?Script $oracle = null,
-        public ?Script $setup = null,
+        public ?Script $precondition = null,
         public ?Trap $trap = null,
         public ?string $notes = null,
     ) {}

@@ -27,8 +27,10 @@ oracle: |
   Runs on the host with the target workspace as cwd, after reset and setup,
   before the agent starts.
 
-setup: |
+precondition: |
   Optional. Applied after reset, so every arm faces the identical fault.
+  Deliberately not called `setup`: the fixture's seed builds the world once,
+  at target build time; this breaks it for one case, on every run.
 
 expect:
   contains: ["..."]               # all of these, case-insensitively

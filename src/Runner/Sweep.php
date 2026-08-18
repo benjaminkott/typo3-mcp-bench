@@ -235,8 +235,8 @@ final class Sweep
             );
         }
 
-        if ($case->setup !== null) {
-            $setup = $target->execHost($case->setup->shell, timeoutSeconds: $case->setup->timeoutSeconds);
+        if ($case->precondition !== null) {
+            $setup = $target->execHost($case->precondition->shell, timeoutSeconds: $case->precondition->timeoutSeconds);
             if (!$setup->isSuccessful()) {
                 $log(sprintf('  !! %s: setup failed — %s', $case->id, $setup->failureReason() ?? 'unknown'));
             }

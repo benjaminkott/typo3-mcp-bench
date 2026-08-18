@@ -13,7 +13,7 @@ oracle: |
   echo "Root cause: the FlexForm data structure renamed the field settings.limit to settings.maxItems."
   echo "File: packages/bench_fixture/Configuration/FlexForms/BenchPlugin.xml"
   echo "The stored XML on tt_content uid 6 still carries settings.limit=9, which no longer matches any field in the DS, so it is dropped when the FlexForm is read."
-setup: |
+precondition: |
   # The stored FlexForm XML still says settings.limit, but the data structure now calls
   # the field settings.maxItems, so the stored value no longer maps to any field.
   sed -i.bak 's|<settings.limit>|<settings.maxItems>|; s|</settings.limit>|</settings.maxItems>|' \

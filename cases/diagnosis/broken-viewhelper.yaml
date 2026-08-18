@@ -12,7 +12,7 @@ oracle: |
   echo "Root cause: BenchCard.html passes an undefined argument 'wrapper' to <f:format.html>."
   echo "File: packages/bench_fixture/Resources/Private/Templates/BenchCard.html"
   echo "f:format.html accepts parseFuncTSPath (not parseFuncPath) and has no 'wrapper' argument."
-setup: |
+precondition: |
   # A ViewHelper argument that does not exist. The exception names the ViewHelper but
   # not the template file, so the agent has to connect the error to the source.
   sed -i.bak 's|<f:format.html>{data.bodytext}</f:format.html>|<f:format.html parseFuncPath="lib.parseFunc" wrapper="div">{data.bodytext}</f:format.html>|' \
