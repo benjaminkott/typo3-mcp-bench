@@ -105,14 +105,21 @@ export function CaseDetail({
             <section>
                 <h2>The question</h2>
                 {manifestCase?.prompt ? (
-                    <p className="prose">{manifestCase.prompt.trim()}</p>
+                    <blockquote className="question">{manifestCase.prompt.trim()}</blockquote>
                 ) : (
                     <p className="empty">
                         This run was recorded before prompts were written into the manifest. The wording is in{' '}
                         <code>cases/{benchCase?.family ?? '…'}/{caseId}.yaml</code> at the commit it ran against.
                     </p>
                 )}
-                {manifestCase?.notes && <p className="note">{manifestCase.notes.trim()}</p>}
+                {/* The note is written for whoever reviews the case, not for the
+                    agent, and it read as a second paragraph of the question. */}
+                {manifestCase?.notes && (
+                    <p className="aside">
+                        <span className="aside-label">About this case</span>
+                        {manifestCase.notes.trim()}
+                    </p>
+                )}
             </section>
 
             {oracle !== null && oracle.trim() !== '' && (

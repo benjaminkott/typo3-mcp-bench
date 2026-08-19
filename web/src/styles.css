@@ -656,9 +656,39 @@ tbody tr:last-child td {
     line-height: 1.6;
 }
 
-/* A note qualifying a prose block keeps its measure, so the two do not step. */
-.prose + .note {
-    max-width: 84ch;
+/*
+ * The question is quoted, not panelled. Two stacked boxes of the same colour
+ * read as one box with a seam through it, and half a page of empty background
+ * beside a panel makes the panel look like it failed to load. A rule and a
+ * measure are enough to say "this is the text that was sent".
+ */
+.question {
+    margin: 0;
+    padding: 2px 0 2px 16px;
+    border-left: 3px solid var(--accent);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-width: 80ch;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+/* Written for whoever reviews the case, never for the agent. */
+.aside {
+    margin: 14px 0 0;
+    max-width: 80ch;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.55;
+}
+
+.aside-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 2px;
 }
 
 .hint {
