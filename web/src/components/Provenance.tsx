@@ -24,18 +24,27 @@ export function Provenance({ manifest, arms }: { manifest: RunManifest; arms: Ar
     const targets = Object.entries(manifest.targets ?? {})
     const harnesses = Object.entries(manifest.harness_versions ?? {})
     const judge = manifest.judge
+    const hosts = manifest.hosts ?? []
 
     return (
         <div className="provenance">
             {fingerprint && (
-                <section className="prov-block">
-                    <h3>Fingerprint</h3>
-                    <p className="prov-digest mono">{fingerprint.digest}</p>
-                    <dl className="prov-parts">
+                <section className="prov-block prov-fingerprint">
+                    <div className="fp-head">
+                        <h3>Fingerprint</h3>
+                        <p className="prov-digest mono">{fingerprint.digest}</p>
+                    </div>
+                    <dl className="fp-parts">
                         {Object.entries(fingerprint.parts).map(([part, digest]) => (
                             <div key={part}>
                                 <dt>{part}</dt>
                                 <dd className="mono">{digest}</dd>
+                                {/* A digest is the authority and not the answer: it
+                                    settles whether two tables may be joined and says
+                                    nothing about what was joined. */}
+                                {glossFor(part, manifest) && (
+                                    <dd className="fp-gloss">{glossFor(part, manifest)}</dd>
+                                )}
                             </div>
                         ))}
                     </dl>
@@ -47,137 +56,175 @@ export function Provenance({ manifest, arms }: { manifest: RunManifest; arms: Ar
                 </section>
             )}
 
-            {subjects.length > 0 && (
-                <section className="prov-block">
-                    <h3>Tools under test</h3>
-                    <dl className="prov-list">
-                        {subjects.map(([name, subject]) => (
-                            <div key={name}>
-                                <dt>{name}</dt>
-                                <dd>
-                                    <span className="mono">{shortVersion(subject.version)}</span>
-                                    <span className="muted">
-                                        {' '}
-                                        {subject.package ?? subject.source}
-                                        {subject.constraint ? ` · ${subject.constraint}` : ''}
-                                    </span>
-                                    <span className="prov-rows">{rowsFor(name, arms)}</span>
-                                </dd>
-                            </div>
-                        ))}
-                    </dl>
-                    <p className="note">
-                        The arm id carries the subject's name and not its revision. Two runs naming one tool at
-                        two revisions measured two pieces of software.
-                    </p>
-                </section>
-            )}
-
-            {models.length > 0 && (
-                <section className="prov-block">
-                    <h3>Models</h3>
-                    <dl className="prov-list">
-                        {models.map(([name, model]) => (
-                            <div key={name}>
-                                <dt>{name}</dt>
-                                <dd>
-                                    <span className="mono">{model.id}</span>
-                                    {budget(model.variant, model.effort) && (
-                                        <span className="muted"> · {budget(model.variant, model.effort)}</span>
-                                    )}
-                                </dd>
-                            </div>
-                        ))}
-                    </dl>
-                </section>
-            )}
-
-            <section className="prov-block">
-                <h3>Judge</h3>
-                {judge && judge.enabled !== false ? (
-                    <dl className="prov-list">
-                        <div>
-                            <dt>{judge.model ?? 'unnamed'}</dt>
-                            <dd>
-                                <span className="mono">{judge.model_id ?? '—'}</span>
-                                <span className="muted">
-                                    {judge.harness ? ` · ${judge.harness}` : ''}
-                                    {budget(judge.variant, judge.effort) ? ` · ${budget(judge.variant, judge.effort)}` : ''}
-                                </span>
-                            </dd>
-                        </div>
-                    </dl>
-                ) : (
-                    <p className="empty">
-                        {judge ? 'Judging was disabled for this run.' : 'This run predates the judge being recorded.'}
-                    </p>
+            <div className="prov-cards">
+                {subjects.length > 0 && (
+                    <section className="prov-block">
+                        <h3>Tools under test</h3>
+                        <dl className="prov-list">
+                            {subjects.map(([name, subject]) => (
+                                <div key={name}>
+                                    <dt>
+                                        {name}
+                                        <span className="prov-rows">{rowsFor(name, arms)}</span>
+                                    </dt>
+                                    <dd>
+                                        <span className="mono">{shortVersion(subject.version)}</span>
+                                        <span className="muted">
+                                            {' '}
+                                            {subject.package ?? subject.source}
+                                            {subject.constraint ? ` · ${subject.constraint}` : ''}
+                                        </span>
+                                        {/* Where the code came from and which command
+                                            switched it on is the whole definition of a
+                                            treatment arm. */}
+                                        {(subject.install ?? []).length > 0 && (
+                                            <span className="prov-cmd mono">{subject.install.join(' ')}</span>
+                                        )}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                        <p className="note">
+                            The arm id carries the subject's name and not its revision. Two runs naming one
+                            tool at two revisions measured two pieces of software.
+                        </p>
+                    </section>
                 )}
-            </section>
 
-            {targets.length > 0 && (
+                {models.length > 0 && (
+                    <section className="prov-block">
+                        <h3>Models</h3>
+                        <dl className="prov-list">
+                            {models.map(([name, model]) => (
+                                <div key={name}>
+                                    <dt>
+                                        {name}
+                                        {budget(model.variant, model.effort) && (
+                                            <span className="prov-rows">{budget(model.variant, model.effort)}</span>
+                                        )}
+                                    </dt>
+                                    <dd className="mono">{model.id}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </section>
+                )}
+
                 <section className="prov-block">
-                    <h3>Target</h3>
-                    <dl className="prov-list">
-                        {targets.map(([name, target]) => (
-                            <div key={name}>
-                                <dt>{name}</dt>
-                                <dd>
-                                    {shortTypo3(target.typo3_version) ?? target.driver}
-                                    <span className="muted">
-                                        {target.php_version ? ` · PHP ${target.php_version}` : ''}
-                                        {target.revision ? ` · ${shortVersion(target.revision)}` : ''}
+                    <h3>Judge</h3>
+                    {judge && judge.enabled !== false ? (
+                        <dl className="prov-list">
+                            <div>
+                                <dt>
+                                    {judge.model ?? 'unnamed'}
+                                    <span className="prov-rows">
+                                        {[judge.harness, budget(judge.variant, judge.effort)]
+                                            .filter(Boolean)
+                                            .join(' · ')}
                                     </span>
-                                </dd>
+                                </dt>
+                                <dd className="mono">{judge.model_id ?? '—'}</dd>
                             </div>
-                        ))}
-                    </dl>
-                </section>
-            )}
-
-            {harnesses.length > 0 && (
-                <section className="prov-block">
-                    <h3>Harnesses</h3>
-                    <dl className="prov-list">
-                        {harnesses.map(([name, version]) => (
-                            <div key={name}>
-                                <dt>{name}</dt>
-                                <dd className="muted">{version}</dd>
-                            </div>
-                        ))}
-                    </dl>
-                    {manifest.harness_policy && (
-                        <details className="prov-policy">
-                            {/* Shown raw rather than interpreted. Each harness spells its
-                                own configuration differently, and a UI that translated
-                                them would be one more hand-maintained description of
-                                something that changes with the next release. */}
-                            <summary>What the agent could reach</summary>
-                            <pre>{JSON.stringify(manifest.harness_policy, null, 2)}</pre>
-                        </details>
+                        </dl>
+                    ) : (
+                        <p className="empty">
+                            {judge ? 'Judging was disabled for this run.' : 'This run predates the judge being recorded.'}
+                        </p>
                     )}
                 </section>
-            )}
 
-            {manifest.host && (
-                <section className="prov-block">
-                    <h3>Recorded on</h3>
-                    <p className="muted">
-                        {/* Every machine behind the table. One host named as though
-                            it were the only one hides that there was only one. */}
-                        {[
-                            (manifest.hosts ?? []).length > 1
-                                ? manifest.hosts?.join(', ')
-                                : manifest.host.hostname,
-                            manifest.host.os,
-                            manifest.host.php && `PHP ${manifest.host.php}`,
-                        ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                    </p>
-                </section>
-            )}
+                {harnesses.length > 0 && (
+                    <section className="prov-block">
+                        <h3>Harnesses</h3>
+                        <dl className="prov-list prov-pairs">
+                            {harnesses.map(([name, version]) => (
+                                <div key={name}>
+                                    <dt>{name}</dt>
+                                    <dd className="muted">{version}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                        {manifest.harness_policy && (
+                            <details className="prov-policy">
+                                {/* Shown raw rather than interpreted. Each harness spells its
+                                    own configuration differently, and a UI that translated
+                                    them would be one more hand-maintained description of
+                                    something that changes with the next release. */}
+                                <summary>What the agent could reach</summary>
+                                <pre>{JSON.stringify(manifest.harness_policy, null, 2)}</pre>
+                            </details>
+                        )}
+                    </section>
+                )}
+
+                {targets.length > 0 && (
+                    <section className="prov-block">
+                        <h3>Target</h3>
+                        <dl className="prov-list">
+                            {targets.map(([name, target]) => (
+                                <div key={name}>
+                                    <dt>
+                                        {name}
+                                        <span className="prov-rows">{target.driver}</span>
+                                    </dt>
+                                    <dd>
+                                        {shortTypo3(target.typo3_version) ?? target.driver}
+                                        <span className="muted">
+                                            {target.php_version ? ` · PHP ${target.php_version}` : ''}
+                                            {target.revision ? ` · ${shortVersion(target.revision)}` : ''}
+                                        </span>
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </section>
+                )}
+
+                {manifest.host && (
+                    <section className="prov-block">
+                        <h3>Recorded on</h3>
+                        <dl className="prov-list">
+                            <div>
+                                {/* Every machine behind the table. One host named as though
+                                    it were the only one hides that there was only one — and
+                                    the OS and PHP below belong to a single submission, so
+                                    they are only stated when there is only one. */}
+                                <dt>{hosts.length > 1 ? hosts.join(', ') : manifest.host.hostname}</dt>
+                                <dd className="muted">
+                                    {hosts.length > 1
+                                        ? `${hosts.length} machines`
+                                        : [manifest.host.os, manifest.host.php && `PHP ${manifest.host.php}`]
+                                              .filter(Boolean)
+                                              .join(' · ')}
+                                </dd>
+                            </div>
+                        </dl>
+                    </section>
+                )}
+            </div>
         </div>
     )
+}
+
+/**
+ * What a fingerprint part is a digest *of*.
+ *
+ * Read off the manifest rather than described by hand, so a run recorded before
+ * a part was written down says nothing instead of saying something stale.
+ */
+function glossFor(part: string, manifest: RunManifest): string {
+    if (part === 'cases') {
+        const count = manifest.cases?.length ?? 0
+        return count === 0 ? '' : `${count} case${count === 1 ? '' : 's'}`
+    }
+    if (part === 'fixtures') {
+        return Object.keys(manifest.fixtures ?? {}).join(', ')
+    }
+    if (part === 'targets') {
+        return Object.keys(manifest.targets ?? {}).join(', ')
+    }
+
+    return ''
 }
 
 /**

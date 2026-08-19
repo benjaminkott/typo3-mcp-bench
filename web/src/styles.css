@@ -460,14 +460,6 @@ tbody tr:last-child td {
 /* ---------------------------------------------------------------- provenance */
 
 /*
- * Cards of label/value pairs, and the values are the awkward part: a model id
- * or a TYPO3 version string is far longer than its label. Right-aligning them
- * against the label breaks them mid-word and leaves every row starting
- * somewhere different, so a value gets its own line under its label and the
- * eye reads one column instead of hunting across a gap.
- */
-
-/*
  * A qualification of the table right below it, so it reads as part of that
  * table rather than as a separate panel floating above one. Boxing it made two
  * cards where there is one statement.
@@ -496,13 +488,64 @@ tbody tr:last-child td {
 }
 
 /*
- * Columns rather than a grid: these cards have nothing to do with each other
- * and their heights differ by a factor of five, so a grid would align rows to
- * the tallest card and leave a two-line card sitting in a field of empty
- * background. Flowing them packs the space instead.
+ * The fingerprint is what decides whether these numbers may be compared with
+ * anyone else's, so it gets the full width and is read before the cards.
+ * Pulling it out also leaves the rest at comparable heights, which is what
+ * makes the flow below pack instead of ending in a column of background.
  */
-.provenance {
-    columns: 320px;
+.prov-fingerprint {
+    margin-bottom: 16px;
+}
+
+.fp-head {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.fp-head h3 {
+    margin: 0;
+}
+
+.prov-digest {
+    margin: 0;
+    font-size: 19px;
+    letter-spacing: -0.01em;
+    word-break: break-all;
+}
+
+/* Equal-length digests, so they line up across as many columns as fit. */
+.fp-parts {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px 24px;
+}
+
+.fp-parts dt {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.fp-parts dd {
+    margin: 1px 0 0;
+    word-break: break-all;
+}
+
+.fp-parts .fp-gloss {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/*
+ * Columns rather than a grid: these cards have nothing to do with each other
+ * and their heights differ, so a grid would align rows to the tallest card and
+ * leave a two-line card sitting in a field of empty background. Flowing them
+ * packs the space instead.
+ */
+.prov-cards {
+    columns: 300px;
     column-gap: 16px;
 }
 
@@ -526,51 +569,57 @@ tbody tr:last-child td {
     color: var(--text-muted);
 }
 
-.prov-digest {
-    margin: 0 0 14px;
-    font-size: 17px;
-    word-break: break-all;
-}
-
-/* Short, equal-length digests: a two-column grid lines them up. */
-.prov-parts {
-    margin: 0;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 4px 16px;
-}
-
-.prov-parts > div {
-    display: contents;
-}
-
-.prov-parts dt {
-    color: var(--text-muted);
-}
-
-.prov-parts dd {
-    margin: 0;
-    text-align: right;
-    word-break: break-all;
-}
-
-/* Long, uneven values: label above, value below. */
+/*
+ * Long, uneven values: label above, value below. Right-aligning a model id
+ * against its label breaks it mid-word and starts every row somewhere
+ * different, so the eye reads one column instead of hunting across a gap.
+ * What does sit on the label's line is the short qualifier — a row count, a
+ * budget, a driver — which is the one thing that stays a word or two.
+ */
 .prov-list {
     margin: 0;
 }
 
 .prov-list > div + div {
-    margin-top: 12px;
+    margin-top: 10px;
 }
 
 .prov-list dt {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
     font-size: 12px;
     color: var(--text-muted);
 }
 
 .prov-list dd {
-    margin: 2px 0 0;
+    margin: 1px 0 0;
     overflow-wrap: anywhere;
+}
+
+/* Short values on both sides: one line each, label left, value right. */
+.prov-pairs > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.prov-pairs > div + div {
+    margin-top: 6px;
+}
+
+.prov-pairs dd {
+    margin: 0;
+    text-align: right;
+}
+
+.prov-cmd {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-muted);
 }
 
 .prov-block .note,
@@ -588,9 +637,7 @@ tbody tr:last-child td {
 }
 
 .prov-rows {
-    display: block;
-    margin-top: 2px;
-    font-size: 12px;
+    flex: none;
     color: var(--text-muted);
 }
 

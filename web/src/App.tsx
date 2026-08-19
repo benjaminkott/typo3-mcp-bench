@@ -500,8 +500,9 @@ function SuiteView({
             <section>
                 <h2>Provenance</h2>
                 <p className="section-lead">
-                    Taken from the most recent submission. They all agree on the fingerprint, and
-                    the export refuses to merge submissions that disagree about what a model or a subject name
+                    Every submission's tools, models and harnesses; everything else from the most recent.
+                    Submissions that disagree about what a model, a subject or the judge names never merge
+                    in the first place.
                 </p>
                 <Provenance manifest={suite.manifest} arms={arms} />
             </section>
