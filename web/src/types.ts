@@ -17,6 +17,19 @@ export interface ArmSummary {
     runs: number
     graded: number
     passed: number
+    /** Questions this arm was asked: every case in the suite that applies to its target. */
+    cases_expected: number
+    /** How many of them came back with a verdict — the ground the success rate stands on. */
+    cases_graded: number
+    /** Asked, answered, still waiting for a judge. */
+    cases_pending: number
+    /** Asked and never measured: not run, or every attempt void. */
+    cases_missing: number
+    pending_cases: string[]
+    missing_cases: string[]
+    coverage: number | null
+    /** False while any question is unanswered: the rate is a progress report, not a result. */
+    complete: boolean
     success_rate: number | null
     hallucination_rate: number | null
     median_cost_usd: number
@@ -36,6 +49,19 @@ export interface FamilyMetrics {
     runs: number
     graded: number
     passed: number
+    /** Questions this arm was asked: every case in the suite that applies to its target. */
+    cases_expected: number
+    /** How many of them came back with a verdict — the ground the success rate stands on. */
+    cases_graded: number
+    /** Asked, answered, still waiting for a judge. */
+    cases_pending: number
+    /** Asked and never measured: not run, or every attempt void. */
+    cases_missing: number
+    pending_cases: string[]
+    missing_cases: string[]
+    coverage: number | null
+    /** False while any question is unanswered: the rate is a progress report, not a result. */
+    complete: boolean
     success_rate: number | null
     hallucination_rate: number | null
     median_cost_usd: number
@@ -48,6 +74,12 @@ export interface FamilyMetrics {
 
 export interface Delta {
     control_arm: string
+    /**
+     * How many cases both arms answered. The delta is taken over exactly those,
+     * so it is not the difference between the two rates shown beside it, and a
+     * small number here is what says the comparison is thin.
+     */
+    shared_cases: number
     /** True when the control it is measured against came from another submission. */
     across_runs?: boolean
     control_from?: string
@@ -238,6 +270,8 @@ export interface RunSummary {
         void: number
         errored: number
         judge_pending: number
+        /** Questions the arms were asked and no row answers, summed over the arms. */
+        unanswered: number
         cost_usd: number
     }
     arms: ArmSummary[]
@@ -295,6 +329,9 @@ export interface IndexEntry {
         | 'cost_per_success'
         | 'median_input_tokens'
         | 'runs'
+        | 'cases_graded'
+        | 'cases_expected'
+        | 'complete'
     >[]
     mcp_servers: Record<string, { revision: string | null; command?: string[] }>
     fingerprint?: Fingerprint

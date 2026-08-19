@@ -25,6 +25,8 @@ export function RunList({ index, onSelect }: { index: RunIndex; onSelect: (runId
     const reference =
         index.runs.find((run) => run.run_id === index.baseline?.run_id)?.fingerprint?.digest ?? null
 
+    const best = new Map(index.runs.map((run) => [run.run_id, bestSuccess(run)]))
+
     return (
         <div className="scroll">
             <table>
@@ -64,7 +66,17 @@ export function RunList({ index, onSelect }: { index: RunIndex; onSelect: (runId
                             <td className="muted wrap">{run.models.join(', ')}</td>
                             <td className="muted wrap">{run.provisions.join(', ')}</td>
                             <td className="num">{run.totals.rows}</td>
-                            <td className="num strong">{percent(bestSuccess(run))}</td>
+                            <td className="num strong">
+                                {percent(best.get(run.run_id)?.rate ?? null)}
+                                {best.get(run.run_id)?.partial && (
+                                    <span
+                                        className="pill pill-warn"
+                                        title="the best rate in this run comes from an arm that answered less than the suite asks"
+                                    >
+                                        partial
+                                    </span>
+                                )}
+                            </td>
                             <td className="num">{usd(run.totals.cost_usd)}</td>
                             <td className="num mono" title={run.fingerprint?.digest ?? undefined}>
                                 {run.fingerprint ? run.fingerprint.digest.slice(0, 8) : '—'}
@@ -80,7 +92,22 @@ export function RunList({ index, onSelect }: { index: RunIndex; onSelect: (runId
     )
 }
 
-function bestSuccess(run: IndexEntry): number | null {
-    const rates = run.arms.map((arm) => arm.success_rate).filter((rate): rate is number => rate !== null)
-    return rates.length > 0 ? Math.max(...rates) : null
+/**
+ * The run's headline number, and whether it can be read as one.
+ *
+ * The best rate in a run is taken from the arms that answered the whole suite,
+ * because a rate over the two cases an interrupted sweep got through is both
+ * the highest number in the run and the least informed one. When no arm
+ * finished there is nothing else to show, so the best partial rate is shown and
+ * marked as what it is.
+ */
+function bestSuccess(run: IndexEntry): { rate: number | null; partial: boolean } {
+    const complete = run.arms.filter((arm) => arm.complete !== false)
+    const from = complete.length > 0 ? complete : run.arms
+    const rates = from.map((arm) => arm.success_rate).filter((rate): rate is number => rate !== null)
+
+    return {
+        rate: rates.length > 0 ? Math.max(...rates) : null,
+        partial: rates.length > 0 && complete.length === 0,
+    }
 }

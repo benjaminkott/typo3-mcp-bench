@@ -20,11 +20,19 @@ import { deltaPercent, duration, money, percent, tokens, tone, usd } from '../fo
  * halves for the same reason: a package that adds fifty thousand tokens of
  * schema and one that makes the model answer at three times the length are
  * different problems arriving on the same bill.
+ *
+ * Coverage comes before any of it. A success rate divides by what came back, so
+ * an arm that answered one question of seventeen and got it right reads as a
+ * perfect score — the most flattering number on the page produced by the least
+ * evidence. The answered column and the partial marker are what stop that being
+ * read as a result.
  */
 export function ArmTable({ arms }: { arms: ArmSummary[] }) {
     if (arms.length === 0) {
         return <p className="empty">No arms recorded.</p>
     }
+
+    const partial = arms.filter((arm) => !arm.complete)
 
     return (
         <div className="scroll">
@@ -33,13 +41,16 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                     <tr>
                         <th>Arm</th>
                         <th className="num">
+                            Answered<span className="th-sub">of asked</span>
+                        </th>
+                        <th className="num">
                             Passed<span className="th-sub">of graded</span>
                         </th>
                         <th className="num">
                             Success<span className="th-sub">rate</span>
                         </th>
                         <th className="num">
-                            Δ control<span className="th-sub">points</span>
+                            Δ control<span className="th-sub">shared cases</span>
                         </th>
                         <th className="num">
                             Halluc.<span className="th-sub">trap taken</span>
@@ -88,12 +99,43 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                                     )}
                                 </div>
                             </td>
+                            <td className={`num${arm.complete ? '' : ' incomplete'}`}>
+                                {arm.cases_graded}/{arm.cases_expected}
+                                {!arm.complete && (
+                                    <span
+                                        className="pill pill-warn"
+                                        title={unanswered(arm)}
+                                    >
+                                        partial
+                                    </span>
+                                )}
+                            </td>
                             <td className="num">
                                 {arm.passed}/{arm.graded}
                             </td>
                             <td className="num strong">{percent(arm.success_rate)}</td>
+                            {/* Taken over the cases both arms answered, so on a
+                                partial table it is deliberately not the difference
+                                between the two success rates in the row above. The
+                                count says what it rests on. */}
                             <td className={`num tone-${tone(arm.delta_vs_control?.success_rate, true)}`}>
-                                {arm.delta_vs_control ? deltaPercent(arm.delta_vs_control.success_rate) : '—'}
+                                {arm.delta_vs_control === null || arm.delta_vs_control.shared_cases === 0 ? (
+                                    <span title={arm.is_control ? undefined : 'no case was answered by both this arm and its control'}>
+                                        —
+                                    </span>
+                                ) : (
+                                    <>
+                                        {deltaPercent(arm.delta_vs_control.success_rate)}
+                                        {arm.delta_vs_control.shared_cases < arm.cases_expected && (
+                                            <span
+                                                className="muted"
+                                                title={`compared on the ${arm.delta_vs_control.shared_cases} case(s) both arms answered, of ${arm.cases_expected} asked`}
+                                            >
+                                                {' '}of {arm.delta_vs_control.shared_cases}
+                                            </span>
+                                        )}
+                                    </>
+                                )}
                             </td>
                             <td className="num">{percent(arm.hallucination_rate)}</td>
                             <td className="num">{money(arm.total_cost_usd)}</td>
@@ -109,6 +151,27 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                     ))}
                 </tbody>
             </table>
+            {partial.length > 0 && (
+                <p className="note note-warn">
+                    {partial.length === arms.length ? 'Every arm' : `${partial.length} of ${arms.length} arms`} answered
+                    less than the suite asks. A success rate divides by what came back, so those rates are progress
+                    reports rather than results — and the Δ column compares each arm to its control only on the cases
+                    both of them answered.
+                </p>
+            )}
         </div>
     )
+}
+
+/** What is still owed on an arm, said in the two ways it gets fixed. */
+function unanswered(arm: ArmSummary): string {
+    const parts = []
+    if (arm.cases_pending > 0) {
+        parts.push(`${arm.cases_pending} awaiting a verdict: ${arm.pending_cases.join(', ')}`)
+    }
+    if (arm.cases_missing > 0) {
+        parts.push(`${arm.cases_missing} not run: ${arm.missing_cases.join(', ')}`)
+    }
+
+    return parts.join('\n')
 }

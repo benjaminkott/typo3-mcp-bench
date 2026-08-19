@@ -680,6 +680,21 @@ tbody tr:last-child td {
     color: #fff;
 }
 
+/*
+ * A cell whose number is short of what was asked. The rate in the same row is
+ * arithmetically fine and still not a result, and nothing about a percentage
+ * shows that — so the shortfall is marked where it is, not only in the note
+ * under the table.
+ */
+.incomplete {
+    color: var(--down);
+}
+
+.note-warn {
+    border-color: var(--down);
+    color: var(--text);
+}
+
 /* ------------------------------------------------------------- case detail */
 
 /*

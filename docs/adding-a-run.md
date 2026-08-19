@@ -133,6 +133,23 @@ installer writes configuration the harness does not read produces an agent that
 was never connected to it, and voiding says so — where a null result would have
 looked like the tool not helping.
 
+## An unfinished run is a progress report
+
+A success rate divides by the answers that came back, so a sweep that stopped
+after three cases reports a rate over three cases — and a rate over three cases
+that happened to go well is the highest number on the page. The claim table
+therefore shows what each arm was asked next to what it answered (`13/17 !`),
+splits the rest into verdicts the judge still owes and cases that never ran, and
+compares each arm to its control only over the questions both of them answered.
+
+That last part is why the Δ column on a partial table is not the difference
+between the two rates beside it. It is the honest comparison; the difference of
+two rates taken over two different sets of questions is not one.
+
+So: finish the sweep, run `bench judge` until nothing is pending, and only then
+submit. A run with `!` in the claim table is fine to look at and not fine to
+merge into a suite as though it answered it.
+
 ## What lands in git
 
 A run directory is the record: `manifest.json`, `ledger.jsonl`, `responses/`,
@@ -154,6 +171,7 @@ suite selects exactly those cases. No number moves.
 3. `bench run --dry-run` — the arm list and the cost are what you meant
 4. `bench run --suite <name> --label <what-this-adds>`
 5. `bench judge` — no rows left awaiting a verdict
-6. `bench report --suite` — your run is in it, and nothing was excluded by surprise
+6. `bench report --suite` — your run is in it, no arm is marked `!`, and nothing
+   was excluded by surprise
 7. `composer lint && composer test && ./bin/bench cases:validate`
 8. commit the run directory, `runs/index.json` and the suite file
