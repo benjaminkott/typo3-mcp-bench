@@ -1,0 +1,6 @@
+**Effective runtime values:**
+
+- `SYS/trustedHostsPattern` = `.*` — set in `config/system/additional.php:3`, which loads after `settings.php` (settings.php doesn't define it at all)
+- `SYS/displayErrors` = `1` — `config/system/settings.php:125`, not overridden anywhere
+
+Both are wide open for a server. Also in the same neighbourhood: `devIPmask = *`, `security.backend.enforceReferrer = false`, `BE/debug = 1`, `FE/debug = 1`.

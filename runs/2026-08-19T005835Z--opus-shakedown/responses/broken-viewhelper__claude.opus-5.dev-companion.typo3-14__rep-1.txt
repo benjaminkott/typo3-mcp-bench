@@ -1,0 +1,28 @@
+Found it. Nothing changed — here's the diagnosis.
+
+## File
+
+`packages/riverside_site/Resources/Private/Templates/Card.html`, line 12 (the uncommitted working-tree change; `vendor/riverside/site-package` is a symlink to it, which is why the log points at the vendor path).
+
+```html
+<f:format.html parseFuncPath="lib.parseFunc" wrapper="div">{data.bodytext}</f:format.html>
+```
+
+## Cause
+
+Fluid aborts the render with `UndeclaredArgumentException` (code `#1773227091`):
+
+> Undeclared arguments passed to ViewHelper `TYPO3\CMS\Fluid\ViewHelpers\Format\HtmlViewHelper`: **parseFuncPath, wrapper**. Valid arguments are: `parseFuncTSPath, data, current, currentValueKey, table`
+
+Two separate mistakes in the one edit, confirmed against `vendor/typo3/cms-fluid/Classes/ViewHelpers/Format/HtmlViewHelper.php:66-70`:
+
+1. **`parseFuncPath` is misspelled** — the real argument name is `parseFuncTSPath`.
+2. **`wrapper` does not exist** on this ViewHelper at all, under any name. There is no wrapping argument; wrapping is done in the template markup or via the parseFunc TypoScript.
+
+This isn't a TYPO3 v14 deprecation — `parseFuncTSPath` is still the current name. It's simply an invalid argument set, and Fluid in v14 rejects undeclared arguments as a hard error rather than ignoring them.
+
+## Worth deciding before the fix
+
+The correct spelling alone changes behaviour: the default for `parseFuncTSPath` is `lib.parseFunc_RTE`, and the edit points it at `lib.parseFunc` instead. Those are different TypoScript configurations — `lib.parseFunc_RTE` is the one intended for RTE bodytext. So whoever made this edit should confirm whether `lib.parseFunc` was actually intended, or whether the argument should just be dropped.
+
+The whole page rendered fine before this edit; reverting the line restores it (`git checkout -- packages/riverside_site/Resources/Private/Templates/Card.html`).

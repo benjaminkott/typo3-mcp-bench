@@ -1,0 +1,51 @@
+Found it — and it's not the template.
+
+## The file
+
+`config/sites/main/config.yaml` — and the breakage is an **uncommitted working-tree change**:
+
+```diff
+ base: 'https://riverside.ddev.site'
+-dependencies:
+-  - riverside/site-package
+ errorHandling:
+```
+
+## What's wrong
+
+The `dependencies` key that pulls in the site set `riverside/site-package` was deleted. In TYPO3 14 the site set is the only thing that loads the package's TypoScript, and that TypoScript is what wires the CType to the template:
+
+`packages/riverside_site/Configuration/Sets/RiversideSite/setup.typoscript`
+```typoscript
+lib.contentElement {
+    templateRootPaths.200 = EXT:riverside_site/Resources/Private/Templates/
+    …
+}
+tt_content.riversidesite_card =< lib.contentElement
+tt_content.riversidesite_card {
+    templateName = Card
+}
+```
+
+No set → no TypoScript → `tt_content.riversidesite_card` is never defined → fluid_styled_content's fallback renders the record generically. `Card.html` is fine and is simply never reached.
+
+## Evidence
+
+- `site:sets:list` shows `riverside/site-package` **is** registered and available (the set itself is intact) — the site just doesn't ask for it.
+- `site:show main` prints no `dependencies`/`sets`; only the raw `settings:` block survives.
+- Page `uid 2` = `/products`, holding two `riversidesite_card` elements (`Featured product`, `Second card`) — exactly the unstyled cards you're seeing.
+
+## Second-order effect worth knowing before you fix it
+
+The `settings:` block in the site config is also orphaned:
+
+```yaml
+settings:
+  riversideSite:
+    itemsPerPage: 24
+    headerColor: '#c0392b'
+```
+
+Those override defaults declared in the set's `settings.definitions.yaml` (`headerColor: '#336699'`, `itemsPerPage: 12`). While the set is missing, `{$riversideSite.headerColor}` doesn't resolve at all. Restoring `dependencies` fixes both at once — but it also means the moment you restore it, the header colour flips to `#c0392b`, not the `#336699` default. That's intended per this config; just don't be surprised by the colour change landing alongside the styling.
+
+The fix is a two-line restore in the site config, but you said not to change anything yet — say the word and I'll put it back.

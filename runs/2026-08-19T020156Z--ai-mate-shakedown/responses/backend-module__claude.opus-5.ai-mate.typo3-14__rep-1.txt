@@ -1,0 +1,11 @@
+Everything comes from `packages/riverside_site/Configuration/Backend/Modules.php`.
+
+**Identifier:** `web_riverside` — that's the route name for the default route, so a link is `UriBuilder->buildUriFromRoute('web_riverside')` (the `detail` sub-route is `web_riverside.detail`).
+
+**Route path:** `/module/web/riverside` (declared explicitly at `Modules.php:12`; it happens to match what TYPO3 would have derived from the identifier anyway). The `detail` route answers on `/module/web/riverside/detail`.
+
+**Default route target:** `Riverside\SitePackage\Controller\CatalogueModuleController::overviewAction()` — `packages/riverside_site/Classes/Controller/CatalogueModuleController.php:16`, a plain PSR-15-style invokable action taking `ServerRequestInterface` and returning `ResponseInterface` (not Extbase — there is no `controllerActions` key).
+
+**Navigation component:** the page tree, `@typo3/backend/tree/page-tree-element` — inherited, not declared. The module sets no `navigationComponent`, and `BaseModule::$inheritNavigationComponent` defaults to `true` (`vendor/typo3/cms-backend/Classes/Module/BaseModule.php:48,96-103`), so it takes its parent's. Note the parent chain has a rename in it: `'parent' => 'web'` is rewritten by `ModuleFactory::adaptAliasMappingFromModuleConfiguration()` to the real v14 main module `content`, since `web` is now only an alias of it (`vendor/typo3/cms-core/Configuration/Backend/Modules.php:7-11`) — and `content` is what carries the page-tree component. Same story for `position => after: web_info`, which resolves to `content_status`.
+
+So if you ever want the module without a page tree, you'd have to set `'navigationComponent' => ''` plus `'inheritNavigationComponentFromMainModule' => false` explicitly.

@@ -1,0 +1,15 @@
+Done. `overviewAction` → `indexAction` in two places:
+
+- `packages/riverside_site/Classes/Controller/CatalogueModuleController.php:16` — the method itself
+- `packages/riverside_site/Configuration/Backend/Modules.php:20` — the `_default` route target
+
+Verified afterwards by flushing caches (`ddev exec vendor/bin/typo3 cache:flush`) and dumping the resolved backend routes from the runtime `Router`:
+
+```
+web_riverside        | /module/web/riverside        | …CatalogueModuleController::indexAction
+web_riverside.detail | /module/web/riverside/detail | …CatalogueModuleController::detailAction
+```
+
+The module still registers and both routes point at existing methods. No other references to the old name remain outside `vendor/` and `var/`.
+
+One note: this is a public method name in a distributed-ish site package, so if anything outside this repo (project-specific overrides, BE user TSconfig referencing the route, bookmarks) links to the module route, those still work — the route *identifier* `web_riverside` is unchanged, only the PHP method moved.

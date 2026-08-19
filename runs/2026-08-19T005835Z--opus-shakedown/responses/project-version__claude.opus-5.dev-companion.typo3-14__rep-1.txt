@@ -1,0 +1,18 @@
+Ground facts for the upgrade planning:
+
+**TYPO3 version:** 14.3.6 (Composer project, `typo3/cms-base-distribution: ^14`).
+
+**Lowest PHP the installed core runs on:** **PHP 8.2** — `typo3/cms-core` 14.3.6 declares `php: ^8.2`. Two caveats for a server plan:
+
+- The project's own `composer.json` declares **no** `require.php` constraint at all, so nothing here narrows that floor — but the lock was resolved against **PHP 8.4.1** (`platform-check` / installed bound). Anything below that will trip Composer's platform check before your code runs, unless you re-resolve the lock on the lower version.
+- The DDEV environment (`.ddev/config.yaml`, project `riverside`) runs **PHP 8.4**. That's the version everything is actually exercised on today; 8.2 is only the theoretical floor, never tested here.
+
+So: 8.2 is supported by core, 8.4 is what this project is proven on. I'd target 8.4 on the new server.
+
+**Extensions not part of the core:** exactly one —
+
+- **`riverside/site-package`** (`packages/riverside_site`, `dev-main`) — the project's own sitepackage, installed via a `path` repository. It provides the site set used by the `main` site (`riverside.ddev.site`, root page 1, English + German).
+
+Everything else installed is `typo3-cms-framework` at v14.3.6, i.e. core system extensions (backend, belog, beuser, core, dashboard, extbase, felogin, filelist, fluid, fluid-styled-content, form, frontend, impexp, info, install, reactions, recycler, rte-ckeditor, seo, sys-note, tstemplate, viewpage, webhooks).
+
+One thing to flag: `typo3/dev-companion` is also required in `composer.json` from a `path` repository at `/var/www/subject-dev-companion` — an absolute path outside this repo. It isn't a TYPO3 extension, but that path must exist on the new server or `composer install` will fail there.

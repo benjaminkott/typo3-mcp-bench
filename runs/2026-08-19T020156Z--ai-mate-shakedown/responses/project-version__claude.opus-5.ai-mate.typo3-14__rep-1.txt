@@ -1,0 +1,17 @@
+Ground facts for the upgrade planning:
+
+**1. TYPO3 version installed:** **14.3.6** (major v14), running on PHP 8.4.18, SQLite 3.46.1, Development context.
+
+**2. Lowest PHP version TYPO3 core will run on:** **PHP 8.2** — `typo3/cms-core` declares `"php": "^8.2"` (vendor/typo3/cms-core/composer.json). No other TYPO3-namespaced package in the lock file raises that floor (`typo3/html-sanitizer` allows `^7.2 || ^8.0`, `class-alias-loader` `>=8.2`). So the server needs at minimum PHP 8.2, with anything in the 8.2–8.4 range being viable; you're currently on 8.4.
+
+Caveat worth noting for the server spec: 8.2 is the *core* floor, not necessarily a good target — PHP 8.2 is near end of security support, and the third-party extensions below may have their own higher floors.
+
+**3. Extensions not part of the core (3 total):**
+
+| Extension key | Composer package | Version | Origin |
+|---|---|---|---|
+| `riverside_site` | `riverside/site-package` | dev-main | own (local, `packages/riverside_site`) |
+| `typo3_ai_mate` | `konradmichalik/typo3-ai-mate` | 0.3.0 | third-party |
+| `typo3_request_profiler` | `konradmichalik/typo3-request-profiler` | 0.5.1 | third-party |
+
+Everything else active in the installation ships with `typo3/cms-base-distribution`. Note both third-party extensions are dev/diagnostic tooling at pre-1.0 versions (0.3.0 and 0.5.1) — if the target server is production, they're candidates for exclusion rather than upgrade.

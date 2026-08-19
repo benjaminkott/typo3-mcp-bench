@@ -1,0 +1,20 @@
+On this install (TYPO3 14.3.6, Fluid 4.x) exactly **three** prefixes are globally registered — no `xmlns` needed:
+
+| Prefix | Maps to PHP namespace(s) | Source |
+|---|---|---|
+| `f:` | `TYPO3\CMS\Fluid\ViewHelpers` (checked first), falling back to `TYPO3Fluid\Fluid\ViewHelpers` | `vendor/typo3/cms-fluid/Configuration/Fluid/Namespaces.php` |
+| `core:` | `TYPO3\CMS\Core\ViewHelpers` | `vendor/typo3/cms-core/Configuration/Fluid/Namespaces.php` |
+| `formvh:` | `TYPO3\CMS\Form\ViewHelpers` | `vendor/typo3/cms-form/Configuration/Fluid/Namespaces.php` |
+
+Details:
+
+- **`f:`** is a stacked namespace: 55 standalone ViewHelpers from `typo3fluid/fluid` plus 79 TYPO3-specific ones from `cms-fluid`. Resolution walks the list in reverse (`ViewHelperResolver.php:330`), so the TYPO3 ones win on a name collision.
+- **`core:`** is small and easy to forget it exists: `IconViewHelper`, `IconForRecordViewHelper`, `IconForResourceViewHelper`, `NormalizedUrlViewHelper` — i.e. `<core:icon identifier="..."/>` works anywhere, no declaration.
+- **`formvh:`** is only there because `ext:form` is installed (and it is — `form_formframework` is in your CType list). It's aimed at form templates, but it's registered globally.
+
+How it's wired in v14: each package ships `Configuration/Fluid/Namespaces.php`; `ViewHelperResolverFactory` merges those, then merges `$GLOBALS['TYPO3_CONF_VARS']['SYS']['fluid']['namespaces']` (deprecated, slated for removal in v15), then dispatches `ModifyNamespacesEvent` so listeners can still alter the set. I checked all three inputs:
+
+- `SYS/fluid/namespaces` is **empty** on this install.
+- No package here (including `riverside_site`, `typo3_ai_mate`, `typo3_request_profiler`) ships a `Namespaces.php` or listens to `ModifyNamespacesEvent`.
+
+So notably **`be:` is not global** — `TYPO3\CMS\Backend\ViewHelpers` still needs `xmlns:be="http://typo3.org/ns/TYPO3/CMS/Backend/ViewHelpers"`, as does anything from `fluid_styled_content` or your own `riverside_site` ViewHelpers. If you want your site extension's ViewHelpers available without `xmlns`, add `packages/riverside_site/Configuration/Fluid/Namespaces.php` returning `['rs' => ['Vendor\\RiversideSite\\ViewHelpers']]` — that's the v14-native way, rather than the deprecated `TYPO3_CONF_VARS` route.

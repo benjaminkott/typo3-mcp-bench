@@ -1,0 +1,49 @@
+Found it. Nothing has been changed.
+
+## The file
+
+`config/sites/main/config.yaml`
+
+## What's wrong
+
+It has **no `dependencies:` key**. In TYPO3 v14 a site only loads a site set if it lists it, e.g.:
+
+```yaml
+dependencies:
+  - riverside/site-package
+```
+
+The site package *does* ship a proper set — `packages/riverside_site/Configuration/Sets/RiversideSite/config.yaml` declares `name: riverside/site-package` and depends on `typo3/fluid-styled-content` — but nothing ever pulls it in.
+
+## Evidence
+
+- `typo3-typoscript pageId=2 path=lib` returns only `parseFunc` and `parseFunc_RTE`. **`lib.contentElement` does not exist**, and neither does `lib.riversideSite`. So `Configuration/Sets/RiversideSite/setup.typoscript` was never loaded — and fluid_styled_content wasn't either (it only comes in as that set's dependency).
+- `tt_content` resolves to a CASE with just `default`, `form_formframework` and `felogin_login` (those two come from the form/felogin extensions' own sets). There is **no `tt_content.riversidesite_card`** — the tool errors with *"Path not found in resolved TypoScript"*.
+- Rendering `/products` confirms it. The two card elements (uid 3, 4) fall through to the CASE default:
+
+  ```
+  ERROR: Content Element with uid "4" and type "riversidesite_card" has no rendering definition!
+  ERROR: Content Element with uid "3" and type "riversidesite_card" has no rendering definition!
+  ```
+
+So it isn't "default rendering of the card" — no Fluid view is instantiated at all. `Resources/Private/Templates/Card.html` is fine and never gets reached; the `templateRootPaths.200` registration and `templateName = Card` both live in the unloaded set.
+
+## The giveaway that this is the intended wiring
+
+The site config already carries
+
+```yaml
+settings:
+  riversideSite:
+    itemsPerPage: 24
+    headerColor: '#c0392b'
+```
+
+Those override keys defined in the set's `settings.definitions.yaml` — settings for a set the site never declares as a dependency. Someone wired up the overrides and left out the `dependencies` block.
+
+## Two things to note before you decide the fix
+
+1. Adding the dependency also switches fluid_styled_content on for the whole site, which currently renders nothing. Page 1's `text` element will start rendering too — that's a change beyond the cards.
+2. `config/sites/main/setup.typoscript` defines the whole `page` object by hand (the inline TYPO3 logo + a `CONTENT` on `colPos=0`). It'll keep winning over anything the set does to `page`, since site TypoScript is applied after sets. Worth checking that's still what you want once the set loads.
+
+Want me to add the `dependencies` block?

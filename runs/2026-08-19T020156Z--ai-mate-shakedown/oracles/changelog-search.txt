@@ -1,0 +1,3 @@
+file=vendor/typo3/cms-core/Documentation/Changelog/10.2/Feature-89733-NewPSR-14EventsForExistingSignalSlotsInCoreExtension.rst
+Feature: #89733 - New PSR-14 events for existing Signal Slots in Core Extension
+See :issue:`89733`

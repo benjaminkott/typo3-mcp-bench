@@ -18,6 +18,7 @@ use TYPO3\McpBench\Console\Command\McpInspectCommand;
 use TYPO3\McpBench\Console\Command\ReportCommand;
 use TYPO3\McpBench\Console\Command\RunCommand;
 use TYPO3\McpBench\Console\Command\RunsListCommand;
+use TYPO3\McpBench\Console\Command\RunsMigrateCommand;
 use TYPO3\McpBench\Console\Command\ServeCommand;
 use TYPO3\McpBench\Console\Command\SubjectBuildCommand;
 use TYPO3\McpBench\Console\Command\SubjectInspectCommand;
@@ -64,6 +65,7 @@ final class Application extends BaseApplication
             new JudgeCommand($bench),
             new ReportCommand($bench),
             new RunsListCommand($bench),
+            new RunsMigrateCommand($bench),
 
             new BaselinePinCommand($bench),
             new BaselineShowCommand($bench),

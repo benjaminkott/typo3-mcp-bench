@@ -1,0 +1,13 @@
+`AfterTcaCompilationEvent` was introduced as a **Feature**, in **TYPO3 v10.2**, under **Forge issue #89733**.
+
+**Changelog entry:** `Feature-89733-NewPSR-14EventsForExistingSignalSlotsInCoreExtension.rst`
+(`vendor/typo3/cms-core/Documentation/Changelog/10.2/`)
+
+It was part of the batch that replaced Extbase Signal Slots with PSR-14 events — so it has a paired **Deprecation** entry with the same issue number, `Deprecation-89733-SignalSlotsInCoreExtensionMigratedToPSR-14Events.rst`, which deprecated the signal it replaced: `ExtensionManagementUtility::tcaIsBeingBuilt`. The feature entry is the one that introduces the class; the deprecation entry is about the old API going away.
+
+Two footnotes:
+
+- It's mentioned again in 11.4 (`Feature-95065` / `Deprecation-95065`, the new `BootCompletedEvent`) — but only as context, not as a change to this event.
+- The class is still present in the installed v14 core at `Classes/Configuration/Event/AfterTcaCompilationEvent.php`, and no later changelog touches it. Note the sibling `BeforeTcaOverridesEvent` in the same directory, which is often the one you actually want if you need to run *before* TCA overrides are applied.
+
+One caveat on tooling: the `typo3-changelog-search` MCP tool is currently broken in this install — it fails with `An option named "version" already exists`, because the underlying command registers a `--version` option that collides with Symfony's built-in one. I grepped `Documentation/Changelog/` directly instead. Worth reporting upstream to `konradmichalik/typo3-ai-mate` if you want that tool usable.

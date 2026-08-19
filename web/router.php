@@ -14,6 +14,34 @@ declare(strict_types=1);
 $dist = getenv('BENCH_WEB_DIST') ?: __DIR__ . '/dist';
 $runsDir = getenv('BENCH_RUNS_DIR') ?: \dirname(__DIR__) . '/runs';
 
+/**
+ * The index is derived, so it is rebuilt on request rather than trusted.
+ *
+ * It is written once when the server starts, and a run recorded, deleted or
+ * re-graded after that leaves it describing a directory that no longer exists.
+ * The reader then opens a run that is gone, or misses one that is there, and
+ * has no way to tell which — a results explorer that shows a stale list is
+ * worse than one that shows nothing.
+ *
+ * Only when this is serving its own repository: a copied run directory has no
+ * bench installation to rebuild with, and there the file on disk is all there
+ * is.
+ */
+$refreshIndex = static function (string $runsDir): void {
+    $root = \dirname(__DIR__);
+    if ($runsDir !== $root . '/runs' || !is_file($root . '/vendor/autoload.php')) {
+        return;
+    }
+    require_once $root . '/vendor/autoload.php';
+    try {
+        (new TYPO3\McpBench\Bench(TYPO3\McpBench\Support\Paths::fromRepositoryRoot($root)))
+            ->webExporter()
+            ->exportIndex();
+    } catch (\Throwable) {
+        // Serving what is on disk beats a 500 on the page that lists the runs.
+    }
+};
+
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', \PHP_URL_PATH) ?: '/';
 $path = rawurldecode($path);
 
@@ -34,6 +62,9 @@ $safe = static function (string $root, string $relative): ?string {
 };
 
 if (str_starts_with($path, '/data/')) {
+    if ($path === '/data/index.json') {
+        $refreshIndex($runsDir);
+    }
     $file = $safe($runsDir, substr($path, \strlen('/data/')));
     if ($file === null) {
         http_response_code(404);

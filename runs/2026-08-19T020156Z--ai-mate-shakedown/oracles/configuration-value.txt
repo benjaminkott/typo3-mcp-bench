@@ -1,0 +1,2 @@
+trustedHostsPattern=.*
+displayErrors=1

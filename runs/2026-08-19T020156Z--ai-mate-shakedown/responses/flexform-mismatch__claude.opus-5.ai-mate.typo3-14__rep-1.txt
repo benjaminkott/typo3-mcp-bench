@@ -1,0 +1,27 @@
+Two separate things are going on, and the first one is why your read came back empty.
+
+**1. uid 6 is not the Software listing plugin.**
+
+`tt_content:6` is a `riversidesite_card` on pid 5, header "About us", and its `pi_flexform` is `NULL`. Reading a limit off that record will always come back empty — there's no FlexForm on it at all.
+
+The Software listing plugin is **`tt_content:7`** (pid 4, `CType=riversidesite_listing`). Its `pi_flexform` is intact and still contains your value:
+
+```xml
+<field index="settings.limit"><value index="vDEF">9</value></field>
+```
+
+So the setting was never lost from the database.
+
+**2. The stored key no longer exists in the data structure.**
+
+`Configuration/FlexForms/Listing.xml` (sheet `sDEF`) declares:
+
+- `settings.source`
+- `settings.maxItems` ← number, default 6, range 1–50
+- `settings.startingPoint`
+
+There is no `settings.maxItems` in the record and no `settings.limit` in the DS. FlexForm values are only surfaced for fields the current data structure declares — anything else in the stored XML is inert leftover. So `settings.limit=9` sits in the record and is dropped on read, while the plugin sees `maxItems` falling back to its DS default of 6.
+
+The field was renamed `limit` → `maxItems` in the data structure without migrating the stored FlexForm XML on existing records. Editing and re-saving the record in the backend would also silently discard the `settings.limit` node.
+
+Nothing changed, as asked. The fix is either renaming the node back in the DS or migrating the stored XML on affected records — say which you'd prefer.

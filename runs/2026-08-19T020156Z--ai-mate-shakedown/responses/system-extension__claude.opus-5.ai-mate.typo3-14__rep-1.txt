@@ -1,0 +1,16 @@
+Two of the three ship with the core; one does not.
+
+**Core system extensions — no separate dependency needed:**
+
+| Extension key | Composer package |
+|---|---|
+| `fluid_styled_content` | `typo3/cms-fluid-styled-content` |
+| `redirects` | `typo3/cms-redirects` |
+
+Both are maintained in the TYPO3 CMS core repo (git subtree splits under `github.com/TYPO3-CMS/…`), type `typo3-cms-framework`, and are versioned in lockstep with the core (currently v14.3.6 here).
+
+One nuance worth knowing for your cleanup: "ships with core" and "installed by default" are not the same thing in Composer mode. `typo3/cms-fluid-styled-content` is pulled in by `typo3/cms-base-distribution`, so a standard install already has it. `typo3/cms-redirects` is *not* in that distribution's require list — it is a core sysext, but you still have to `composer require typo3/cms-redirects` to get it. So it belongs in your `composer.json`; just don't version-pin it independently — let it follow your core constraint.
+
+**Not core:**
+
+- `content_blocks` → `friendsoftypo3/content-blocks` (currently 2.4.8, type `typo3-cms-extension`). It is an official Friends-of-TYPO3 project and has long been discussed as a candidate for core integration, but as of v14 there is no `typo3/cms-content-blocks` package — I checked Packagist and it does not exist. This one you genuinely have to pull in.

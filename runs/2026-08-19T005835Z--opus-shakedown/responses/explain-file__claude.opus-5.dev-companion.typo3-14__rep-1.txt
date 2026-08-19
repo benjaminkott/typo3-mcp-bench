@@ -1,0 +1,3 @@
+It registers a PSR-14 listener on `ModifyClearCacheActionsEvent`, adding a "Riverside caches" entry to the clear-cache dropdown in the backend toolbar — so it runs whenever the backend renders that menu (page load / toolbar refresh for a logged-in editor), not when any cache is actually cleared.
+
+Worth flagging: the entry's `href` is `'#'`, so clicking it does nothing. It also doesn't set `'requireConfirmation'` or a `cacheActionIdentifier`, and there's no matching handler anywhere — so this is currently a decorative menu item, not a working cache flush.

@@ -1,0 +1,12 @@
+Registered and confirmed live.
+
+**`packages/riverside_site/Classes/EventListener/TcaCompilationListener.php`** — listens to `AfterTcaCompilationEvent`, which fires after TYPO3 has assembled the full TCA from all extensions (including `Configuration/TCA/Overrides/`) and before it's cached into `$GLOBALS['TCA']`. The body is empty apart from the get/set round-trip, so it's a no-op until you fill it in.
+
+Registration needs nothing extra — `Configuration/Services.yaml` already has `autoconfigure: true`, so the `#[AsEventListener]` attribute wires it up, matching your existing `ClearCacheActionListener`.
+
+Two things worth knowing when you come back to add the labels:
+
+- Mutations must go through `$event->setTca($tca)` — `getTca()` hands you a copy, so editing it in place does nothing.
+- The compiled TCA is cached, so the listener only runs on a cache rebuild, not per request. Flush caches after editing it or you'll think your change didn't land.
+
+One environment note: I couldn't use `vendor/bin/typo3` — the CLI `php` here is 8.3 and the project's platform check demands 8.4 (the web runtime is 8.4.18), so it aborts. I cleared `var/cache/code/di` and `var/cache/code/core` by hand instead and verified through the running app that the listener is now bound to the event. You may want a PHP 8.4 CLI on PATH for future work.

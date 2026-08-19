@@ -1,0 +1,80 @@
+I have what you need. Here's the picture.
+
+## The two CTypes
+
+`riverside_site` registers exactly **two** CTypes, both in `Configuration/TCA/Overrides/tt_content.php`:
+
+| CType | Backend group | Fluid template | FlexForm |
+|---|---|---|---|
+| `riversidesite_card` | `default` | `Card.html` | no |
+| `riversidesite_listing` | `plugins` | **none** | declared, but not effective — see below |
+
+## Three new tt_content columns
+
+All prefixed `tx_riversidesite_`, defined in the same override file and in `ext_tables.sql`:
+
+- `tx_riversidesite_teaser` — `input`, varchar(255)
+- `tx_riversidesite_level` — `select` (Muted 0 / Regular 10 / Prominent 20 / Hero 30), default 10
+- `tx_riversidesite_related` — `group` to `pages`, maxitems 1
+
+These are attached to the **card** only. I confirmed all three are live in the resolved TCA.
+
+Worth knowing: `Configuration/page.tsconfig` rewrites this field in the backend — `TCEFORM.tt_content.tx_riversidesite_level` relabels 0 and 30 and **removes item 20 (Prominent)**, so editors can't pick it even though TCA offers it. The same file also does `TCEFORM.tt_content.CType.removeItems = html`.
+
+## Template wiring
+
+`Configuration/Sets/RiversideSite/setup.typoscript` pushes the extension's paths in at key **200**:
+
+```
+lib.contentElement.templateRootPaths.200 = EXT:riverside_site/Resources/Private/Templates/
+```
+
+Resolved chain confirmed at runtime: `0` = fluid_styled_content, `10` = empty, `200` = riverside_site. Highest key wins, so the extension overrides core.
+
+The card renders through:
+- `Resources/Private/Templates/Card.html` (via `tt_content.riversidesite_card =< lib.contentElement`, `templateName = Card`)
+- → layout `Resources/Private/Layouts/Default.html`
+- → partial `Resources/Private/Partials/Teaser.html`
+
+That's the whole template set — one template, one layout, one partial.
+
+## Two things that are broken
+
+**1. The listing renders nothing.** There is no `tt_content.riversidesite_listing` TypoScript object and no `Listing.html`. I checked the resolved TypoScript directly:
+
+> `Path "tt_content.riversidesite_listing" not found in resolved TypoScript.`
+
+The CType is selectable in the backend and stores data, but the frontend has nothing to render it with.
+
+**2. The FlexForm is registered and then immediately discarded.** In `tt_content.php`, `addPiFlexFormValue()` writes to `types['riversidesite_listing']['columnsOverrides']['pi_flexform']['config']['ds']` — and the very next statement replaces that entire array:
+
+```php
+ExtensionManagementUtility::addPiFlexFormValue(...);          // sets columnsOverrides
+
+$GLOBALS['TCA']['tt_content']['types']['riversidesite_listing'] = [   // ← plain =, wipes it
+    'showitem' => '... pi_flexform ...',
+];
+```
+
+So the editor gets a `pi_flexform` field with no data structure behind it. Swapping the two statements (or merging with `+=` / setting `columnsOverrides` inline) fixes it.
+
+This one I established by reading `ExtensionManagementUtility::addPiFlexFormValue()` in core plus the statement order — I could not confirm it at runtime, because the local CLI is PHP 8.3 while the project requires 8.4, and the TCA tool trims `columnsOverrides` out of its output. The PHP assignment semantics aren't in doubt, but you may want to eyeball the field in the backend.
+
+Also note `addPiFlexFormValue()` is **deprecated in v14 and removed in v15** — it raises `E_USER_DEPRECATED`. The forward path is defining the DS via `columnsOverrides` directly, which is also the fix for the bug above. The comment in `ext_localconf.php` explains why the call was moved into the TCA override file, so that relocation was deliberate; the overwrite looks like an accident.
+
+## The FlexForm file
+
+`packages/riverside_site/Configuration/FlexForms/Listing.xml` — two sheets:
+
+**`sDEF` "Listing"**
+- `settings.source` — select: Manual selection / Latest by date / Featured only (default `latest`)
+- `settings.limit` — number, default 6, range 1–50
+- `settings.startingPoint` — group → `pages`, size 3
+
+**`sAppearance` "Appearance"**
+- `settings.layout` — select: Grid / List (default `grid`)
+- `settings.showTeaser` — checkboxToggle, default 1
+
+## One loose end on the card
+
+`tx_riversidesite_related` is in TCA and in the card's `showitem`, and has a DB column — but `Card.html` never references it. Editors can set a related page and it goes nowhere. Whether that's an unfinished feature or dead weight is probably a question for whoever wrote it.

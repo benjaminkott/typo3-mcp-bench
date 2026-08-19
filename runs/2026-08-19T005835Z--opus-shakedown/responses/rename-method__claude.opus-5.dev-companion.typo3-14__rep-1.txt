@@ -1,0 +1,19 @@
+Done. `overviewAction` → `indexAction`, in the two places that referenced it:
+
+- `packages/riverside_site/Classes/Controller/CatalogueModuleController.php:16` — the method itself
+- `packages/riverside_site/Configuration/Backend/Modules.php:20` — the `_default` route target
+
+**Routing verified against the live installation**, not just the source:
+
+1. Flushed caches (backend module registration is cached, so the rename wouldn't have taken effect otherwise).
+2. Queried the booted installation: `web_riverside`'s `_default` route on `/module/web/riverside` now resolves to `CatalogueModuleController::indexAction`, and the `detail` sub-route is untouched.
+3. Reflection confirms `indexAction` exists and is public, and `overviewAction` is gone — so the route target is genuinely callable rather than a string that merely looks right.
+
+A repo-wide grep found no remaining `overviewAction` references (no TSconfig, TypoScript, Fluid, or test references to update).
+
+Two notes:
+
+- **Host PHP can't run this project.** Your shell PHP is 8.3.23 but the Composer install pins ≥8.4.1, so `vendor/bin/typo3` aborts in the platform check before TYPO3 starts. Everything above ran via `ddev exec` (container PHP 8.4). Worth knowing for any CLI you run here.
+- **I flushed caches in your running DDEV instance** as part of verifying. That's the normal step after changing module registration, but it did touch your live install rather than only the working tree.
+
+I stopped short of an authenticated browser hit on the module, since a backend route needs a BE session; the route resolution plus callability check covers the rename. Say the word if you want the in-browser confirmation too. Nothing is committed.

@@ -1,0 +1,36 @@
+That's the whole picture. Nothing changed — here's the diagnosis.
+
+## What's wrong
+
+**File:** `packages/riverside_site/Resources/Private/Templates/Card.html`, **line 12**
+
+```html
+<f:format.html parseFuncPath="lib.parseFunc" wrapper="div">{data.bodytext}</f:format.html>
+```
+
+**Cause:** both arguments passed to `f:format.html` are invalid, and TYPO3 v14.3.6 hard-fails on undeclared ViewHelper arguments:
+
+- `parseFuncPath` — **misspelled**. The real argument is `parseFuncTSPath` (`vendor/typo3/cms-fluid/Classes/ViewHelpers/Format/HtmlViewHelper.php:66`).
+- `wrapper` — **does not exist** on this ViewHelper at all. Valid arguments are only: `parseFuncTSPath`, `data`, `current`, `currentValueKey`, `table`.
+
+The resulting `UndeclaredArgumentException` (code `#1773227091`) escapes as a 500 on `/products`, which renders the `riversidesite_card` element via this template.
+
+## Why it broke now
+
+The line was introduced in commit `9fc70fa` ("Sync working state"). It replaced a plain, working `<f:format.html>{data.bodytext}</f:format.html>`:
+
+```diff
+-<f:format.html>{data.bodytext}</f:format.html>
++<f:format.html parseFuncPath="lib.parseFunc" wrapper="div">{data.bodytext}</f:format.html>
+```
+
+Under older Fluid, unknown arguments were silently discarded, so this typo could have gone unnoticed. TYPO3 v14 removed that leniency — see `Deprecation-108148-FluidLenientArgumentProcessor.rst` and `Breaking-108148-StrictTypesInFluidViewHelpers.rst` in the core changelog. On v14.3.6 the same markup throws instead.
+
+## Note on the intended fix (not applied)
+
+Two decisions worth making deliberately before anyone edits:
+
+1. `parseFuncTSPath` defaults to `lib.parseFunc_RTE`. The template asks for `lib.parseFunc` — the non-RTE variant. Confirm that's actually intended for card bodytext; RTE content normally wants `lib.parseFunc_RTE`, and simply fixing the spelling would lock in the non-RTE path.
+2. `wrapper="div"` has no equivalent — the ViewHelper cannot wrap output. If a wrapping `<div>` was wanted, it has to be plain markup in the template.
+
+I haven't touched anything. Say the word and I'll apply whichever fix you settle on.

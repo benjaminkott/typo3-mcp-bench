@@ -1,0 +1,8 @@
+**Identifier: `content-widget-list`** — `packages/riverside_site/Configuration/Backend/Modules.php:13`.
+
+It's real, not a placeholder. It comes from **`typo3/cms-core`**, via the bundled T3Icons set rather than an `Configuration/Icons.php` file:
+
+- Declared in `vendor/typo3/cms-core/Resources/Public/Icons/T3Icons/icons.json` (the `backendIconDeclaration` that `IconRegistry` auto-loads — `IconRegistry.php:63`), category `content`, non-bidi, not an alias.
+- Backing asset: `vendor/typo3/cms-core/Resources/Public/Icons/T3Icons/svgs/content/content-widget-list.svg`, also in the sprite `sprites/content.svg#content-widget-list`.
+
+Since it's core-provided, you can reuse it anywhere without registering anything — core is always present. Two other core extensions already do exactly that (`cms-seo` `Services.php:33`, `cms-dashboard` `Services.yaml:235,250`), so reuse here is the normal pattern.

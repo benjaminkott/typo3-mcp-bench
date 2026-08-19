@@ -1,0 +1,4 @@
+`SYS/trustedHostsPattern`: `.*`
+`SYS/displayErrors`: `1`
+
+Both read at runtime via the config tool. One caveat worth a line: the tool forces `Development` context, but these two are literal values from config (not `-1`/context-derived), so they're what a server would get too.

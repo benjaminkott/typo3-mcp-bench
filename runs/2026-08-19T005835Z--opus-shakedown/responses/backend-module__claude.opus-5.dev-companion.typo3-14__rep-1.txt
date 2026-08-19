@@ -1,0 +1,14 @@
+Registration is in `packages/riverside_site/Configuration/Backend/Modules.php`.
+
+**Identifier:** `web_riverside`
+
+**Route path:** the default route is registered under the route name `web_riverside` (module identifier, no `_default` suffix) with the module's declared path `/module/web/riverside` — so the backend URL is `/typo3/module/web/riverside`. The second route is named `web_riverside.detail` at `/module/web/riverside/detail` (`ModuleRegistry::registerRoutesForModules()` prefixes non-default routes with the module path and the identifier + `.`).
+
+**Controller method:** `_default` targets `Riverside\SitePackage\Controller\CatalogueModuleController::overviewAction()` (`Classes/Controller/CatalogueModuleController.php:16`), which returns a plain `HtmlResponse`.
+
+**Navigation component:** the page tree, `@typo3/backend/tree/page-tree-element` — inherited, not declared. Worth knowing how it gets there, because it goes through a v14 rename:
+
+- The module declares `'parent' => 'web'`, but in TYPO3 v14 there is no `web` main module any more. `web` is an *alias* of the `content` main module (`typo3/cms-core/Configuration/Backend/Modules.php:7-12`), and `ModuleFactory::adaptAliasMappingFromModuleConfiguration()` rewrites the parent reference from `web` to `content`.
+- `content` declares `navigationComponent => '@typo3/backend/tree/page-tree-element'`, and `BaseModule::getNavigationComponent()` falls through to the parent because `inheritNavigationComponent` defaults to `true` and the module sets no `inheritNavigationComponentFromMainModule`.
+
+Two related things you may want to know while you're in there: `'position' => ['after' => 'web_info']` is likewise rewritten — `web_info` is an alias of `content_status` — so the module lands after the Info module under **Content**, not under a "Web" main module. Linking should use the identifier/route name `web_riverside`, which is stable regardless of that aliasing.

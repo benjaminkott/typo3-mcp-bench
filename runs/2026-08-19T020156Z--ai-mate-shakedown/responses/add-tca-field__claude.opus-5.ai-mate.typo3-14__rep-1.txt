@@ -1,0 +1,19 @@
+Done. Editors get a **Subline** field on the Riverside card, directly under Teaser in the General tab.
+
+**What changed** (4 files in `packages/riverside_site`):
+
+- `ext_tables.sql` — new column `tx_riversidesite_subline varchar(255)`, matching the teaser field's shape
+- `Configuration/TCA/Overrides/tt_content.php` — the column definition (trimmed input, max 255) plus its slot in the `riversidesite_card` showitem, right after the teaser
+- `Resources/Private/Templates/Card.html` — passes the value into the Teaser partial
+- `Resources/Private/Partials/Teaser.html` — renders `<p class="riverside-card__subline">`
+
+**Verified against the running install** (TYPO3 14.3.6, SQLite): ran `extension:setup` + `cache:flush`, confirmed the column exists in `tt_content` and that `tx_riversidesite_subline` shows up in the resolved TCA for the card type. Rendered `/products` with a temporary test value — the subline appears under the teaser, and the sibling card with no subline renders nothing extra. Test value reverted; all three card records are back to empty.
+
+Two notes on decisions I made:
+
+- **The subline renders independently of the teaser**, in its own `f:if` rather than nested inside the teaser's. A card with a subline but no teaser still shows the subline. Nesting would have silently swallowed it, which is the kind of thing editors report as a bug months later.
+- **I put it in the Teaser partial rather than a new one.** That partial is used only by the Card, so there's no other template to disturb — but its name is now slightly narrower than its contents. Worth renaming to something like `CardIntro` if this grows further.
+
+Only the card was touched. The `riversidesite_listing` element and the `tx_riversidesite_item` records (which have their own `subtitle`) are untouched — say the word if the listing needs the same treatment.
+
+Styling for `.riverside-card__subline` isn't included — I didn't find a stylesheet in the extension, so the markup currently inherits default paragraph styling. Let me know where your CSS lives and I'll add a rule.
