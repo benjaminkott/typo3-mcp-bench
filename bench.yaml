@@ -94,6 +94,20 @@ run:
 #
 # Runs from an empty workspace with no provision: grading with the tools under
 # test would make the benchmark its own oracle.
+#
+# A free model, and the deciding argument is who else has to be able to run
+# this. There is one judge for a whole pool — `bench report --pool` refuses
+# rows graded by two — so the judge has to be one every contributor can reach.
+# Putting it behind a subscription would make submitting a result depend on
+# having that subscription.
+#
+# What that costs is worth stating rather than discovering. The judge is the
+# ceiling on the four cases it grades: a dense but correct answer from a
+# stronger arm can be failed by a weaker reader, and that failure looks exactly
+# like the arm being wrong. Two things hold it in bounds — it grades against a
+# rubric and against ground truth the target itself produced, and it is told to
+# fail anything the ground truth does not settle rather than to reason its way
+# there. Everything else is graded by script, where no judgement is involved.
 
 judge:
   enabled: true
