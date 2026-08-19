@@ -207,6 +207,8 @@ export interface RunManifest {
     harness_versions?: Record<string, string>
     harness_policy?: Record<string, HarnessPolicy>
     host?: { php?: string; os?: string; hostname?: string | null }
+    /** Every machine behind a suite result; a single run has just its own. */
+    hosts?: string[]
     [key: string]: unknown
 }
 

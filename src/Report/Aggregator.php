@@ -99,9 +99,66 @@ final readonly class Aggregator
             'started_at' => $contributors[0]['started_at'] ?? null,
             'label' => sprintf('%d submission(s)', \count($runs)),
             'submissions' => $contributors,
-            'manifest' => $runs === [] ? [] : $runs[array_key_last($runs)]->manifest(),
+            'manifest' => $this->mergedManifest($runs),
             ...$this->build($rows),
         ];
+    }
+
+    /**
+     * One provenance for a suite, not one member's.
+     *
+     * Taking the newest submission's manifest was wrong in the way that
+     * matters: a suite holds several tools by design — that is the whole point
+     * of merging — and a panel headed "tools under test" that names one of them
+     * describes a table the reader is not looking at.
+     *
+     * Sections that are *axes* are unioned: subjects, models, harnesses. A name
+     * appearing twice with two meanings is exactly what the guard refuses
+     * before anything gets here, so the first wins and there is nothing to
+     * reconcile. Everything else — the fingerprint, the cases, the target — is
+     * equal across submissions by construction, and comes from the most recent
+     * one because its own description is the current one.
+     *
+     * @param list<RunHandle> $runs
+     *
+     * @return array<string, mixed>
+     */
+    private function mergedManifest(array $runs): array
+    {
+        if ($runs === []) {
+            return [];
+        }
+
+        $manifests = array_map(static fn (RunHandle $run): array => $run->manifest(), $runs);
+        usort(
+            $manifests,
+            static fn (array $a, array $b): int => strcmp((string)($a['started_at'] ?? ''), (string)($b['started_at'] ?? '')),
+        );
+
+        $merged = $manifests[array_key_last($manifests)];
+        foreach (['subjects', 'models', 'harness_versions', 'harness_policy'] as $section) {
+            $union = [];
+            foreach ($manifests as $manifest) {
+                foreach ((array)($manifest[$section] ?? []) as $name => $value) {
+                    $union[$name] ??= $value;
+                }
+            }
+            $merged[$section] = $union;
+        }
+
+        // Which machines produced this. Two rows under one arm id recorded on
+        // two machines are the strongest evidence an arm reproduces; one host
+        // named as though it were the only one hides that there was only one.
+        $hosts = [];
+        foreach ($manifests as $manifest) {
+            $host = $manifest['host']['hostname'] ?? null;
+            if (\is_string($host) && !\in_array($host, $hosts, true)) {
+                $hosts[] = $host;
+            }
+        }
+        $merged['hosts'] = $hosts;
+
+        return $merged;
     }
 
     /**

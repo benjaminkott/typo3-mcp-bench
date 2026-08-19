@@ -162,7 +162,15 @@ export function Provenance({ manifest, arms }: { manifest: RunManifest; arms: Ar
                 <section className="prov-block">
                     <h3>Recorded on</h3>
                     <p className="muted">
-                        {[manifest.host.hostname, manifest.host.os, manifest.host.php && `PHP ${manifest.host.php}`]
+                        {/* Every machine behind the table. One host named as though
+                            it were the only one hides that there was only one. */}
+                        {[
+                            (manifest.hosts ?? []).length > 1
+                                ? manifest.hosts?.join(', ')
+                                : manifest.host.hostname,
+                            manifest.host.os,
+                            manifest.host.php && `PHP ${manifest.host.php}`,
+                        ]
                             .filter(Boolean)
                             .join(' · ')}
                     </p>

@@ -220,7 +220,7 @@ function Attempt({ row, showRun }: { row: LedgerRow; showRun: boolean }) {
             )}
 
             {(row.workspace_changes ?? []).length > 0 && (
-                <div className="did">
+                <div className="block-open">
                     <h4>What it changed</h4>
                     <ul className="changed">
                         {(row.workspace_changes ?? []).map((path) => (
@@ -324,18 +324,23 @@ function Diff({ runId, file }: { runId: string; file: string }) {
     }, [open, patch, runId, file])
 
     return (
-        <details className="diff" onToggle={(event) => setOpen(event.currentTarget.open)}>
+        <details className="fold diff" onToggle={(event) => setOpen(event.currentTarget.open)}>
+            {/* No count: the list above includes files outside the repository's
+                tracking — a database, a cache — and a number that disagrees with
+                what opens is worse than no number. */}
             <summary>The patch</summary>
-            <pre>
-                {patch === null
-                    ? 'Reading…'
-                    : patch.split('\n').map((line, i) => (
-                          <span key={i} className={lineClass(line)}>
-                              {line}
-                              {'\n'}
-                          </span>
-                      ))}
-            </pre>
+            <div className="fold-body">
+                <pre>
+                    {patch === null
+                        ? 'Reading…'
+                        : patch.split('\n').map((line, i) => (
+                              <span key={i} className={lineClass(line)}>
+                                  {line}
+                                  {'\n'}
+                              </span>
+                          ))}
+                </pre>
+            </div>
         </details>
     )
 }

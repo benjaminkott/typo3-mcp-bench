@@ -717,10 +717,16 @@ tbody tr:last-child td {
     line-height: 1.6;
 }
 
+/*
+ * One attempt, one rhythm. Everything under the header is a block with the same
+ * label, the same inset and the same gap — before, a check had a rule, a file
+ * list had bullets, the patch had a bare triangle and two folds had borders,
+ * which is four ways of saying "here is more about this run".
+ */
 .attempt {
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 14px 16px;
+    padding: 16px;
     margin-bottom: 16px;
 }
 
@@ -730,11 +736,27 @@ tbody tr:last-child td {
     justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
 }
 
 .attempt-cost {
-    margin: 4px 0 12px;
+    margin: 12px 0;
     font-size: 12px;
+}
+
+.block-open {
+    margin: 0 0 10px;
+}
+
+.block-open h4,
+.did h4 {
+    margin: 0 0 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
 }
 
 .verdict {
@@ -769,9 +791,10 @@ tbody tr:last-child td {
     gap: 8px;
 }
 
+/* The verdict's reason, so it carries more weight than the blocks under it. */
 .checks li {
     border-left: 3px solid var(--border);
-    padding-left: 12px;
+    padding: 2px 0 2px 12px;
 }
 
 .check-pass {
@@ -790,12 +813,13 @@ tbody tr:last-child td {
 }
 
 .checks pre {
-    margin: 4px 0 0;
+    margin: 3px 0 0;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.5;
+    color: var(--text);
 }
 
 /* ------------------------------------------------- matrix + ledger controls */
@@ -844,8 +868,10 @@ tbody tr:last-child td {
 
 .changed {
     margin: 0;
-    padding-left: 18px;
+    padding: 0;
+    list-style: none;
     font-size: 13px;
+    line-height: 1.7;
 }
 
 /*
@@ -975,21 +1001,9 @@ tbody tr:last-child td {
     padding: 0;
 }
 
-.diff {
-    margin-top: 10px;
-    font-size: 12px;
-}
-
-.diff summary {
-    cursor: pointer;
-    color: var(--text-muted);
-}
-
 .diff pre {
-    margin: 8px 0 0;
-    padding: 10px 12px;
-    background: var(--bg-sunken);
-    border-radius: 6px;
+    margin: 0;
+    padding: 0;
     overflow-x: auto;
     font-family: var(--mono);
     font-size: 12px;
