@@ -1,0 +1,8 @@
+Based on the `riverside_site` extension's backend module configuration:
+
+- **Identifier**: `web_riverside`
+- **Default route path**: `/module/web/riverside` (targets `CatalogueModuleController::overviewAction`)
+- **Default route controller method**: `CatalogueModuleController::overviewAction`
+- **Navigation component**: `@typo3/backend/tree/page-tree-element`
+
+The module is registered at `content > web_riverside` in the module tree, with its parent being `web`. The default route (`_default`) resolves to the `overviewAction` method on `CatalogueModuleController`.

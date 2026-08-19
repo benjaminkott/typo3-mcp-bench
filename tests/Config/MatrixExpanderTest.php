@@ -102,6 +102,41 @@ final class MatrixExpanderTest extends TestCase
             override: new MatrixConfig(provisions: ['full']),
         );
 
+        // The override replaced the provision axis, and the control came back
+        // with it: see below.
+        self::assertSame(
+            ['opencode.fast.full.t', 'opencode.fast.control.t'],
+            array_map(static fn (Arm $a): string => $a->id(), $arms),
+        );
+    }
+
+    #[Test]
+    public function a_measured_arm_brings_its_own_control(): void
+    {
+        $arms = (new MatrixExpander())->expand(
+            $this->config(new MatrixConfig(harnesses: ['opencode'], models: ['fast'], provisions: ['full'], targets: ['t'])),
+        );
+
+        // Asking for one provision alone is the natural way to say "how does
+        // this tool do", and on its own it measures against nothing. Borrowing
+        // a control from another run would fold in a different machine and a
+        // different day, so the pair is completed here instead.
+        self::assertSame(
+            ['opencode.fast.full.t', 'opencode.fast.control.t'],
+            array_map(static fn (Arm $a): string => $a->id(), $arms),
+        );
+    }
+
+    #[Test]
+    public function naming_exact_arms_runs_exactly_those(): void
+    {
+        $arms = (new MatrixExpander())->expand(
+            $this->config(new MatrixConfig(harnesses: ['opencode'], models: ['fast'], provisions: ['control', 'full'], targets: ['t'])),
+            onlyArms: ['opencode.fast.full.t'],
+        );
+
+        // `--arm` is the deliberate way to run one arm on its own — re-running a
+        // single failed row should not drag a control along with it.
         self::assertSame(['opencode.fast.full.t'], array_map(static fn (Arm $a): string => $a->id(), $arms));
     }
 

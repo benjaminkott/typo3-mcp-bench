@@ -1,0 +1,706 @@
+{
+    "run_id": "2026-08-18T235453Z--model-shakedown",
+    "started_at": "2026-08-18T23:54:53+00:00",
+    "label": "model-shakedown",
+    "manifest": {
+        "run_id": "2026-08-18T235453Z--model-shakedown",
+        "label": "model-shakedown",
+        "started_at": "2026-08-18T23:54:53+00:00",
+        "config_file": "/home/benji/projects/typo3-mcp-bench/bench.yaml",
+        "reps": 1,
+        "planned_runs": 7,
+        "cases": [
+            {
+                "id": "smoke",
+                "title": "Harness smoke test",
+                "family": "control",
+                "tags": [
+                    "smoke"
+                ],
+                "mutates": false,
+                "deterministic": true,
+                "has_trap": false,
+                "file": "smoke.yaml"
+            }
+        ],
+        "arms": [
+            {
+                "id": "opencode.nemotron-lightning-free.control.smoke",
+                "label": "control/nemotron-lightning-free",
+                "harness": "opencode",
+                "adapter": "opencode",
+                "model": "nemotron-lightning-free",
+                "model_id": "opencode/nemotron-3.5-lightning-free",
+                "provision": "control",
+                "target": "smoke"
+            },
+            {
+                "id": "opencode.nemotron-ultra-free.control.smoke",
+                "label": "control/nemotron-ultra-free",
+                "harness": "opencode",
+                "adapter": "opencode",
+                "model": "nemotron-ultra-free",
+                "model_id": "opencode/nemotron-3-ultra-free",
+                "provision": "control",
+                "target": "smoke"
+            },
+            {
+                "id": "opencode.laguna-free.control.smoke",
+                "label": "control/laguna-free",
+                "harness": "opencode",
+                "adapter": "opencode",
+                "model": "laguna-free",
+                "model_id": "opencode/laguna-s-2.1-free",
+                "provision": "control",
+                "target": "smoke"
+            },
+            {
+                "id": "opencode.hy3-free.control.smoke",
+                "label": "control/hy3-free",
+                "harness": "opencode",
+                "adapter": "opencode",
+                "model": "hy3-free",
+                "model_id": "opencode/hy3-free",
+                "provision": "control",
+                "target": "smoke"
+            },
+            {
+                "id": "opencode.mimo-free.control.smoke",
+                "label": "control/mimo-free",
+                "harness": "opencode",
+                "adapter": "opencode",
+                "model": "mimo-free",
+                "model_id": "opencode/mimo-v2.5-free",
+                "provision": "control",
+                "target": "smoke"
+            },
+            {
+                "id": "opencode.big-pickle.control.smoke",
+                "label": "control/big-pickle",
+                "harness": "opencode",
+                "adapter": "opencode",
+                "model": "big-pickle",
+                "model_id": "opencode/big-pickle",
+                "provision": "control",
+                "target": "smoke"
+            },
+            {
+                "id": "opencode.deepseek-free.control.smoke",
+                "label": "control/deepseek-free",
+                "harness": "opencode",
+                "adapter": "opencode",
+                "model": "deepseek-free",
+                "model_id": "opencode/deepseek-v4-flash-free",
+                "provision": "control",
+                "target": "smoke"
+            }
+        ],
+        "matrix": {
+            "harnesses": [
+                "opencode"
+            ],
+            "models": [
+                "nemotron-lightning-free",
+                "nemotron-ultra-free",
+                "laguna-free",
+                "hy3-free",
+                "mimo-free",
+                "big-pickle",
+                "deepseek-free"
+            ],
+            "provisions": [
+                "control"
+            ],
+            "targets": [
+                "smoke"
+            ]
+        },
+        "models": {
+            "nemotron-lightning-free": {
+                "id": "opencode/nemotron-3.5-lightning-free",
+                "variant": null,
+                "effort": null,
+                "harnesses": [
+                    "opencode"
+                ]
+            },
+            "nemotron-ultra-free": {
+                "id": "opencode/nemotron-3-ultra-free",
+                "variant": null,
+                "effort": null,
+                "harnesses": [
+                    "opencode"
+                ]
+            },
+            "laguna-free": {
+                "id": "opencode/laguna-s-2.1-free",
+                "variant": null,
+                "effort": null,
+                "harnesses": [
+                    "opencode"
+                ]
+            },
+            "hy3-free": {
+                "id": "opencode/hy3-free",
+                "variant": null,
+                "effort": null,
+                "harnesses": [
+                    "opencode"
+                ]
+            },
+            "mimo-free": {
+                "id": "opencode/mimo-v2.5-free",
+                "variant": null,
+                "effort": null,
+                "harnesses": [
+                    "opencode"
+                ]
+            },
+            "big-pickle": {
+                "id": "opencode/big-pickle",
+                "variant": null,
+                "effort": null,
+                "harnesses": [
+                    "opencode"
+                ]
+            },
+            "deepseek-free": {
+                "id": "opencode/deepseek-v4-flash-free",
+                "variant": null,
+                "effort": null,
+                "harnesses": [
+                    "opencode"
+                ]
+            }
+        },
+        "mcp_servers": [],
+        "skill_sets": [],
+        "provisions": {
+            "control": {
+                "mcp": [],
+                "skills": [],
+                "instructions": [],
+                "installer": null,
+                "is_control": true,
+                "description": "No MCP server, no skills. The floor every other arm is measured against."
+            }
+        },
+        "subjects": [],
+        "targets": {
+            "smoke": {
+                "driver": "directory",
+                "workspace": "/home/benji/projects/typo3-mcp-bench/targets/smoke",
+                "revision": "4b1d1a5c2867de903c4748f17df9ba875244b8cf"
+            }
+        },
+        "harness_versions": {
+            "opencode": "1.18.18"
+        },
+        "harness_policy": {
+            "opencode": {
+                "config": {
+                    "tools": {
+                        "websearch": true,
+                        "webfetch": true
+                    }
+                },
+                "args": [],
+                "inherit_env": [
+                    "OPENCODE_*",
+                    "ANTHROPIC_API_KEY",
+                    "OPENAI_API_KEY",
+                    "OPENROUTER_API_KEY"
+                ],
+                "linked_credentials": [
+                    ".local/share/opencode/auth.json"
+                ]
+            }
+        },
+        "host": {
+            "php": "8.3.23",
+            "os": "Linux 6.18.33.2-microsoft-standard-WSL2",
+            "hostname": "BENJI-DESKTOP"
+        },
+        "fingerprint": {
+            "algorithm": "sha256",
+            "digest": "4ec0866e66d175ec",
+            "parts": {
+                "cases": "f579ad8e3f4176f5",
+                "fixtures": "4f53cda18c2baa0c",
+                "targets": "01a081d8e161de32"
+            }
+        }
+    },
+    "totals": {
+        "rows": 7,
+        "measured": 7,
+        "void": 0,
+        "errored": 0,
+        "judge_pending": 0,
+        "cost_usd": 0
+    },
+    "arms": [
+        {
+            "id": "opencode.big-pickle.control.smoke",
+            "label": "control/big-pickle",
+            "harness": "opencode",
+            "model": "big-pickle",
+            "model_id": "opencode/big-pickle",
+            "provision": "control",
+            "target": "smoke",
+            "is_control": true,
+            "subject": null,
+            "subject_version": null,
+            "runs_from": [
+                "2026-08-18T235453Z--model-shakedown"
+            ],
+            "runs": 1,
+            "graded": 1,
+            "passed": 1,
+            "success_rate": 1,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0,
+            "total_cost_usd": 0,
+            "cost_per_success": 0,
+            "median_turns": 1,
+            "median_duration_ms": 11011,
+            "median_input_tokens": 8059,
+            "median_output_tokens": 41,
+            "mcp_calls": 0,
+            "tool_output_bytes": 0,
+            "families": {
+                "control": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 1,
+                    "median_duration_ms": 11011,
+                    "median_input_tokens": 8059,
+                    "median_output_tokens": 41,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 0
+                }
+            },
+            "delta_vs_control": null
+        },
+        {
+            "id": "opencode.deepseek-free.control.smoke",
+            "label": "control/deepseek-free",
+            "harness": "opencode",
+            "model": "deepseek-free",
+            "model_id": "opencode/deepseek-v4-flash-free",
+            "provision": "control",
+            "target": "smoke",
+            "is_control": true,
+            "subject": null,
+            "subject_version": null,
+            "runs_from": [
+                "2026-08-18T235453Z--model-shakedown"
+            ],
+            "runs": 1,
+            "graded": 1,
+            "passed": 1,
+            "success_rate": 1,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0,
+            "total_cost_usd": 0,
+            "cost_per_success": 0,
+            "median_turns": 1,
+            "median_duration_ms": 4280,
+            "median_input_tokens": 7963,
+            "median_output_tokens": 4,
+            "mcp_calls": 0,
+            "tool_output_bytes": 0,
+            "families": {
+                "control": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 1,
+                    "median_duration_ms": 4280,
+                    "median_input_tokens": 7963,
+                    "median_output_tokens": 4,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 0
+                }
+            },
+            "delta_vs_control": null
+        },
+        {
+            "id": "opencode.hy3-free.control.smoke",
+            "label": "control/hy3-free",
+            "harness": "opencode",
+            "model": "hy3-free",
+            "model_id": "opencode/hy3-free",
+            "provision": "control",
+            "target": "smoke",
+            "is_control": true,
+            "subject": null,
+            "subject_version": null,
+            "runs_from": [
+                "2026-08-18T235453Z--model-shakedown"
+            ],
+            "runs": 1,
+            "graded": 1,
+            "passed": 1,
+            "success_rate": 1,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0,
+            "total_cost_usd": 0,
+            "cost_per_success": 0,
+            "median_turns": 1,
+            "median_duration_ms": 21800,
+            "median_input_tokens": 7819,
+            "median_output_tokens": 5,
+            "mcp_calls": 0,
+            "tool_output_bytes": 0,
+            "families": {
+                "control": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 1,
+                    "median_duration_ms": 21800,
+                    "median_input_tokens": 7819,
+                    "median_output_tokens": 5,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 0
+                }
+            },
+            "delta_vs_control": null
+        },
+        {
+            "id": "opencode.laguna-free.control.smoke",
+            "label": "control/laguna-free",
+            "harness": "opencode",
+            "model": "laguna-free",
+            "model_id": "opencode/laguna-s-2.1-free",
+            "provision": "control",
+            "target": "smoke",
+            "is_control": true,
+            "subject": null,
+            "subject_version": null,
+            "runs_from": [
+                "2026-08-18T235453Z--model-shakedown"
+            ],
+            "runs": 1,
+            "graded": 1,
+            "passed": 1,
+            "success_rate": 1,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0,
+            "total_cost_usd": 0,
+            "cost_per_success": 0,
+            "median_turns": 1,
+            "median_duration_ms": 6937,
+            "median_input_tokens": 7744,
+            "median_output_tokens": 3,
+            "mcp_calls": 0,
+            "tool_output_bytes": 0,
+            "families": {
+                "control": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 1,
+                    "median_duration_ms": 6937,
+                    "median_input_tokens": 7744,
+                    "median_output_tokens": 3,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 0
+                }
+            },
+            "delta_vs_control": null
+        },
+        {
+            "id": "opencode.mimo-free.control.smoke",
+            "label": "control/mimo-free",
+            "harness": "opencode",
+            "model": "mimo-free",
+            "model_id": "opencode/mimo-v2.5-free",
+            "provision": "control",
+            "target": "smoke",
+            "is_control": true,
+            "subject": null,
+            "subject_version": null,
+            "runs_from": [
+                "2026-08-18T235453Z--model-shakedown"
+            ],
+            "runs": 1,
+            "graded": 1,
+            "passed": 1,
+            "success_rate": 1,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0,
+            "total_cost_usd": 0,
+            "cost_per_success": 0,
+            "median_turns": 1,
+            "median_duration_ms": 11362,
+            "median_input_tokens": 8067,
+            "median_output_tokens": 29,
+            "mcp_calls": 0,
+            "tool_output_bytes": 0,
+            "families": {
+                "control": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 1,
+                    "median_duration_ms": 11362,
+                    "median_input_tokens": 8067,
+                    "median_output_tokens": 29,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 0
+                }
+            },
+            "delta_vs_control": null
+        },
+        {
+            "id": "opencode.nemotron-lightning-free.control.smoke",
+            "label": "control/nemotron-lightning-free",
+            "harness": "opencode",
+            "model": "nemotron-lightning-free",
+            "model_id": "opencode/nemotron-3.5-lightning-free",
+            "provision": "control",
+            "target": "smoke",
+            "is_control": true,
+            "subject": null,
+            "subject_version": null,
+            "runs_from": [
+                "2026-08-18T235453Z--model-shakedown"
+            ],
+            "runs": 1,
+            "graded": 1,
+            "passed": 1,
+            "success_rate": 1,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0,
+            "total_cost_usd": 0,
+            "cost_per_success": 0,
+            "median_turns": 1,
+            "median_duration_ms": 3524,
+            "median_input_tokens": 8228,
+            "median_output_tokens": 4,
+            "mcp_calls": 0,
+            "tool_output_bytes": 0,
+            "families": {
+                "control": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 1,
+                    "median_duration_ms": 3524,
+                    "median_input_tokens": 8228,
+                    "median_output_tokens": 4,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 0
+                }
+            },
+            "delta_vs_control": null
+        },
+        {
+            "id": "opencode.nemotron-ultra-free.control.smoke",
+            "label": "control/nemotron-ultra-free",
+            "harness": "opencode",
+            "model": "nemotron-ultra-free",
+            "model_id": "opencode/nemotron-3-ultra-free",
+            "provision": "control",
+            "target": "smoke",
+            "is_control": true,
+            "subject": null,
+            "subject_version": null,
+            "runs_from": [
+                "2026-08-18T235453Z--model-shakedown"
+            ],
+            "runs": 1,
+            "graded": 1,
+            "passed": 1,
+            "success_rate": 1,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0,
+            "total_cost_usd": 0,
+            "cost_per_success": 0,
+            "median_turns": 1,
+            "median_duration_ms": 36881,
+            "median_input_tokens": 8227,
+            "median_output_tokens": 6,
+            "mcp_calls": 0,
+            "tool_output_bytes": 0,
+            "families": {
+                "control": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 1,
+                    "median_duration_ms": 36881,
+                    "median_input_tokens": 8227,
+                    "median_output_tokens": 6,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 0
+                }
+            },
+            "delta_vs_control": null
+        }
+    ],
+    "cases": [
+        {
+            "id": "smoke",
+            "title": "Harness smoke test",
+            "family": "control",
+            "tags": [
+                "smoke"
+            ],
+            "arms": {
+                "opencode.big-pickle.control.smoke": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 1,
+                    "median_duration_ms": 11011,
+                    "median_input_tokens": 8059,
+                    "median_output_tokens": 41,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 0
+                },
+                "opencode.deepseek-free.control.smoke": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 1,
+                    "median_duration_ms": 4280,
+                    "median_input_tokens": 7963,
+                    "median_output_tokens": 4,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 0
+                },
+                "opencode.hy3-free.control.smoke": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 1,
+                    "median_duration_ms": 21800,
+                    "median_input_tokens": 7819,
+                    "median_output_tokens": 5,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 0
+                },
+                "opencode.laguna-free.control.smoke": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 1,
+                    "median_duration_ms": 6937,
+                    "median_input_tokens": 7744,
+                    "median_output_tokens": 3,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 0
+                },
+                "opencode.mimo-free.control.smoke": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 1,
+                    "median_duration_ms": 11362,
+                    "median_input_tokens": 8067,
+                    "median_output_tokens": 29,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 0
+                },
+                "opencode.nemotron-lightning-free.control.smoke": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 1,
+                    "median_duration_ms": 3524,
+                    "median_input_tokens": 8228,
+                    "median_output_tokens": 4,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 0
+                },
+                "opencode.nemotron-ultra-free.control.smoke": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 1,
+                    "median_duration_ms": 36881,
+                    "median_input_tokens": 8227,
+                    "median_output_tokens": 6,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 0
+                }
+            }
+        }
+    ],
+    "tools": [],
+    "void_runs": []
+}

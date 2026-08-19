@@ -95,6 +95,42 @@ models:
     harness: opencode
     description: Default. Free tier, so a full sweep costs nothing but time.
 
+  # The rest of what the provider offers for free. Listed without a verdict on
+  # any of them: which one is worth sweeping with is a question this benchmark
+  # answers, not one it should take on trust.
+  #
+  # Two things decide it before quality does. A model that cannot drive tools
+  # reliably makes the equipped arm meaningless — it will be measured as "the
+  # server did not help" while never having called it. And the tool schemas run
+  # to 176 kB before a question is asked, so a short context window rules a
+  # model out regardless of how well it writes.
+  #
+  # `bench run -c smoke -m <name>` is the cheapest first question: does it answer
+  # at all, and does it follow a one-line instruction.
+  nemotron-lightning-free:
+    id: opencode/nemotron-3.5-lightning-free
+    harness: opencode
+
+  nemotron-ultra-free:
+    id: opencode/nemotron-3-ultra-free
+    harness: opencode
+
+  laguna-free:
+    id: opencode/laguna-s-2.1-free
+    harness: opencode
+
+  hy3-free:
+    id: opencode/hy3-free
+    harness: opencode
+
+  mimo-free:
+    id: opencode/mimo-v2.5-free
+    harness: opencode
+
+  big-pickle:
+    id: opencode/big-pickle
+    harness: opencode
+
   # Uncomment as they become relevant — each one is another arm per provision.
   # nemotron-free:
   #   id: opencode/nemotron-3-ultra-free

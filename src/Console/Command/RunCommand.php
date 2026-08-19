@@ -40,7 +40,13 @@ final class RunCommand extends BenchCommand
             ->addOption('target', 't', InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Restrict to these targets')
             ->addOption('reps', 'r', InputOption::VALUE_REQUIRED, 'Repetitions per case and arm')
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Print the plan and exit')
-            ->addOption('skip-preflight', null, InputOption::VALUE_NONE, 'Run even if preflight reports problems');
+            ->addOption('skip-preflight', null, InputOption::VALUE_NONE, 'Run even if preflight reports problems')
+            ->addOption(
+                'no-control',
+                null,
+                InputOption::VALUE_NONE,
+                'Do not add the control arm — only when a baseline with the same fingerprint already exists to pool against',
+            );
     }
 
     protected function handle(InputInterface $input, OutputInterface $output): int
@@ -57,7 +63,12 @@ final class RunCommand extends BenchCommand
             targets: $this->values($input, 'target'),
         );
 
-        $arms = $this->bench->matrix()->expand($config, $this->values($input, 'arm'), $override);
+        $arms = $this->bench->matrix()->expand(
+            $config,
+            $this->values($input, 'arm'),
+            $override,
+            pairWithControl: !$input->getOption('no-control'),
+        );
         $this->warnIfNoControl($arms);
 
         $cases = $this->bench->cases()->load($this->values($input, 'case') ?: $config->run->cases);

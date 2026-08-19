@@ -163,10 +163,18 @@ final class ReportCommand extends BenchCommand
     {
         $this->io->section('Claim table');
         $rows = [];
+        $borrowedControl = false;
         foreach ((array)$summary['arms'] as $arm) {
             $delta = $arm['delta_vs_control'] ?? null;
+            // A delta whose two halves come from different submissions is still
+            // a delta, but it carries a machine and a date along with the
+            // provision. Marked rather than hidden, and rather than refused.
+            $borrowed = \is_array($delta) && ($delta['across_runs'] ?? false) === true;
+            $borrowedControl = $borrowedControl || $borrowed;
             $rows[] = [
-                $arm['id'] . ($arm['is_control'] ? ' (control)' : ''),
+                $arm['id']
+                    . ($arm['is_control'] ? ' (control)' : '')
+                    . ($borrowed ? ' *' : ''),
                 sprintf('%d/%d', (int)$arm['passed'], (int)$arm['graded']),
                 $this->formatRate($arm['success_rate']),
                 $delta === null ? '—' : $this->formatDelta($delta['success_rate'] !== null ? $delta['success_rate'] * 100 : null, '%'),
@@ -181,6 +189,13 @@ final class ReportCommand extends BenchCommand
             ['arm', 'passed', 'success', 'Δ vs control', 'halluc.', 'median cost', 'cost/success', 'median in-tok', 'mcp calls'],
             $rows,
         );
+
+        if ($borrowedControl) {
+            $this->io->writeln(
+                ' <comment>* measured against a control from another submission — same fingerprint,'
+                . " but a different machine and a different day.</comment>\n",
+            );
+        }
     }
 
     /** @param array<string, mixed> $summary */

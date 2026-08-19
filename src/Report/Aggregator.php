@@ -118,7 +118,13 @@ final readonly class Aggregator
             $reference = $control[$this->controlKey($arm)] ?? null;
             $arms[$id]['delta_vs_control'] = $reference === null || $reference['id'] === $id
                 ? null
-                : $this->delta($arm, $reference);
+                : [
+                    ...$this->delta($arm, $reference),
+                    // True when nothing produced both sides: the comparison
+                    // spans submissions rather than sitting inside one.
+                    'across_runs' => array_intersect($arm['runs_from'], $reference['runs_from']) === [],
+                    'control_from' => $reference['runs_from'],
+                ];
         }
 
         return [
@@ -169,6 +175,15 @@ final readonly class Aggregator
                 'provision' => (string)($first['provision'] ?? ''),
                 'target' => (string)($first['target'] ?? ''),
                 'is_control' => (bool)($first['is_control'] ?? false),
+                'subject' => $first['subject'] ?? null,
+                'subject_version' => $first['subject_version'] ?? null,
+                // Which runs these rows came from. In a pooled table an arm and
+                // its control can come from different submissions, and a delta
+                // across that boundary carries a different machine and a
+                // different day along with the provision. That is legitimate —
+                // a shared baseline is the point of pooling — but it has to be
+                // visible, or it reads as a within-run comparison.
+                'runs_from' => $this->distinctRuns($armRows),
                 ...$this->metrics($armRows),
                 'families' => $this->byKey($armRows, 'family'),
             ];
@@ -176,6 +191,25 @@ final readonly class Aggregator
         ksort($arms);
 
         return $arms;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return list<string>
+     */
+    private function distinctRuns(array $rows): array
+    {
+        $ids = [];
+        foreach ($rows as $row) {
+            $id = (string)($row['run_id'] ?? '');
+            if ($id !== '') {
+                $ids[$id] = true;
+            }
+        }
+        ksort($ids);
+
+        return array_keys($ids);
     }
 
     /**

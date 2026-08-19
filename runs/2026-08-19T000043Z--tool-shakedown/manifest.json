@@ -1,0 +1,245 @@
+{
+    "run_id": "2026-08-19T000043Z--tool-shakedown",
+    "label": "tool-shakedown",
+    "started_at": "2026-08-19T00:00:43+00:00",
+    "config_file": "/home/benji/projects/typo3-mcp-bench/bench.yaml",
+    "reps": 1,
+    "planned_runs": 7,
+    "cases": [
+        {
+            "id": "backend-module",
+            "title": "Backend module identity, route and inherited navigation component",
+            "family": "lookup",
+            "tags": [],
+            "mutates": false,
+            "deterministic": true,
+            "has_trap": true,
+            "file": "backend-module.yaml"
+        }
+    ],
+    "arms": [
+        {
+            "id": "opencode.nemotron-lightning-free.dev-companion.typo3-14",
+            "label": "dev-companion/nemotron-lightning-free",
+            "harness": "opencode",
+            "adapter": "opencode",
+            "model": "nemotron-lightning-free",
+            "model_id": "opencode/nemotron-3.5-lightning-free",
+            "provision": "dev-companion",
+            "target": "typo3-14"
+        },
+        {
+            "id": "opencode.nemotron-ultra-free.dev-companion.typo3-14",
+            "label": "dev-companion/nemotron-ultra-free",
+            "harness": "opencode",
+            "adapter": "opencode",
+            "model": "nemotron-ultra-free",
+            "model_id": "opencode/nemotron-3-ultra-free",
+            "provision": "dev-companion",
+            "target": "typo3-14"
+        },
+        {
+            "id": "opencode.laguna-free.dev-companion.typo3-14",
+            "label": "dev-companion/laguna-free",
+            "harness": "opencode",
+            "adapter": "opencode",
+            "model": "laguna-free",
+            "model_id": "opencode/laguna-s-2.1-free",
+            "provision": "dev-companion",
+            "target": "typo3-14"
+        },
+        {
+            "id": "opencode.hy3-free.dev-companion.typo3-14",
+            "label": "dev-companion/hy3-free",
+            "harness": "opencode",
+            "adapter": "opencode",
+            "model": "hy3-free",
+            "model_id": "opencode/hy3-free",
+            "provision": "dev-companion",
+            "target": "typo3-14"
+        },
+        {
+            "id": "opencode.mimo-free.dev-companion.typo3-14",
+            "label": "dev-companion/mimo-free",
+            "harness": "opencode",
+            "adapter": "opencode",
+            "model": "mimo-free",
+            "model_id": "opencode/mimo-v2.5-free",
+            "provision": "dev-companion",
+            "target": "typo3-14"
+        },
+        {
+            "id": "opencode.big-pickle.dev-companion.typo3-14",
+            "label": "dev-companion/big-pickle",
+            "harness": "opencode",
+            "adapter": "opencode",
+            "model": "big-pickle",
+            "model_id": "opencode/big-pickle",
+            "provision": "dev-companion",
+            "target": "typo3-14"
+        },
+        {
+            "id": "opencode.deepseek-free.dev-companion.typo3-14",
+            "label": "dev-companion/deepseek-free",
+            "harness": "opencode",
+            "adapter": "opencode",
+            "model": "deepseek-free",
+            "model_id": "opencode/deepseek-v4-flash-free",
+            "provision": "dev-companion",
+            "target": "typo3-14"
+        }
+    ],
+    "matrix": {
+        "harnesses": [
+            "opencode"
+        ],
+        "models": [
+            "nemotron-lightning-free",
+            "nemotron-ultra-free",
+            "laguna-free",
+            "hy3-free",
+            "mimo-free",
+            "big-pickle",
+            "deepseek-free"
+        ],
+        "provisions": [
+            "dev-companion"
+        ],
+        "targets": [
+            "typo3-14"
+        ]
+    },
+    "models": {
+        "nemotron-lightning-free": {
+            "id": "opencode/nemotron-3.5-lightning-free",
+            "variant": null,
+            "effort": null,
+            "harnesses": [
+                "opencode"
+            ]
+        },
+        "nemotron-ultra-free": {
+            "id": "opencode/nemotron-3-ultra-free",
+            "variant": null,
+            "effort": null,
+            "harnesses": [
+                "opencode"
+            ]
+        },
+        "laguna-free": {
+            "id": "opencode/laguna-s-2.1-free",
+            "variant": null,
+            "effort": null,
+            "harnesses": [
+                "opencode"
+            ]
+        },
+        "hy3-free": {
+            "id": "opencode/hy3-free",
+            "variant": null,
+            "effort": null,
+            "harnesses": [
+                "opencode"
+            ]
+        },
+        "mimo-free": {
+            "id": "opencode/mimo-v2.5-free",
+            "variant": null,
+            "effort": null,
+            "harnesses": [
+                "opencode"
+            ]
+        },
+        "big-pickle": {
+            "id": "opencode/big-pickle",
+            "variant": null,
+            "effort": null,
+            "harnesses": [
+                "opencode"
+            ]
+        },
+        "deepseek-free": {
+            "id": "opencode/deepseek-v4-flash-free",
+            "variant": null,
+            "effort": null,
+            "harnesses": [
+                "opencode"
+            ]
+        }
+    },
+    "mcp_servers": [],
+    "skill_sets": [],
+    "provisions": {
+        "dev-companion": {
+            "mcp": [],
+            "skills": [],
+            "instructions": [],
+            "installer": null,
+            "is_control": false,
+            "description": "What installing the package gets you — the server, the skills it publishes, the agent configuration it writes, and any default we would not have chosen. Measured, not reconstructed.\n"
+        }
+    },
+    "subjects": {
+        "dev-companion": {
+            "source": "checkout",
+            "package": null,
+            "constraint": "*@dev",
+            "install": [
+                "vendor/bin/typo3-dev-companion",
+                "install",
+                "--agent=${harness}"
+            ],
+            "version": "549c4e26c5950d215bc016699f19991d347314c6"
+        }
+    },
+    "targets": {
+        "typo3-14": {
+            "driver": "ddev-typo3",
+            "workspace": "/home/benji/projects/typo3-mcp-bench/targets/typo3-14",
+            "project_name": "riverside",
+            "site_url": "https://riverside.ddev.site",
+            "typo3_constraint": "^14",
+            "base_package": "typo3/cms-base-distribution",
+            "typo3_version": "TYPO3 CMS 14.3.6 (Application Context: Development/Ddev) - PHP 8.3.30",
+            "php_version": "8.3",
+            "revision": "f594559d937fb763a107d60c0bae99bd4809e001"
+        }
+    },
+    "harness_versions": {
+        "opencode": "1.18.18"
+    },
+    "harness_policy": {
+        "opencode": {
+            "config": {
+                "tools": {
+                    "websearch": true,
+                    "webfetch": true
+                }
+            },
+            "args": [],
+            "inherit_env": [
+                "OPENCODE_*",
+                "ANTHROPIC_API_KEY",
+                "OPENAI_API_KEY",
+                "OPENROUTER_API_KEY"
+            ],
+            "linked_credentials": [
+                ".local/share/opencode/auth.json"
+            ]
+        }
+    },
+    "host": {
+        "php": "8.3.23",
+        "os": "Linux 6.18.33.2-microsoft-standard-WSL2",
+        "hostname": "BENJI-DESKTOP"
+    },
+    "fingerprint": {
+        "algorithm": "sha256",
+        "digest": "3eda9b2702481ff9",
+        "parts": {
+            "cases": "e0fdc72e6a5c8eaf",
+            "fixtures": "f5751293d6ffa104",
+            "targets": "136651b9a2528f29"
+        }
+    }
+}

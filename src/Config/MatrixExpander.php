@@ -26,7 +26,7 @@ final readonly class MatrixExpander
      *
      * @return list<Arm>
      */
-    public function expand(BenchConfig $config, array $onlyArms = [], ?MatrixConfig $override = null): array
+    public function expand(BenchConfig $config, array $onlyArms = [], ?MatrixConfig $override = null, bool $pairWithControl = true): array
     {
         $matrix = $config->matrix;
         $harnesses = $override?->harnesses ?: ($matrix->harnesses ?: array_keys($config->harnesses));
@@ -74,7 +74,70 @@ final readonly class MatrixExpander
             );
         }
 
-        return array_values($arms);
+        return array_values($pairWithControl ? $this->withControls($config, $arms, $onlyArms) : $arms);
+    }
+
+    /**
+     * A measured arm always gets the control it is measured against.
+     *
+     * `bench run -p dev-companion` is the natural way to ask "how does this tool
+     * do", and on its own it produces eighty-five runs that compare against
+     * nothing. The result looks complete — rows, pass rates, token counts — and
+     * carries no delta, which is the whole claim.
+     *
+     * Borrowing someone else's control is not the fix either: a control from
+     * another run is a different machine, a different day and possibly a
+     * different target build, and the difference between the two arms would then
+     * include all of that. So the pair is the unit of measurement, and the
+     * runner completes it rather than letting a sweep spend an hour producing
+     * half of one.
+     *
+     * Two ways out. `--arm` names exact arm ids, which is how a single failed
+     * row gets re-run. And `--no-control` is for the case a shared baseline
+     * already exists: pooled reporting merges control rows from every run that
+     * shares the fingerprint, so a contributor adding a second tool does not
+     * have to produce eighty-five control runs that already exist. What they
+     * give up is that their delta is then measured against another machine on
+     * another day, which the report says out loud.
+     *
+     * @param array<string, Arm> $arms
+     * @param list<string>       $onlyArms
+     *
+     * @return array<string, Arm>
+     */
+    private function withControls(BenchConfig $config, array $arms, array $onlyArms): array
+    {
+        if ($onlyArms !== []) {
+            return $arms;
+        }
+
+        $control = null;
+        foreach ($config->provisions as $provision) {
+            if ($provision->isControl()) {
+                $control = $provision;
+                break;
+            }
+        }
+        if ($control === null) {
+            return $arms;
+        }
+
+        foreach ($arms as $arm) {
+            if ($arm->isControl()) {
+                continue;
+            }
+            $paired = new Arm(
+                harness: $arm->harness,
+                model: $arm->model,
+                provision: $control,
+                target: $arm->target,
+            );
+            if (!isset($arms[$paired->id()]) && !$this->isExcluded($config->matrix, $paired)) {
+                $arms[$paired->id()] = $paired;
+            }
+        }
+
+        return $arms;
     }
 
     /**
