@@ -11,6 +11,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use TYPO3\McpBench\Console\BenchCommand;
+use TYPO3\McpBench\Report\PoolGuard;
 use TYPO3\McpBench\Support\BenchException;
 use TYPO3\McpBench\Storage\Fingerprint;
 use TYPO3\McpBench\Storage\RunHandle;
@@ -133,137 +134,16 @@ final class ReportCommand extends BenchCommand
             $this->io->writeln(sprintf(' <comment>excluded %s — %s</comment>', $id, $why));
         }
 
-        $this->refuseDisagreeingModels($pool);
-        $this->refuseDisagreeingSubjects($pool);
-        $this->refuseDisagreeingJudges($pool);
+        $problems = (new PoolGuard())->problems($pool);
+        if ($problems !== []) {
+            // Refused rather than reported: a table this command cannot defend
+            // must not be printed at all. The web export takes the same list and
+            // shows it beside each pool instead, because a reviewer needs to see
+            // which pool is broken and why.
+            throw new BenchException(implode("\n\n", $problems));
+        }
 
         return $pool;
-    }
-
-    /**
-     * One judge for the whole pool.
-     *
-     * Unlike a model or a subject, the judge is not an axis anyone is meant to
-     * vary — it is the instrument that reads the answers a checker cannot. Two
-     * contributors grading the same diagnosis case with a flash model and a
-     * frontier one produce a difference in the table that belongs to neither
-     * arm, and the arm ids are identical, so nothing else would flag it.
-     *
-     * @param list<RunHandle> $pool
-     */
-    private function refuseDisagreeingJudges(array $pool): void
-    {
-        $seen = [];
-        foreach ($pool as $run) {
-            $judge = (array)($run->manifest()['judge'] ?? []);
-            if ($judge === [] || ($judge['enabled'] ?? true) === false) {
-                // A run with nothing judge-graded in it carries no verdict that
-                // could disagree, and refusing it would block pooling a sweep of
-                // pure lookup cases with anyone at all.
-                continue;
-            }
-            $seen[Fingerprint::digestOf($judge)][] = $run->id;
-        }
-
-        if (\count($seen) < 2) {
-            return;
-        }
-        $where = [];
-        foreach ($seen as $digest => $runIds) {
-            $where[] = sprintf('%s in %s', $digest, implode(', ', $runIds));
-        }
-        throw new BenchException(sprintf(
-            "the pool was graded by more than one judge, so its verdicts are not one measurement:\n  %s\n"
-            . '  Agree on `judge.model` before submitting — a judge is the instrument, not an axis.',
-            implode("\n  ", $where),
-        ));
-    }
-
-    /**
-     * The same model name must mean the same model everywhere in a pool.
-     *
-     * An arm id is harness.model.provision.target, so rows merge on the model's
-     * *name*. Its reasoning budget is not in that name: `--variant high` for
-     * opencode, `--effort` for claude. Two contributors can therefore both
-     * submit `deepseek-free` — one thinking hard, one not — and the rows pool
-     * into a single arm whose median is over two different experiments.
-     *
-     * The fingerprint cannot catch this: models are an axis, and contributors
-     * are supposed to differ on them. What is not allowed is differing while
-     * claiming the same name, and `bench.local.yaml` is deep-merged and not
-     * committed, so it is a single uncommitted line away.
-     *
-     * @param list<RunHandle> $pool
-     */
-    private function refuseDisagreeingModels(array $pool): void
-    {
-        $seen = [];
-        foreach ($pool as $run) {
-            foreach ((array)($run->manifest()['models'] ?? []) as $name => $definition) {
-                $identity = Fingerprint::digestOf((array)$definition);
-                $seen[(string)$name][$identity][] = $run->id;
-            }
-        }
-
-        foreach ($seen as $name => $identities) {
-            if (\count($identities) < 2) {
-                continue;
-            }
-            $where = [];
-            foreach ($identities as $digest => $runIds) {
-                $where[] = sprintf('%s in %s', $digest, implode(', ', $runIds));
-            }
-            throw new BenchException(sprintf(
-                "model \"%s\" is defined differently across the pool, so its rows are not one arm:\n  %s\n"
-                . '  Reasoning budget lives outside the arm id — check `variant`/`effort` and the model id,'
-                . ' and give the two settings two names.',
-                $name,
-                implode("\n  ", $where),
-            ));
-        }
-    }
-
-    /**
-     * The same subject name must mean the same revision everywhere in a pool.
-     *
-     * The counterpart of the model check, and the more likely mistake: a tool
-     * under active development moves weekly, so two people measuring
-     * `dev-companion` a fortnight apart are measuring two pieces of software.
-     * The arm id carries the name and not the revision, so those rows merge
-     * without complaint and the median covers both.
-     *
-     * Comparing two revisions is a good question — it just needs two names.
-     * Declare them as separate subjects with separate refs and they become
-     * separate arms, which is what puts them side by side in the table.
-     *
-     * @param list<RunHandle> $pool
-     */
-    private function refuseDisagreeingSubjects(array $pool): void
-    {
-        $seen = [];
-        foreach ($pool as $run) {
-            foreach ((array)($run->manifest()['subjects'] ?? []) as $name => $definition) {
-                $version = (string)(((array)$definition)['version'] ?? '');
-                $seen[(string)$name][$version][] = $run->id;
-            }
-        }
-
-        foreach ($seen as $name => $versions) {
-            if (\count($versions) < 2) {
-                continue;
-            }
-            $where = [];
-            foreach ($versions as $version => $runIds) {
-                $where[] = sprintf('%s in %s', $version === '' ? '(unrecorded)' : $version, implode(', ', $runIds));
-            }
-            throw new BenchException(sprintf(
-                "subject \"%s\" was a different revision in different runs, so its rows are not one arm:\n  %s\n"
-                . '  To compare two revisions, declare them as two subjects with two names —'
-                . ' that is what makes them two arms in the same table.',
-                $name,
-                implode("\n  ", $where),
-            ));
-        }
     }
 
     /** @param array<string, mixed> $summary */

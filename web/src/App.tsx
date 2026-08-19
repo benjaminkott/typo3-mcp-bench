@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { loadIndex, loadRun } from './api'
+import { loadIndex, loadPool, loadRun } from './api'
 import type { RunIndex, RunSummary } from './types'
 import { ArmTable } from './components/ArmTable'
 import { CaseMatrix } from './components/CaseMatrix'
+import { Contributors } from './components/Contributors'
+import { PoolList } from './components/PoolList'
 import { RunList } from './components/RunList'
 import { TaxPanel } from './components/TaxPanel'
 import { Timeline } from './components/Timeline'
@@ -10,11 +12,11 @@ import { Provenance } from './components/Provenance'
 import { ToolLedger } from './components/ToolLedger'
 import { percent, timestamp, usd } from './format'
 
-type View = { kind: 'overview' } | { kind: 'run'; runId: string }
+type View = { kind: 'overview' } | { kind: 'run'; runId: string } | { kind: 'pool'; digest: string }
 
-type Failure = { scope: 'index' | 'run'; runId?: string; message: string; missing: boolean }
+type Failure = { scope: 'index' | 'run' | 'pool'; runId?: string; message: string; missing: boolean }
 
-function failure(scope: 'index' | 'run', error: Error, runId?: string): Failure {
+function failure(scope: 'index' | 'run' | 'pool', error: Error, runId?: string): Failure {
     return { scope, runId, message: error.message, missing: error.message.includes('404') }
 }
 
@@ -29,6 +31,14 @@ function failure(scope: 'index' | 'run', error: Error, runId?: string): Failure 
  */
 function Failed({ failure, index }: { failure: Failure; index: RunIndex | null }) {
     const known = failure.runId !== undefined && index?.runs.some((run) => run.run_id === failure.runId)
+
+    if (failure.scope === 'pool') {
+        return (
+            <div className="error">
+                {failure.message} <a href="#/">Back to all runs</a>
+            </div>
+        )
+    }
 
     if (failure.scope === 'index') {
         return (
@@ -54,13 +64,20 @@ function Failed({ failure, index }: { failure: Failure; index: RunIndex | null }
 
 function readHash(): View {
     const hash = window.location.hash.replace(/^#\/?/, '')
-    return hash.startsWith('run/') ? { kind: 'run', runId: decodeURIComponent(hash.slice(4)) } : { kind: 'overview' }
+    if (hash.startsWith('run/')) {
+        return { kind: 'run', runId: decodeURIComponent(hash.slice(4)) }
+    }
+    if (hash.startsWith('pool/')) {
+        return { kind: 'pool', digest: decodeURIComponent(hash.slice(5)) }
+    }
+    return { kind: 'overview' }
 }
 
 export function App() {
     const [view, setView] = useState<View>(readHash)
     const [index, setIndex] = useState<RunIndex | null>(null)
     const [run, setRun] = useState<RunSummary | null>(null)
+    const [pool, setPool] = useState<RunSummary | null>(null)
     const [baseline, setBaseline] = useState<RunSummary | null>(null)
     const [error, setError] = useState<Failure | null>(null)
 
@@ -103,6 +120,39 @@ export function App() {
         }
     }, [view])
 
+    // Depends on the index, because a pool is addressed by its digest and the
+    // index is what maps that to a file.
+    useEffect(() => {
+        if (view.kind !== 'pool') {
+            setPool(null)
+            return
+        }
+        if (index === null) {
+            return
+        }
+        const entry = index.pools?.find((candidate) => candidate.digest === view.digest)
+        if (!entry?.summary_url) {
+            setError({
+                scope: 'pool',
+                message: entry
+                    ? 'This pool cannot be merged — see the reason on the overview.'
+                    : `No pool called ${view.digest}.`,
+                missing: entry === undefined,
+            })
+            return
+        }
+        let cancelled = false
+        setPool(null)
+        setError(null)
+        loadPool(entry.summary_url).then(
+            (loaded) => !cancelled && setPool(loaded),
+            (e: Error) => !cancelled && setError(failure('pool', e)),
+        )
+        return () => {
+            cancelled = true
+        }
+    }, [view, index])
+
     // The pinned baseline is loaded alongside, so a run can be read against the
     // reference point rather than only against its own control arm.
     useEffect(() => {
@@ -116,6 +166,10 @@ export function App() {
 
     const navigate = (runId: string) => {
         window.location.hash = `#/run/${encodeURIComponent(runId)}`
+    }
+
+    const navigatePool = (digest: string) => {
+        window.location.hash = `#/pool/${encodeURIComponent(digest)}`
     }
 
     return (
@@ -136,16 +190,36 @@ export function App() {
 
             {error && <Failed failure={error} index={index} />}
 
-            {view.kind === 'overview' && index && <Overview index={index} onSelect={navigate} />}
+            {view.kind === 'overview' && index && (
+                <Overview index={index} onSelect={navigate} onSelectPool={navigatePool} />
+            )}
             {view.kind === 'run' && run && <RunView run={run} baseline={baseline} />}
             {view.kind === 'run' && !run && !error && <p className="empty">Loading {view.runId}…</p>}
+            {view.kind === 'pool' && pool && <PoolView pool={pool} digest={view.digest} onSelect={navigate} />}
+            {view.kind === 'pool' && !pool && !error && <p className="empty">Merging {view.digest}…</p>}
         </div>
     )
 }
 
-function Overview({ index, onSelect }: { index: RunIndex; onSelect: (runId: string) => void }) {
+function Overview({
+    index,
+    onSelect,
+    onSelectPool,
+}: {
+    index: RunIndex
+    onSelect: (runId: string) => void
+    onSelectPool: (digest: string) => void
+}) {
     return (
         <main>
+            <section>
+                <h2>Pooled results</h2>
+                <p className="section-lead">
+                    Every run that measured the same cases against the same fixture and target, merged into one
+                    table. This is the answer the suite gives; a single run is one contributor's share of it.
+                </p>
+                <PoolList index={index} onSelect={onSelectPool} />
+            </section>
             <section>
                 <h2>Success over time</h2>
                 <Timeline runs={index.runs} onSelect={onSelect} />
@@ -256,6 +330,86 @@ function RunView({ run, baseline }: { run: RunSummary; baseline: RunSummary | nu
                     </ul>
                 </section>
             )}
+        </main>
+    )
+}
+
+/**
+ * A pooled table: several submissions, one answer.
+ *
+ * Deliberately the same components as a single run, because it is the same
+ * question asked of more rows. What it adds is who the rows came from — a
+ * pooled arm can rest on one submission, and the table cannot say so on its
+ * own.
+ *
+ * There is no baseline delta here. A pinned baseline is a run, and comparing a
+ * pool against one of its own members would put the same rows on both sides.
+ */
+function PoolView({ pool, digest, onSelect }: { pool: RunSummary; digest: string; onSelect: (runId: string) => void }) {
+    const arms = [...pool.arms].sort((a, b) => Number(b.is_control) - Number(a.is_control) || a.id.localeCompare(b.id))
+    const contributors = pool.pooled_from ?? []
+
+    return (
+        <main>
+            <section className="run-header">
+                <h1>Pooled results</h1>
+                <p className="muted">
+                    {contributors.length} run{contributors.length === 1 ? '' : 's'} · fingerprint{' '}
+                    <span className="mono">{digest}</span>
+                </p>
+                <ul className="stats">
+                    <li>
+                        <span className="stat-value">{pool.totals.rows}</span>
+                        <span className="stat-label">rows</span>
+                    </li>
+                    <li>
+                        <span className="stat-value">{arms.length}</span>
+                        <span className="stat-label">arms</span>
+                    </li>
+                    <li>
+                        <span className="stat-value">{pool.totals.void}</span>
+                        <span className="stat-label">void</span>
+                    </li>
+                    <li>
+                        <span className="stat-value">{pool.totals.judge_pending}</span>
+                        <span className="stat-label">awaiting judge</span>
+                    </li>
+                    <li>
+                        <span className="stat-value">{usd(pool.totals.cost_usd)}</span>
+                        <span className="stat-label">total cost</span>
+                    </li>
+                </ul>
+            </section>
+
+            <section>
+                <h2>Claim table</h2>
+                <Provisional run={pool} planned={null} />
+                <ArmTable arms={arms} />
+            </section>
+
+            <section>
+                <h2>Contributed by</h2>
+                <Contributors contributors={contributors} onSelect={onSelect} />
+            </section>
+
+            <section>
+                <h2>Per case</h2>
+                <CaseMatrix cases={pool.cases} arms={arms} />
+            </section>
+
+            <section>
+                <h2>Tool ledger</h2>
+                <ToolLedger run={pool} />
+            </section>
+
+            <section>
+                <h2>Provenance</h2>
+                <p className="section-lead">
+                    Taken from the most recent run in the pool. Every run here agrees on the fingerprint, and
+                    the export refuses to merge runs that disagree about what a model or a subject name means.
+                </p>
+                <Provenance manifest={pool.manifest} arms={arms} />
+            </section>
         </main>
     )
 }

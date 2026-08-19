@@ -32,3 +32,11 @@ export function loadIndex(): Promise<RunIndex> {
 export function loadRun(runId: string): Promise<RunSummary> {
     return getJson<RunSummary>(`${runId}/summary.json`)
 }
+
+/**
+ * A pooled table, merged by the CLI rather than here. Combining runs in the
+ * browser would mean taking a median of medians, which is not a median.
+ */
+export function loadPool(url: string): Promise<RunSummary> {
+    return getJson<RunSummary>(url)
+}

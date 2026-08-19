@@ -157,8 +157,21 @@ export interface RunManifest {
     [key: string]: unknown
 }
 
-export interface RunSummary {
+/** One submission behind a pooled table: who recorded it, and what it covered. */
+export interface Contributor {
     run_id: string
+    label: string
+    started_at: string
+    host: string | null
+    harnesses: string[]
+    models: string[]
+    provisions: string[]
+    subjects: string[]
+}
+
+export interface RunSummary {
+    /** Null for a pooled table: it belongs to no single run. */
+    run_id: string | null
     started_at: string
     label: string
     manifest: RunManifest
@@ -176,6 +189,25 @@ export interface RunSummary {
     void_runs: { case: string; arm: string; rep: number; reason: string }[]
     context_tax?: { measured_at: string; measurements: TaxMeasurement[] }
     baseline?: { run_id: string; is_self: boolean }
+    pooled_from?: Contributor[]
+}
+
+/**
+ * A set of runs that measured the same thing, merged into one table.
+ *
+ * `problems` is why a set that shares a fingerprint still cannot be merged —
+ * two runs meaning different things by the same model or subject name. Such a
+ * pool is listed without a summary rather than hidden, because it is the one a
+ * reviewer has to act on.
+ */
+export interface PoolEntry {
+    digest: string
+    targets: string[]
+    case_count: number
+    parts: Record<string, string>
+    run_ids: string[]
+    problems: string[]
+    summary_url: string | null
 }
 
 export interface IndexEntry {
@@ -212,5 +244,6 @@ export interface IndexEntry {
 export interface RunIndex {
     generated_at: string
     baseline: { run_id: string; pinned_at: string; note: string } | null
+    pools?: PoolEntry[]
     runs: IndexEntry[]
 }

@@ -1,10 +1,12 @@
 # Scratch, sandbox homes, raw agent event streams. Regenerable, and large.
 /var/
 
-# Derived from the run summaries and rewritten by every sweep — committing it
-# would mean a merge conflict per run. `bench serve` and `bench web:export`
-# regenerate it in one step.
+# Derived from the run summaries and rewritten by every sweep — committing them
+# would mean a merge conflict per run, and a pooled table is a function of which
+# runs happen to be present. `bench serve` and `bench web:export` regenerate
+# both in one step.
 /runs/index.json
+/runs/pool-*.json
 
 /vendor/
 /web/node_modules/

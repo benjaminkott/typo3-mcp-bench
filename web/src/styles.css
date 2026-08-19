@@ -134,6 +134,14 @@ code {
     margin-bottom: 24px;
 }
 
+.error pre {
+    margin: 8px 0 0;
+    white-space: pre-wrap;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+}
+
 /* ---------------------------------------------------------------- tables */
 
 .scroll {
@@ -584,6 +592,19 @@ tbody tr:last-child td {
     font-family: var(--mono);
     font-size: 12px;
     line-height: 1.5;
+}
+
+.pool-problem {
+    margin-top: 16px;
+}
+
+.pool-problem pre {
+    margin: 8px 0 0;
+    white-space: pre-wrap;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text);
 }
 
 .pill-warn {
