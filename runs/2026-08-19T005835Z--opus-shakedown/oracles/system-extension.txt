@@ -1,0 +1,3 @@
+fluid_styled_content: YES system extension (typo3/cms-fluid-styled-content)
+redirects: YES system extension (typo3/cms-redirects) — not installed but part of core
+content_blocks: NOT a system extension — third-party (friendsoftypo3/content-blocks)

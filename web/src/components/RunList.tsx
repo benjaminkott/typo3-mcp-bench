@@ -61,8 +61,8 @@ export function RunList({ index, onSelect }: { index: RunIndex; onSelect: (runId
                                 </div>
                                 <div className="arm-meta">{timestamp(run.started_at)}</div>
                             </td>
-                            <td className="muted">{run.models.join(', ')}</td>
-                            <td className="muted">{run.provisions.join(', ')}</td>
+                            <td className="muted wrap">{run.models.join(', ')}</td>
+                            <td className="muted wrap">{run.provisions.join(', ')}</td>
                             <td className="num">{run.totals.rows}</td>
                             <td className="num strong">{percent(bestSuccess(run))}</td>
                             <td className="num">{usd(run.totals.cost_usd)}</td>

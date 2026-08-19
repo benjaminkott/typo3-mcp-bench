@@ -2,32 +2,60 @@ import type { IndexEntry } from '../types'
 import { percent, timestamp, usd } from '../format'
 
 /**
- * Success over time, per provision.
+ * Success over time, per arm.
  *
  * This is the view the within-run control arm cannot give: a control arm says
  * whether a provision helps today, a time series says whether the project is
- * getting better. Drawn as inline SVG rather than a chart library, because the
- * page has to work from a file:// copy of a run directory with nothing
- * installed.
+ * getting better.
+ *
+ * The unit is the arm and not the provision, because an arm is what is
+ * comparable across runs. Keying by provision puts every model that ran it on
+ * the same x, and a line drawn through them is a vertical stroke between two
+ * different models presented as a change over time.
+ *
+ * A line is also broken wherever the fingerprint changes. Two runs that asked
+ * different cases, or ran against a different fixture or target, are not two
+ * points on one curve — the same rule that decides whether their rows may be
+ * pooled decides whether they may be joined.
+ *
+ * Drawn as inline SVG rather than a chart library, because the page has to work
+ * from a file:// copy of a run directory with nothing installed.
  */
+
+type Point = { x: number; y: number | null; runId: string; print: string | null }
+
 export function Timeline({ runs, onSelect }: { runs: IndexEntry[]; onSelect: (runId: string) => void }) {
     const ordered = [...runs].reverse()
-    const series = new Map<string, { x: number; y: number | null; runId: string }[]>()
+    const series = new Map<string, { label: string; points: Point[] }>()
 
     ordered.forEach((run, index) => {
         run.arms.forEach((arm) => {
-            const key = arm.provision
-            const points = series.get(key) ?? []
-            points.push({ x: index, y: arm.success_rate, runId: run.run_id })
-            series.set(key, points)
+            const entry = series.get(arm.id) ?? { label: `${arm.provision} · ${arm.model}`, points: [] }
+            entry.points.push({
+                x: index,
+                y: arm.success_rate,
+                runId: run.run_id,
+                print: run.fingerprint?.digest ?? null,
+            })
+            series.set(arm.id, entry)
         })
     })
 
-    const withData = [...series.entries()].filter(([, points]) => points.some((p) => p.y !== null))
-    if (ordered.length < 2 || withData.length === 0) {
+    // Only arms that were graded twice against the same cases. An arm measured
+    // once is a point with nothing to compare to: it cannot show a trend, and
+    // it costs a legend row — a page of shakedowns would be fifteen labels
+    // under four dots.
+    const withTrend = [...series.entries()]
+        .map(([armId, entry]) => ({ armId, label: entry.label, segments: comparable(entry.points) }))
+        .filter((entry) => entry.segments.length > 0)
+
+    if (withTrend.length === 0) {
         return (
             <p className="empty">
-                A time series needs at least two runs with graded results. {ordered.length} recorded so far.
+                Nothing to plot yet. A trend needs one arm measured in two runs that asked the same cases —
+                {ordered.length === 1
+                    ? ' only one run is recorded so far.'
+                    : ' every run so far is the only one of its kind, or their fingerprints differ.'}
             </p>
         )
     }
@@ -44,7 +72,7 @@ export function Timeline({ runs, onSelect }: { runs: IndexEntry[]; onSelect: (ru
 
     return (
         <div className="timeline">
-            <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Success rate over time">
+            <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Success rate over time, per arm">
                 {[0, 0.25, 0.5, 0.75, 1].map((tick) => (
                     <g key={tick}>
                         <line className="grid" x1={pad.left} x2={width - pad.right} y1={py(tick)} y2={py(tick)} />
@@ -53,35 +81,30 @@ export function Timeline({ runs, onSelect }: { runs: IndexEntry[]; onSelect: (ru
                         </text>
                     </g>
                 ))}
-                {withData.map(([provision, points], seriesIndex) => {
-                    const drawable = points.filter((p) => p.y !== null) as { x: number; y: number; runId: string }[]
-                    const path = drawable
-                        .map((point, i) => `${i === 0 ? 'M' : 'L'} ${px(point.x)} ${py(point.y)}`)
-                        .join(' ')
-                    return (
-                        <g key={provision} className={`series series-${seriesIndex % 6}`}>
-                            <path className="line" d={path} fill="none" />
-                            {drawable.map((point) => (
-                                <circle
-                                    key={point.runId}
-                                    cx={px(point.x)}
-                                    cy={py(point.y)}
-                                    r={4}
-                                    onClick={() => onSelect(point.runId)}
-                                >
-                                    <title>
-                                        {provision} · {percent(point.y)} · {point.runId}
-                                    </title>
-                                </circle>
-                            ))}
-                        </g>
-                    )
-                })}
+                {withTrend.map((entry, seriesIndex) => (
+                    <g key={entry.armId} className={`series series-${seriesIndex % 6}`}>
+                        {entry.segments.map((segment, i) => (
+                            <path
+                                key={i}
+                                className="line"
+                                d={segment.map((p, j) => `${j === 0 ? 'M' : 'L'} ${px(p.x)} ${py(p.y)}`).join(' ')}
+                                fill="none"
+                            />
+                        ))}
+                        {entry.segments.flat().map((point) => (
+                            <circle key={point.runId} cx={px(point.x)} cy={py(point.y)} r={4} onClick={() => onSelect(point.runId)}>
+                                <title>
+                                    {entry.label} · {percent(point.y)} · {point.runId}
+                                </title>
+                            </circle>
+                        ))}
+                    </g>
+                ))}
             </svg>
             <ul className="legend">
-                {withData.map(([provision], index) => (
-                    <li key={provision} className={`series-${index % 6}`}>
-                        <span className="swatch" /> {provision}
+                {withTrend.map((entry, index) => (
+                    <li key={entry.armId} className={`series-${index % 6}`}>
+                        <span className="swatch" /> {entry.label}
                     </li>
                 ))}
             </ul>
@@ -99,4 +122,37 @@ export function Timeline({ runs, onSelect }: { runs: IndexEntry[]; onSelect: (ru
             </ol>
         </div>
     )
+}
+
+/**
+ * Runs of points that may honestly be joined by a line: graded, consecutive,
+ * and measured against the same cases, fixture and target.
+ */
+function comparable(points: Point[]): (Point & { y: number })[][] {
+    const segments: (Point & { y: number })[][] = []
+    let current: (Point & { y: number })[] = []
+
+    for (const point of points) {
+        if (point.y === null) {
+            // An ungraded run is a hole, not a shortcut across it.
+            if (current.length > 1) {
+                segments.push(current)
+            }
+            current = []
+            continue
+        }
+        const previous = current[current.length - 1]
+        if (previous && previous.print !== point.print) {
+            if (current.length > 1) {
+                segments.push(current)
+            }
+            current = []
+        }
+        current.push({ ...point, y: point.y })
+    }
+    if (current.length > 1) {
+        segments.push(current)
+    }
+
+    return segments
 }

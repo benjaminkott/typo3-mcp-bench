@@ -221,7 +221,7 @@ function RunView({ run, baseline }: { run: RunSummary; baseline: RunSummary | nu
 
             <section>
                 <h2>Provenance</h2>
-                <p className="note">
+                <p className="section-lead">
                     What produced these numbers. Read this before comparing them with anyone else's.
                 </p>
                 <Provenance manifest={run.manifest} />

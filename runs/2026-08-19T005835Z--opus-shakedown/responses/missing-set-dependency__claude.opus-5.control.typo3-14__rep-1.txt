@@ -1,0 +1,29 @@
+The template itself is fine. The problem is one directory over.
+
+## The file
+
+`config/sites/main/config.yaml` — and it's an **uncommitted working-tree change**, not something in the last commit:
+
+```diff
+ base: 'https://riverside.ddev.site'
+-dependencies:
+-  - riverside/site-package
+ errorHandling:
+```
+
+## Why that unstyles the cards
+
+The `dependencies` key is what pulls the site set `riverside/site-package` (declared in `packages/riverside_site/Configuration/Sets/RiversideSite/config.yaml:1`) into the site. That set is the **only** thing that loads `Configuration/Sets/RiversideSite/setup.typoscript` — I grepped the whole project and there is no `sys_template` include, no `addTypoScriptSetup()` in `ext_localconf.php`, no second registration path.
+
+With the dependency gone, that TypoScript never runs, so:
+
+- `tt_content.riversidesite_card =< lib.contentElement` / `templateName = Card` is never defined, so the CType has no rendering definition and falls back to core's default content rendering — the "unstyled" output you're seeing.
+- The `templateRootPaths.200` / `partialRootPaths.200` / `layoutRootPaths.200` registrations are also gone, so even if the CType resolved, Fluid wouldn't know where `Card.html`, `Teaser.html`, or the `Default` layout live.
+
+The CType still *appears* in the backend and the record still saves, because TCA comes from `Configuration/TCA/Overrides/tt_content.php`, which is loaded by the extension itself and is entirely independent of the site set. That's why it looks like "the template is being ignored" rather than "the content element is broken."
+
+## Secondary consequence
+
+The `settings:` block still in `config.yaml` (`riversideSite.itemsPerPage: 24`, `riversideSite.headerColor: '#c0392b'`) is also inert — those keys are defined by the set's `settings.definitions.yaml`, so without the set there's nothing for them to override, and `{$riversideSite.headerColor}` in `lib.riversideSite` resolves to nothing.
+
+The fix is restoring those two lines, but you asked to see the diagnosis first — say the word and I'll put them back.

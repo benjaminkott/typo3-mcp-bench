@@ -1,0 +1,8 @@
+Done — editors can now set the column count per site, following the same pattern as the existing settings.
+
+- `packages/riverside_site/Configuration/Sets/RiversideSite/settings.definitions.yaml` — new `riversideSite.cardColumns` (int, default `3`), labelled and described so it shows up in the backend's Site Settings editor.
+- `config/sites/main/config.yaml` — `settings.riversideSite.cardColumns: 4` for the main site.
+- `packages/riverside_site/Configuration/Sets/RiversideSite/setup.typoscript` — set-defined settings are exposed as TypoScript constants, so `tt_content.riversidesite_card` now passes `settings.cardColumns = {$riversideSite.cardColumns}` into the FLUIDTEMPLATE.
+- `Resources/Private/Templates/Card.html` — reads it as `{settings.cardColumns}`, rendering a `riverside-card--cols-N` modifier class.
+
+One thing to flag: the modifier class lands on each individual card, since `Card.html` renders one content element at a time and there's no wrapping container element in the current markup. That's fine for a CSS rule like `.riverside-card--cols-4 { flex: 0 0 25% }`, but if you'd rather have the column count on a grid parent, that wrapper would need to be added in `page.10.20` (the CONTENT object in `config/sites/main/setup.typoscript`) — say the word and I'll wire it that way instead.

@@ -175,6 +175,13 @@ tbody tr:last-child td {
     text-align: right;
 }
 
+/* Cells hold single values and stay on one line; a list of seven model names is
+   not a value, and nowrap pushes the columns after it off the table. */
+.wrap {
+    white-space: normal;
+    max-width: 320px;
+}
+
 .clickable {
     cursor: pointer;
 }
@@ -433,72 +440,116 @@ tbody tr:last-child td {
 
 /* ---------------------------------------------------------------- provenance */
 
+/*
+ * Cards of label/value pairs, and the values are the awkward part: a model id
+ * or a TYPO3 version string is far longer than its label. Right-aligning them
+ * against the label breaks them mid-word and leaves every row starting
+ * somewhere different, so a value gets its own line under its label and the
+ * eye reads one column instead of hunting across a gap.
+ */
+
+/* A sentence under a section heading, not a boxed aside. */
+.section-lead {
+    margin: -4px 0 14px;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+/*
+ * Columns rather than a grid: these cards have nothing to do with each other
+ * and their heights differ by a factor of five, so a grid would align rows to
+ * the tallest card and leave a two-line card sitting in a field of empty
+ * background. Flowing them packs the space instead.
+ */
 .provenance {
-    display: grid;
-    gap: 20px;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    columns: 320px;
+    column-gap: 16px;
 }
 
 .prov-block {
+    break-inside: avoid;
+    /* Cards are <section>s, which carry a 40px bottom margin page-wide. */
+    margin: 0 0 16px;
     background: var(--bg-raised);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 16px;
+    padding: 14px 16px;
+    font-size: 14px;
 }
 
 .prov-block h3 {
     margin: 0 0 12px;
-    font-size: 0.8rem;
+    font-size: 12px;
+    font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.05em;
     color: var(--text-muted);
 }
 
 .prov-digest {
-    margin: 0 0 12px;
-    font-size: 1.25rem;
+    margin: 0 0 14px;
+    font-size: 17px;
     word-break: break-all;
 }
 
-.prov-parts,
-.prov-list {
+/* Short, equal-length digests: a two-column grid lines them up. */
+.prov-parts {
     margin: 0;
     display: grid;
-    gap: 6px;
+    grid-template-columns: auto 1fr;
+    gap: 4px 16px;
 }
 
-.prov-parts > div,
-.prov-list > div {
-    display: flex;
-    gap: 10px;
-    justify-content: space-between;
-    align-items: baseline;
-    flex-wrap: wrap;
+.prov-parts > div {
+    display: contents;
 }
 
-.prov-parts dt,
-.prov-list dt {
+.prov-parts dt {
     color: var(--text-muted);
 }
 
-.prov-parts dd,
-.prov-list dd {
+.prov-parts dd {
     margin: 0;
     text-align: right;
     word-break: break-all;
 }
 
-.prov-block .note {
+/* Long, uneven values: label above, value below. */
+.prov-list {
+    margin: 0;
+}
+
+.prov-list > div + div {
     margin-top: 12px;
+}
+
+.prov-list dt {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.prov-list dd {
+    margin: 2px 0 0;
+    overflow-wrap: anywhere;
+}
+
+.prov-block .note,
+.prov-block .empty {
+    margin: 12px 0 0;
+    padding: 0;
     background: none;
     border: 0;
-    padding: 0;
-    font-size: 0.85em;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.prov-block .empty {
+    margin: 0;
 }
 
 .prov-policy {
     margin-top: 12px;
-    font-size: 0.85em;
+    font-size: 12px;
 }
 
 .prov-policy summary {
@@ -508,15 +559,15 @@ tbody tr:last-child td {
 
 .prov-policy pre {
     margin: 8px 0 0;
-    padding: 10px;
+    padding: 10px 12px;
     background: var(--bg-sunken);
-    border-radius: var(--radius);
+    border-radius: 6px;
     overflow-x: auto;
     font-family: var(--mono);
-    font-size: 0.9em;
+    font-size: 12px;
+    line-height: 1.5;
 }
 
-/* Light on red in both themes: --bg flips and would put dark text on red. */
 .pill-warn {
     background: var(--down);
     color: #fff;

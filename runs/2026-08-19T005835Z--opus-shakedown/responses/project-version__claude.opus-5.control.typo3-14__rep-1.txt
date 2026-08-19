@@ -1,0 +1,11 @@
+Ground facts for the upgrade planning:
+
+**TYPO3 version installed:** 14.3.6 (`typo3/cms-core` v14.3.6, via `typo3/cms-base-distribution` v14.3.0; composer.json requires `^14`).
+
+**Lowest PHP version TYPO3 core runs on:** **PHP 8.2** — `vendor/typo3/cms-core/composer.json` declares `"php": "^8.2"`. No platform override is set in composer.lock, so nothing raises that floor artificially. Note the core also requires these PHP extensions: dom, intl, json, libxml, mbstring, pcre, pdo, session, sodium, tokenizer, xml.
+
+**Extensions not part of the core:** exactly one — **`riverside/site-package`** (extension key `riverside_site`, type `typo3-cms-extension`, installed as `dev-main` from the local path repo `packages/riverside_site`).
+
+Everything else installed is core: the 23 `typo3/cms-*` packages (backend, belog, beuser, core, dashboard, extbase, felogin, filelist, fluid, fluid-styled-content, form, frontend, impexp, info, install, reactions, recycler, rte-ckeditor, seo, sys-note, tstemplate, viewpage, webhooks), all at v14.3.6 and all of type `typo3-cms-framework`. There are no legacy extensions under `public/typo3conf/ext` (that directory doesn't exist).
+
+One thing worth flagging for the plan: the site package declares `typo3/cms-core: ^13.4 || ^14.0`, so it isn't pinned to 14 — it won't block a 14.x upgrade, but it also won't stop a downgrade to 13.4 if that ever comes up.

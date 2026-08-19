@@ -117,7 +117,7 @@ export function Provenance({ manifest }: { manifest: RunManifest }) {
                             <div key={name}>
                                 <dt>{name}</dt>
                                 <dd>
-                                    {target.typo3_version ?? target.driver}
+                                    {shortTypo3(target.typo3_version) ?? target.driver}
                                     <span className="muted">
                                         {target.php_version ? ` · PHP ${target.php_version}` : ''}
                                         {target.revision ? ` · ${shortVersion(target.revision)}` : ''}
@@ -165,6 +165,15 @@ export function Provenance({ manifest }: { manifest: RunManifest }) {
             )}
         </div>
     )
+}
+
+/**
+ * `vendor/bin/typo3 --version` answers with the application context and the PHP
+ * version as well, both of which are already stated beside it. What is left is
+ * the one fact the row is for.
+ */
+function shortTypo3(version: string | undefined): string | undefined {
+    return version?.split(' (')[0]
 }
 
 /** A commit is unreadable at full length and unambiguous at eight characters; a release tag is neither. */

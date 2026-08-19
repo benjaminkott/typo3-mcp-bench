@@ -1,0 +1,8 @@
+Renamed `overviewAction` → `indexAction` in two places:
+
+- `packages/riverside_site/Classes/Controller/CatalogueModuleController.php:16` — the method itself
+- `packages/riverside_site/Configuration/Backend/Modules.php:20` — the `_default` route target
+
+Those were the only references in the repo (no Fluid templates, TypoScript, tests, or `UriBuilder` calls pointed at it). The module identifier `web_riverside` and its route paths are unchanged, so existing backend URLs still resolve.
+
+**On verification:** I couldn't run the TYPO3 CLI — this environment has PHP 8.3.23 while the project's composer platform requirement is ≥ 8.4.1, so `vendor/bin/typo3` aborts at `platform_check.php` before booting. That's pre-existing and unrelated to the rename. Instead I loaded `Modules.php` and the controller directly and reflected over each route target: both `_default → indexAction` and `detail → detailAction` resolve to existing public methods. That confirms the wiring, but it is not the same as TYPO3 actually building the route — if you have a PHP 8.4 runtime handy, a `vendor/bin/typo3 cache:flush` plus a click through to the module is worth doing before merging.
