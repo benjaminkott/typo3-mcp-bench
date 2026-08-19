@@ -38,6 +38,7 @@ final readonly class ManifestBuilder
     {
         $targets = $this->targetDescriptions($plan);
         $subjects = $this->subjects($plan);
+        $fixtures = $this->fixtureDigests($plan);
 
         return [
             'run_id' => $run->id,
@@ -68,6 +69,11 @@ final readonly class ManifestBuilder
             'provisions' => $this->provisions($plan),
             'subjects' => $subjects,
             'targets' => $targets,
+            // Beside the target rather than inside its description: the
+            // description is what the targets digest is taken over, so a key
+            // added there would split this suite from every run recorded
+            // before it over a fact that changed nothing about the experiment.
+            'fixtures' => $fixtures,
             'harness_versions' => $this->harnessVersions($plan),
             'harness_policy' => $this->harnessPolicy($plan),
             'judge' => $this->judge(),
@@ -78,7 +84,7 @@ final readonly class ManifestBuilder
             ],
             // Last, and the first thing a reviewer should read: what has to be
             // equal before these rows may join anyone else's.
-            'fingerprint' => $this->fingerprint($plan, $targets)->toArray(),
+            'fingerprint' => $this->fingerprint($plan, $targets, $fixtures)->toArray(),
         ];
     }
 
@@ -114,9 +120,10 @@ final readonly class ManifestBuilder
     }
 
     /**
-     * @param array<string, mixed> $targets
+     * @param array<string, mixed>  $targets
+     * @param array<string, string> $fixtures
      */
-    private function fingerprint(SweepPlan $plan, array $targets): Fingerprint
+    private function fingerprint(SweepPlan $plan, array $targets, array $fixtures): Fingerprint
     {
         $cases = [];
         foreach ($plan->cases as $case) {
@@ -147,17 +154,21 @@ final readonly class ManifestBuilder
         // version produced which number is recorded per row instead.
         return new Fingerprint([
             'cases' => Fingerprint::digestOf($cases),
-            'fixtures' => Fingerprint::digestOf($this->fixtureDigests($plan)),
+            'fixtures' => Fingerprint::digestOf($fixtures),
             'targets' => Fingerprint::digestOf($comparableTargets),
         ]);
     }
 
     /**
-     * Every file of every fixture a target installs, hashed as one thing.
+     * Every file of every fixture a target installs, hashed per fixture.
      *
      * The fixture is the world the questions are asked about. A changed TCA
      * label moves what a lookup case is scored against, and merging rows from
      * before and after would average two different questions.
+     *
+     * Kept per fixture rather than reduced straight to the fingerprint part,
+     * because a digest that names nothing tells a reader which world was used
+     * only if they already know.
      *
      * @return array<string, string>
      */

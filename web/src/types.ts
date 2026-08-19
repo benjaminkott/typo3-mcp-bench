@@ -204,6 +204,8 @@ export interface RunManifest {
     models?: Record<string, ManifestModel>
     judge?: ManifestJudge
     targets?: Record<string, ManifestTarget>
+    /** The world the questions are asked about, per fixture. Absent in runs recorded before it was named. */
+    fixtures?: Record<string, string>
     harness_versions?: Record<string, string>
     harness_policy?: Record<string, HarnessPolicy>
     host?: { php?: string; os?: string; hostname?: string | null }
