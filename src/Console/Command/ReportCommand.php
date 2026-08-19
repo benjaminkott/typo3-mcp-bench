@@ -67,16 +67,17 @@ final class ReportCommand extends BenchCommand
 
         $totals = (array)$summary['totals'];
         $this->io->writeln(sprintf(
-            ' %d rows · %d measured · %d void · %d errored · %d awaiting judge · %d unanswered · $%.4f',
+            ' %d rows · %d measured · %d void · %d errored · %d awaiting judge · %d ungraded · $%.4f',
             (int)$totals['rows'],
             (int)$totals['measured'],
             (int)$totals['void'],
             (int)$totals['errored'],
             (int)$totals['judge_pending'],
-            // Questions no row answers at all. Everything to the left of this
-            // is counted from rows that exist, so a sweep that stopped early
-            // reads as complete unless the gap is stated.
-            (int)($totals['unanswered'] ?? 0),
+            // Questions that carry no verdict, whether or not a row exists.
+            // Everything to the left of this is counted from rows that exist,
+            // so a sweep that stopped early reads as complete unless the gap is
+            // stated.
+            (int)($totals['ungraded'] ?? 0),
             (float)$totals['cost_usd'],
         ));
         $this->io->newLine();
@@ -197,8 +198,12 @@ final class ReportCommand extends BenchCommand
             $borrowed = \is_array($delta) && ($delta['across_runs'] ?? false) === true;
             $borrowedControl = $borrowedControl || $borrowed;
             if (($arm['complete'] ?? true) === false) {
+                // The two shortfalls named apart, because they are answered
+                // by different commands — and because an arm that answered
+                // every question and is waiting on the judge has not fallen
+                // short of anything the agent was asked to do.
                 $incomplete[] = sprintf(
-                    '%s — %d awaiting a verdict, %d not run',
+                    '%s — %d answered and awaiting a verdict, %d not run',
                     (string)$arm['id'],
                     (int)$arm['cases_pending'],
                     (int)$arm['cases_missing'],
@@ -209,8 +214,8 @@ final class ReportCommand extends BenchCommand
                     . ($arm['is_control'] ? ' (control)' : '')
                     . ($borrowed ? ' *' : ''),
                 // How much of the suite the rate beside it stands on. Without
-                // it a row that answered one question of seventeen and got it
-                // right is indistinguishable from a clean sweep.
+                // it a row holding one verdict of seventeen questions is
+                // indistinguishable from a clean sweep.
                 sprintf(
                     '%d/%d%s',
                     (int)$arm['cases_graded'],
@@ -238,7 +243,7 @@ final class ReportCommand extends BenchCommand
             // Each header names its unit: "cost" alone is three different
             // numbers, and a reader guessing which one is reading a number they
             // cannot use.
-            ['arm', 'answered', 'passed', 'success', 'Δ vs control', 'halluc.', '$ total', '$/case', '$/pass', 'turns', 'time', 'tok in/out', 'mcp'],
+            ['arm', 'verdicts', 'passed', 'success', 'Δ vs control', 'halluc.', '$ total', '$/case', '$/pass', 'turns', 'time', 'tok in/out', 'mcp'],
             $rows,
         );
 
@@ -247,9 +252,9 @@ final class ReportCommand extends BenchCommand
             // the shape of the mistake is quiet: nothing in a success rate
             // shows that most of the suite is missing from it.
             $this->io->writeln(sprintf(
-                " <comment>! answered less than the suite asks, so the success rate beside it is a progress
+                " <comment>! holds a verdict on less of the suite than was asked, so the success rate
 "
-                . "   report and not a result:</comment>
+                . "   beside it is a progress report and not a result:</comment>
    %s
 ",
                 implode("
@@ -268,7 +273,7 @@ final class ReportCommand extends BenchCommand
     /**
      * The delta cell, with the number of questions it is made of.
      *
-     * A delta is taken over the cases both arms answered, so on an incomplete
+     * A delta is taken over the cases both arms hold a verdict on, so on an incomplete
      * table it is not the difference between the two rates printed beside it.
      * The count is what stops that reading as an inconsistency, and it is also
      * the figure that says whether the delta is worth anything: two points over

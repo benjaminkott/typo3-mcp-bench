@@ -19,9 +19,9 @@ export interface ArmSummary {
     passed: number
     /** Questions this arm was asked: every case in the suite that applies to its target. */
     cases_expected: number
-    /** How many of them came back with a verdict — the ground the success rate stands on. */
+    /** How many of them carry a verdict — the ground the success rate stands on. */
     cases_graded: number
-    /** Asked, answered, still waiting for a judge. */
+    /** Answered, and still waiting for a judge. */
     cases_pending: number
     /** Asked and never measured: not run, or every attempt void. */
     cases_missing: number
@@ -51,9 +51,9 @@ export interface FamilyMetrics {
     passed: number
     /** Questions this arm was asked: every case in the suite that applies to its target. */
     cases_expected: number
-    /** How many of them came back with a verdict — the ground the success rate stands on. */
+    /** How many of them carry a verdict — the ground the success rate stands on. */
     cases_graded: number
-    /** Asked, answered, still waiting for a judge. */
+    /** Answered, and still waiting for a judge. */
     cases_pending: number
     /** Asked and never measured: not run, or every attempt void. */
     cases_missing: number
@@ -270,8 +270,8 @@ export interface RunSummary {
         void: number
         errored: number
         judge_pending: number
-        /** Questions the arms were asked and no row answers, summed over the arms. */
-        unanswered: number
+        /** Questions the arms were asked and hold no verdict on, summed over the arms. */
+        ungraded: number
         cost_usd: number
     }
     arms: ArmSummary[]

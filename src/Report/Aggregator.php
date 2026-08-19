@@ -34,7 +34,7 @@ final readonly class Aggregator
      * where the coverage of a rate should be, which is the failure the coverage
      * fields exist to prevent.
      */
-    public const SCHEMA = 2;
+    public const SCHEMA = 3;
 
     public function __construct(
         private ?BaselineStore $baselines = null,
@@ -209,12 +209,14 @@ final readonly class Aggregator
                 'void' => \count($allRows) - \count($rows),
                 'errored' => \count(array_filter($rows, static fn (array $r): bool => ($r['ok'] ?? true) === false)),
                 'judge_pending' => \count(array_filter($rows, static fn (array $r): bool => ($r['judge_pending'] ?? false) === true)),
-                // Questions that were asked and did not come back with a
-                // verdict, summed over the arms. A success rate cannot show
-                // this — its denominator is what came back — so the count sits
-                // beside it, or nothing on the page says the table is reading
-                // half a sweep.
-                'unanswered' => array_sum(array_map(
+                // Questions that were asked and carry no verdict, summed over
+                // the arms. A success rate cannot show this — its denominator
+                // is what came back — so the count sits beside it, or nothing
+                // on the page says the table is reading half a sweep.
+                //
+                // Ungraded rather than unanswered: most of these were answered,
+                // and are waiting on the judge rather than on the agent.
+                'ungraded' => array_sum(array_map(
                     static fn (array $a): int => $a['cases_pending'] + $a['cases_missing'],
                     $arms,
                 )),
@@ -275,19 +277,19 @@ final readonly class Aggregator
     }
 
     /**
-     * Which questions an arm was asked, and which of them it answered.
+     * Which questions an arm was asked, and which of them it holds a verdict on.
      *
-     * The success rate divides by what came back, which is the only honest
-     * denominator for a rate — but on its own it says nothing about how much of
-     * the suite is behind it. An arm that answered one question of seventeen
-     * and got it right reads as a perfect score, and a reader comparing it to a
-     * control that answered all seventeen is comparing two different exams.
+     * The success rate divides by the verdicts that came back, which is the
+     * only honest denominator for a rate — but on its own it says nothing about
+     * how much of the suite is behind it. An arm holding one verdict of
+     * seventeen questions reads as a perfect score, and a reader comparing it
+     * to a control with seventeen is comparing two different exams.
      *
-     * The two ways a question goes unanswered are kept apart because they are
-     * fixed differently: `pending` is a verdict the judge still owes, and
-     * `missing` is a run that has not happened or could not be measured.
-     * Neither is a failure of the thing under test, and neither may be folded
-     * into a rate.
+     * The two ways a question ends up without a verdict are kept apart because
+     * they are fixed differently, and because they are not the same shortfall:
+     * `pending` was answered and is waiting on the judge, `missing` was never
+     * put to the agent or could not be measured. Neither is a failure of the
+     * thing under test, and neither may be folded into a rate.
      *
      * @param list<array<string, mixed>> $rows
      * @param list<string>               $expected
@@ -330,7 +332,7 @@ final readonly class Aggregator
     }
 
     /**
-     * The cases an arm reached a verdict on, in order.
+     * The cases an arm holds a verdict on, in order.
      *
      * @param list<array<string, mixed>> $rows
      *
@@ -616,10 +618,10 @@ final readonly class Aggregator
      * them answered.
      *
      * Not the difference between the two headline rates. Those are taken over
-     * whatever each arm got through, and subtracting one from the other when
-     * the two sets differ is not a comparison at all: an arm that answered one
-     * easy case and got it right beats a control that answered seventeen, by
-     * eight points, out of nothing. Restricting both sides to the same cases
+     * whatever each arm holds a verdict on, and subtracting one from the other
+     * when the two sets differ is not a comparison at all: an arm with a single
+     * verdict on an easy case beats a control with seventeen, by eight points,
+     * out of nothing. Restricting both sides to the same cases
      * makes the number a comparison again, and `shared_cases` says how much it
      * rests on — one case is a delta the same way a coin toss is a rate.
      *
@@ -652,7 +654,7 @@ final readonly class Aggregator
         return [
             'control_arm' => (string)$controlRows[0]['arm'],
             // How many questions the comparison is made of. Zero means the two
-            // arms have no answered question in common, and every figure below
+            // arms have no graded question in common, and every figure below
             // is null rather than a difference of two unrelated numbers.
             'shared_cases' => \count($shared),
             'success_rate' => $diff('success_rate'),

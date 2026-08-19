@@ -135,19 +135,21 @@ looked like the tool not helping.
 
 ## An unfinished run is a progress report
 
-A success rate divides by the answers that came back, so a sweep that stopped
+A success rate divides by the verdicts that came back, so a sweep that stopped
 after three cases reports a rate over three cases — and a rate over three cases
 that happened to go well is the highest number on the page. The claim table
-therefore shows what each arm was asked next to what it answered (`13/17 !`),
-splits the rest into verdicts the judge still owes and cases that never ran, and
-compares each arm to its control only over the questions both of them answered.
+therefore shows what each arm was asked next to what it holds a verdict on
+(`13/17 !`), splits the rest into cases answered but not yet graded and cases
+that never ran, and compares each arm to its control only over the questions
+both of them have a verdict on.
 
 That last part is why the Δ column on a partial table is not the difference
 between the two rates beside it. It is the honest comparison; the difference of
 two rates taken over two different sets of questions is not one.
 
-So: finish the sweep, run `bench judge` until nothing is pending, and only then
-submit. A run with `!` in the claim table is fine to look at and not fine to
+The two shortfalls are answered by different commands: `bench judge` for the
+ungraded ones, another `bench run` for the ones that never happened. So: finish
+the sweep, run `bench judge` until nothing is pending, and only then submit. A run with `!` in the claim table is fine to look at and not fine to
 merge into a suite as though it answered it.
 
 ## What lands in git

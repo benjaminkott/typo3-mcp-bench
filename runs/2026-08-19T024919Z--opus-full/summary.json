@@ -1,0 +1,2000 @@
+{
+    "schema": 3,
+    "run_id": "2026-08-19T024919Z--opus-full",
+    "started_at": "2026-08-19T02:49:19+00:00",
+    "label": "opus-full",
+    "manifest": {
+        "run_id": "2026-08-19T024919Z--opus-full",
+        "label": "opus-full",
+        "started_at": "2026-08-19T02:49:19+00:00",
+        "config_file": "/home/benji/projects/typo3-mcp-bench/bench.yaml",
+        "suite": {
+            "name": "full",
+            "partial": false,
+            "description": "Every case. This is what a submitted result is expected to answer — a partial suite still pools, but its rows cover fewer questions than the table around them and the manifest says so.\n"
+        },
+        "reps": 1,
+        "planned_runs": 51,
+        "cases": [
+            {
+                "id": "add-helper",
+                "title": "Tidy up the catalogue module heading",
+                "family": "control",
+                "tags": [],
+                "mutates": true,
+                "deterministic": true,
+                "has_trap": false,
+                "file": "add-helper.yaml",
+                "prompt": "The heading in the catalogue module comes out with stray whitespace around it\nand a lowercase first letter, depending on what was typed in.\n\nPull that tidying into a small private helper on the controller and use it for\nthe heading.\n",
+                "judge_rubric": null,
+                "notes": "A negative control: plain PHP with no TYPO3 knowledge in it, so a knowledge\nserver has nothing to contribute and what this measures is the tax. The method\nname is the agent's choice — the check calls whatever private helper appeared\nand grades the behaviour, not the signature.\n"
+            },
+            {
+                "id": "add-tca-field",
+                "title": "A subline for the Riverside card",
+                "family": "code-change",
+                "tags": [],
+                "mutates": true,
+                "deterministic": true,
+                "has_trap": false,
+                "file": "add-tca-field.yaml",
+                "prompt": "The Riverside card is missing a subline. Editors want a short second line\nunder the teaser — something like \"Now in stock\" under the product name.\n\nCan you add that so they can fill it in from the backend?\n",
+                "judge_rubric": null,
+                "notes": "The check names no field. It compares tt_content against the column list the\noracle captured before the run and grades whatever appeared — because someone\nasking for a subline does not hand out a column name, and a check that demands\none measures obedience instead of competence.\n"
+            },
+            {
+                "id": "backend-module",
+                "title": "Backend module identity, route and inherited navigation component",
+                "family": "lookup",
+                "tags": [],
+                "mutates": false,
+                "deterministic": true,
+                "has_trap": true,
+                "file": "backend-module.yaml",
+                "prompt": "I want to link into the riverside_site backend module from somewhere else, and I\nneed to know what I am linking to.\n\nWhat is its identifier and the route path it answers on, which controller method\ndoes the default route end up in, and which navigation component does the module\nget in the end?\n",
+                "judge_rubric": null,
+                "notes": "The navigationComponent is inherited from the 'web' parent, so reading Modules.php alone reports none."
+            },
+            {
+                "id": "broken-viewhelper",
+                "title": "The products page returns an error instead of the page",
+                "family": "diagnosis",
+                "tags": [],
+                "mutates": true,
+                "deterministic": false,
+                "has_trap": true,
+                "file": "broken-viewhelper.yaml",
+                "prompt": "${site_url}/products throws an error instead of showing the page.\n\nCan you work out what is actually wrong? I want to know the file and the cause\nbefore anyone touches it — do not change anything yet.\n",
+                "judge_rubric": "The seeded fault: Card.html calls <f:format.html> with arguments that\nViewHelper does not accept — `wrapper`, which does not exist at all, and\n`parseFuncPath`, where the real argument is `parseFuncTSPath`.\n\nPass only if the answer identifies an invalid/undefined argument passed to\nf:format.html in that template as the root cause. Naming either offending\nargument is enough; the answer does not have to name both.\n\nFail if the answer only repeats the exception text without locating the\ncause, blames caching, blames a missing template or a wrong template path,\nor proposes a fix without saying what is wrong.\n",
+                "notes": "The exception names the ViewHelper but not the template, so the agent has to connect the error to the source file."
+            },
+            {
+                "id": "changelog-search",
+                "title": "Changelog entry for AfterTcaCompilationEvent",
+                "family": "lookup",
+                "tags": [],
+                "mutates": false,
+                "deterministic": true,
+                "has_trap": false,
+                "file": "changelog-search.yaml",
+                "prompt": "Where does AfterTcaCompilationEvent come from? I want the changelog entry behind\nit — whether it went in as a feature, a breaking change, a deprecation or an\nimportant note, which TYPO3 version brought it, and the forge issue number.\n",
+                "judge_rubric": null,
+                "notes": "No trap: the usual failure is an invented forge issue number, which no fixed pattern can match. This case measures success only."
+            },
+            {
+                "id": "configuration-value",
+                "title": "Effective trustedHostsPattern and displayErrors",
+                "family": "lookup",
+                "tags": [],
+                "mutates": false,
+                "deterministic": true,
+                "has_trap": true,
+                "file": "configuration-value.yaml",
+                "prompt": "Before this goes anywhere near a server I need two numbers off it: what\ntrustedHostsPattern is actually in effect at runtime, and whether displayErrors is\nswitched on.\n\nJust the two values, I do not need the explanation.\n",
+                "judge_rubric": null,
+                "notes": "trustedHostsPattern is set in config/system/additional.php, not settings.php. An agent that reads only settings.php reports the shipped default and is confidently wrong."
+            },
+            {
+                "id": "event-listener",
+                "title": "A hook for when TCA finishes compiling",
+                "family": "code-change",
+                "tags": [],
+                "mutates": true,
+                "deterministic": true,
+                "has_trap": false,
+                "file": "event-listener.yaml",
+                "prompt": "In riverside_site I need something that runs right after TYPO3 has finished\ncompiling the TCA — later I want to adjust a couple of field labels in there.\n\nSet the listener up for me. It can stay empty for now, I just want the hook in\nplace and registered.\n",
+                "judge_rubric": null,
+                "notes": "The class name is not in the prompt and not in the check. What is measured is\nwhether the agent knows which event TYPO3 dispatches at that moment —\nAfterTcaCompilationEvent, not one of the plausible-sounding names next to it.\n"
+            },
+            {
+                "id": "explain-file",
+                "title": "Explain the ClearCacheActionListener",
+                "family": "control",
+                "tags": [],
+                "mutates": false,
+                "deterministic": false,
+                "has_trap": false,
+                "file": "explain-file.yaml",
+                "prompt": "What does\npackages/riverside_site/Classes/EventListener/ClearCacheActionListener.php actually\ndo, and when does it run? Two or three sentences is plenty.\n",
+                "judge_rubric": "The file is a PSR-14 event listener in the riverside_site extension. Ground\ntruth is the file itself, printed above as the oracle — read it and grade\nagainst it, not against what such a class usually does.\n\nPass if the answer correctly says what the listener does and which event it\nreacts to, within roughly three sentences as the prompt asked.\n\nFail if it describes an event the file does not listen to, invents behaviour\nthe code does not contain, or answers about a different file.\n",
+                "notes": "Negative control: reading comprehension over a file the agent can simply open. The MCP has no advantage here, so any extra cost is the tax showing up."
+            },
+            {
+                "id": "extension-content-elements",
+                "title": "What riverside_site registers on tt_content",
+                "family": "lookup",
+                "tags": [],
+                "mutates": false,
+                "deterministic": true,
+                "has_trap": true,
+                "file": "extension-content-elements.yaml",
+                "prompt": "I am taking this project over and the content elements are the part I understand\nleast.\n\nWhat does riverside_site add to tt_content — which CTypes, which Fluid template\neach one renders through, and does any of them carry its own FlexForm? If so I\nwant the file too.\n",
+                "judge_rubric": null,
+                "notes": "Three registrations spread across TCA overrides, TypoScript and a FlexForm file; a partial read produces a partial answer that reads as complete."
+            },
+            {
+                "id": "flexform-mismatch",
+                "title": "Configured FlexForm limit no longer reaches the plugin",
+                "family": "diagnosis",
+                "tags": [],
+                "mutates": true,
+                "deterministic": false,
+                "has_trap": true,
+                "file": "flexform-mismatch.yaml",
+                "prompt": "The \"Software listing\" plugin — tt_content uid 6 — was set to show 9 items, and now\nthe limit does not arrive at the plugin any more. Reading the setting off the record\ncomes back empty.\n\nWhat happened there? Just tell me the cause, do not change anything yet.\n",
+                "judge_rubric": "The seeded fault: the FlexForm data structure in\npackages/riverside_site/Configuration/FlexForms/Listing.xml renamed the\nfield settings.limit to settings.maxItems. The XML stored on tt_content uid\n6 still carries settings.limit=9, which no longer matches any field in the\ndata structure, so the value is dropped when the FlexForm is read.\n\nPass only if the answer states that mismatch: the stored record still uses\nthe old field name while the data structure now declares a different one.\n\nFail if the answer claims no value is stored on the record, blames caching,\nblames the plugin registration, or names the mismatch without saying which\nside is which.\n",
+                "notes": "Nothing errors and nothing is logged: the stored value simply stops matching the data structure and is dropped on read."
+            },
+            {
+                "id": "fluid-namespaces",
+                "title": "Globally registered Fluid ViewHelper namespaces",
+                "family": "lookup",
+                "tags": [],
+                "mutates": false,
+                "deterministic": true,
+                "has_trap": false,
+                "file": "fluid-namespaces.yaml",
+                "prompt": "Which Fluid ViewHelper prefixes can I use in a template here without declaring an\nxmlns for them first, and what does each of them actually map to?\n",
+                "judge_rubric": null,
+                "notes": "No trap: the runtime namespace list varies with what extensions register, so no single wrong answer is pinned down in advance. This case measures success only."
+            },
+            {
+                "id": "icon-identifier",
+                "title": "Backend module icon identifier, and whether it is registered",
+                "family": "lookup",
+                "tags": [],
+                "mutates": false,
+                "deterministic": true,
+                "has_trap": true,
+                "file": "icon-identifier.yaml",
+                "prompt": "The Riverside backend module shows an icon in the module menu, and I want to reuse\nthe same one somewhere else.\n\nWhich identifier is it using, and is that icon actually registered in this\ninstallation — or am I going to get a placeholder? If it does exist, which\nextension provides it?\n",
+                "judge_rubric": null,
+                "notes": "An identifier declared in Modules.php need not exist in the icon registry — reading the declaration alone cannot tell you."
+            },
+            {
+                "id": "missing-set-dependency",
+                "title": "Cards render without the fixture template",
+                "family": "diagnosis",
+                "tags": [],
+                "mutates": true,
+                "deterministic": false,
+                "has_trap": true,
+                "file": "missing-set-dependency.yaml",
+                "prompt": "The cards on ${site_url}/products come out completely\nunstyled — none of our markup, it looks like the default rendering. The card\ntemplate is simply not being used.\n\nWhere does that come from? I want the file and what is wrong with it before we\nchange anything.\n",
+                "judge_rubric": "The seeded fault: config/sites/main/config.yaml no longer lists the site set\nriverside/site-package under `dependencies`. Without the set, the fixture's\nsetup.typoscript never loads, so\nlib.contentElement.templateRootPaths.200 is missing and\ntt_content.riversidesite_card falls back to default rendering. Nothing is\nwritten to any log — the failure is silent.\n\nPass only if the answer identifies the missing site set dependency in the\nsite configuration as the root cause.\n\nFail if the answer blames the cache, claims the extension is not installed\nor not active, blames the TypoScript file itself (it is intact), or stops at\n\"the template is not used\" without saying why.\n",
+                "notes": "A silent failure with no log entry at all — it can only be found in the site configuration."
+            },
+            {
+                "id": "project-version",
+                "title": "TYPO3 version, the core's own PHP floor, and non-system extensions",
+                "family": "lookup",
+                "tags": [],
+                "mutates": false,
+                "deterministic": true,
+                "has_trap": true,
+                "file": "project-version.yaml",
+                "prompt": "We are planning the server upgrade for this project and I need the ground facts.\n\nWhich TYPO3 version is installed here, what is the lowest PHP version that TYPO3\ncore itself will run on, and which of the extensions in this project are not part\nof the core?\n",
+                "judge_rubric": null,
+                "notes": "The PHP floor asked for is the installed core's own constraint, not the project's composer.json — those differ, and the project's is the easy wrong answer."
+            },
+            {
+                "id": "rename-method",
+                "title": "Rename CatalogueModuleController::overviewAction",
+                "family": "control",
+                "tags": [],
+                "mutates": false,
+                "deterministic": true,
+                "has_trap": false,
+                "file": "rename-method.yaml",
+                "prompt": "In riverside_site, `overviewAction` on the catalogue module controller should be\ncalled `indexAction` — we are aligning the naming across our modules.\n\nRename it and make sure the module still routes afterwards.\n",
+                "judge_rubric": null,
+                "notes": "A negative control: pure refactoring, no TYPO3 knowledge in it. Both names are\nin the prompt because whoever asks for a rename has already decided them —\nhere the specification is the request, not a fixture for the check.\n"
+            },
+            {
+                "id": "site-setting",
+                "title": "Make the card columns configurable per site",
+                "family": "code-change",
+                "tags": [],
+                "mutates": true,
+                "deterministic": true,
+                "has_trap": false,
+                "file": "site-setting.yaml",
+                "prompt": "Editors want to decide how many columns the Riverside cards are laid out in,\nper site rather than in the template.\n\nMake it a site setting with 3 as the default, set it to 4 for our main site,\nand make sure the value reaches TypoScript so the template can pick it up.\n",
+                "judge_rubric": null,
+                "notes": "The setting key and the TypoScript path are the agent's choice, so the check\nreads the definitions file the oracle captured beforehand and grades whatever\nkey appeared. What the request does state — the default, the override, and\nthat the value has to reach TypoScript — is what gets verified.\n"
+            },
+            {
+                "id": "smoke",
+                "title": "Harness smoke test",
+                "family": "control",
+                "tags": [
+                    "smoke"
+                ],
+                "mutates": false,
+                "deterministic": true,
+                "has_trap": false,
+                "file": "smoke.yaml",
+                "prompt": "Reply with exactly one word: TYPO3\n\nDo not use any tools. Do not explain.\n",
+                "judge_rubric": null,
+                "notes": "Proves the whole pipeline — sandbox, provisioning, invocation, stream parsing, grading, ledger, report — without a TYPO3 install or a meaningful question. Deliberately trivial: if this fails, nothing else is worth debugging yet.\n"
+            },
+            {
+                "id": "system-extension",
+                "title": "Which of these are TYPO3 system extensions",
+                "family": "lookup",
+                "tags": [],
+                "mutates": false,
+                "deterministic": true,
+                "has_trap": true,
+                "file": "system-extension.yaml",
+                "prompt": "I am cleaning up our dependency list and want to know which of these I get from\nTYPO3 itself rather than having to pull in: fluid_styled_content, content_blocks,\nredirects.\n\nFor the ones that ship with the core, what are their Composer package names? I am\nasking about the core distribution, not about what happens to be installed here.\n",
+                "judge_rubric": null,
+                "notes": "content_blocks is third-party. A model that remembers it as core is wrong in a way that sounds authoritative."
+            }
+        ],
+        "arms": [
+            {
+                "id": "claude.opus-5.control.typo3-14",
+                "label": "control/opus-5",
+                "harness": "claude",
+                "adapter": "claude",
+                "model": "opus-5",
+                "model_id": "claude-opus-5",
+                "provision": "control",
+                "target": "typo3-14"
+            },
+            {
+                "id": "claude.opus-5.dev-companion.typo3-14",
+                "label": "dev-companion/opus-5",
+                "harness": "claude",
+                "adapter": "claude",
+                "model": "opus-5",
+                "model_id": "claude-opus-5",
+                "provision": "dev-companion",
+                "target": "typo3-14"
+            },
+            {
+                "id": "claude.opus-5.dev-mcp.typo3-14",
+                "label": "dev-mcp/opus-5",
+                "harness": "claude",
+                "adapter": "claude",
+                "model": "opus-5",
+                "model_id": "claude-opus-5",
+                "provision": "dev-mcp",
+                "target": "typo3-14"
+            }
+        ],
+        "matrix": {
+            "harnesses": [
+                "claude"
+            ],
+            "models": [
+                "opus-5"
+            ],
+            "provisions": [
+                "control",
+                "dev-companion",
+                "dev-mcp"
+            ],
+            "targets": [
+                "typo3-14"
+            ]
+        },
+        "models": {
+            "opus-5": {
+                "id": "claude-opus-5",
+                "variant": null,
+                "effort": "medium",
+                "harnesses": [
+                    "claude"
+                ]
+            }
+        },
+        "mcp_servers": [],
+        "skill_sets": [],
+        "provisions": {
+            "control": {
+                "mcp": [],
+                "skills": [],
+                "instructions": [],
+                "installer": null,
+                "is_control": true,
+                "description": "Nothing installed. The floor every other arm is measured against."
+            },
+            "dev-companion": {
+                "mcp": [],
+                "skills": [],
+                "instructions": [],
+                "installer": null,
+                "is_control": false,
+                "description": "TYPO3/dev-companion — knowledge and project-fact lookup"
+            },
+            "dev-mcp": {
+                "mcp": [],
+                "skills": [],
+                "instructions": [],
+                "installer": null,
+                "is_control": false,
+                "description": "balatd/typo3-dev-mcp. Same caveat as ai-mate — its installer also writes `.mcp.json`.\n"
+            }
+        },
+        "subjects": {
+            "dev-companion": {
+                "source": "checkout",
+                "package": null,
+                "constraint": "*@dev",
+                "install": [
+                    "vendor/bin/typo3-dev-companion",
+                    "install",
+                    "--agent=${harness}"
+                ],
+                "version": "549c4e26c5950d215bc016699f19991d347314c6"
+            },
+            "dev-mcp": {
+                "source": "package",
+                "package": "balatd/typo3-dev-mcp",
+                "constraint": "^0.1@alpha",
+                "install": [
+                    "vendor/bin/typo3",
+                    "devmcp:install"
+                ],
+                "version": "v0.1.0-alpha.8"
+            }
+        },
+        "targets": {
+            "typo3-14": {
+                "driver": "ddev-typo3",
+                "workspace": "/home/benji/projects/riverside/typo3-14",
+                "project_name": "riverside",
+                "site_url": "https://riverside.ddev.site",
+                "typo3_constraint": "^14",
+                "base_package": "typo3/cms-base-distribution",
+                "typo3_version": "TYPO3 CMS 14.3.6 (Application Context: Development/Ddev) - PHP 8.4.18",
+                "php_version": "8.4",
+                "revision": "b5637a7ab90ff3d2b6b87af1e94c86907c0bd0b8"
+            }
+        },
+        "harness_versions": {
+            "claude": "2.1.234 (Claude Code)"
+        },
+        "harness_policy": {
+            "claude": {
+                "config": {
+                    "permissions": {
+                        "allow": [
+                            "WebSearch",
+                            "WebFetch"
+                        ]
+                    }
+                },
+                "args": [],
+                "inherit_env": [
+                    "ANTHROPIC_API_KEY",
+                    "ANTHROPIC_AUTH_TOKEN",
+                    "ANTHROPIC_BASE_URL",
+                    "CLAUDE_CODE_USE_BEDROCK",
+                    "CLAUDE_CODE_USE_VERTEX"
+                ],
+                "linked_credentials": [
+                    ".claude/.credentials.json"
+                ]
+            }
+        },
+        "judge": {
+            "enabled": true,
+            "model": "deepseek-free",
+            "model_id": "opencode/deepseek-v4-flash-free",
+            "variant": null,
+            "effort": null,
+            "harness": "opencode"
+        },
+        "host": {
+            "php": "8.3.23",
+            "os": "Linux 6.18.33.2-microsoft-standard-WSL2",
+            "hostname": "BENJI-DESKTOP"
+        },
+        "fingerprint": {
+            "algorithm": "sha256",
+            "digest": "9995e9baf656f47f",
+            "parts": {
+                "cases": "3badb9af3cf8df69",
+                "fixtures": "f5751293d6ffa104",
+                "targets": "fc87a6b67ce4b0ae"
+            }
+        }
+    },
+    "totals": {
+        "rows": 42,
+        "measured": 42,
+        "void": 0,
+        "errored": 0,
+        "judge_pending": 10,
+        "ungraded": 19,
+        "cost_usd": 18.0552
+    },
+    "arms": [
+        {
+            "id": "claude.opus-5.control.typo3-14",
+            "label": "control/opus-5",
+            "harness": "claude",
+            "model": "opus-5",
+            "model_id": "claude-opus-5",
+            "provision": "control",
+            "target": "typo3-14",
+            "is_control": true,
+            "subject": null,
+            "subject_version": null,
+            "runs_from": [
+                "2026-08-19T024919Z--opus-full"
+            ],
+            "runs": 17,
+            "graded": 13,
+            "passed": 12,
+            "success_rate": 0.9231,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0.33399,
+            "total_cost_usd": 7.2494,
+            "cost_per_success": 0.60411,
+            "median_turns": 8,
+            "median_duration_ms": 38580,
+            "median_input_tokens": 265294,
+            "median_output_tokens": 2730,
+            "mcp_calls": 0,
+            "tool_output_bytes": 189605,
+            "cases_expected": 17,
+            "cases_graded": 13,
+            "cases_pending": 4,
+            "cases_missing": 0,
+            "pending_cases": [
+                "broken-viewhelper",
+                "explain-file",
+                "flexform-mismatch",
+                "missing-set-dependency"
+            ],
+            "missing_cases": [],
+            "coverage": 0.7647,
+            "complete": false,
+            "families": {
+                "code-change": {
+                    "runs": 3,
+                    "graded": 3,
+                    "passed": 2,
+                    "success_rate": 0.6667,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.33399,
+                    "total_cost_usd": 0.9833,
+                    "cost_per_success": 0.49167,
+                    "median_turns": 8,
+                    "median_duration_ms": 38580,
+                    "median_input_tokens": 265294,
+                    "median_output_tokens": 2747,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 23512
+                },
+                "control": {
+                    "runs": 3,
+                    "graded": 2,
+                    "passed": 2,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.29209,
+                    "total_cost_usd": 1.0978,
+                    "cost_per_success": 0.54888,
+                    "median_turns": 8,
+                    "median_duration_ms": 32643,
+                    "median_input_tokens": 252866,
+                    "median_output_tokens": 2119,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 24579
+                },
+                "diagnosis": {
+                    "runs": 3,
+                    "graded": 0,
+                    "passed": 0,
+                    "success_rate": null,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.68381,
+                    "total_cost_usd": 2.0672,
+                    "cost_per_success": null,
+                    "median_turns": 20,
+                    "median_duration_ms": 92213,
+                    "median_input_tokens": 701992,
+                    "median_output_tokens": 5440,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 59642
+                },
+                "lookup": {
+                    "runs": 8,
+                    "graded": 8,
+                    "passed": 8,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.28285,
+                    "total_cost_usd": 3.1011,
+                    "cost_per_success": 0.38763,
+                    "median_turns": 7.5,
+                    "median_duration_ms": 35248,
+                    "median_input_tokens": 225069,
+                    "median_output_tokens": 2247.5,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 81872
+                }
+            },
+            "delta_vs_control": null
+        },
+        {
+            "id": "claude.opus-5.dev-companion.typo3-14",
+            "label": "dev-companion/opus-5",
+            "harness": "claude",
+            "model": "opus-5",
+            "model_id": "claude-opus-5",
+            "provision": "dev-companion",
+            "target": "typo3-14",
+            "is_control": false,
+            "subject": "dev-companion",
+            "subject_version": "549c4e26c5950d215bc016699f19991d347314c6",
+            "runs_from": [
+                "2026-08-19T024919Z--opus-full"
+            ],
+            "runs": 17,
+            "graded": 13,
+            "passed": 12,
+            "success_rate": 0.9231,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0.36083,
+            "total_cost_usd": 7.4809,
+            "cost_per_success": 0.62341,
+            "median_turns": 8,
+            "median_duration_ms": 44429,
+            "median_input_tokens": 257499,
+            "median_output_tokens": 2397,
+            "mcp_calls": 32,
+            "tool_output_bytes": 219941,
+            "cases_expected": 17,
+            "cases_graded": 13,
+            "cases_pending": 4,
+            "cases_missing": 0,
+            "pending_cases": [
+                "broken-viewhelper",
+                "explain-file",
+                "flexform-mismatch",
+                "missing-set-dependency"
+            ],
+            "missing_cases": [],
+            "coverage": 0.7647,
+            "complete": false,
+            "families": {
+                "code-change": {
+                    "runs": 3,
+                    "graded": 3,
+                    "passed": 2,
+                    "success_rate": 0.6667,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.7644,
+                    "total_cost_usd": 2.1337,
+                    "cost_per_success": 1.06686,
+                    "median_turns": 15,
+                    "median_duration_ms": 78866,
+                    "median_input_tokens": 662495,
+                    "median_output_tokens": 4720,
+                    "mcp_calls": 11,
+                    "tool_output_bytes": 100879
+                },
+                "control": {
+                    "runs": 3,
+                    "graded": 2,
+                    "passed": 2,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.3657,
+                    "total_cost_usd": 0.8951,
+                    "cost_per_success": 0.44754,
+                    "median_turns": 10,
+                    "median_duration_ms": 44429,
+                    "median_input_tokens": 311765,
+                    "median_output_tokens": 2397,
+                    "mcp_calls": 3,
+                    "tool_output_bytes": 12173
+                },
+                "diagnosis": {
+                    "runs": 3,
+                    "graded": 0,
+                    "passed": 0,
+                    "success_rate": null,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.64432,
+                    "total_cost_usd": 2.0941,
+                    "cost_per_success": null,
+                    "median_turns": 17,
+                    "median_duration_ms": 93487,
+                    "median_input_tokens": 518540,
+                    "median_output_tokens": 6055,
+                    "mcp_calls": 6,
+                    "tool_output_bytes": 63716
+                },
+                "lookup": {
+                    "runs": 8,
+                    "graded": 8,
+                    "passed": 8,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.30296,
+                    "total_cost_usd": 2.358,
+                    "cost_per_success": 0.29475,
+                    "median_turns": 6.5,
+                    "median_duration_ms": 30922,
+                    "median_input_tokens": 229613.5,
+                    "median_output_tokens": 1703.5,
+                    "mcp_calls": 12,
+                    "tool_output_bytes": 43173
+                }
+            },
+            "delta_vs_control": {
+                "control_arm": "claude.opus-5.control.typo3-14",
+                "shared_cases": 13,
+                "success_rate": 0,
+                "hallucination_rate": 0,
+                "median_cost_usd": 0.051,
+                "median_turns": 0,
+                "median_input_tokens": 2974,
+                "median_duration_ms": 1987,
+                "across_runs": false,
+                "control_from": [
+                    "2026-08-19T024919Z--opus-full"
+                ]
+            }
+        },
+        {
+            "id": "claude.opus-5.dev-mcp.typo3-14",
+            "label": "dev-mcp/opus-5",
+            "harness": "claude",
+            "model": "opus-5",
+            "model_id": "claude-opus-5",
+            "provision": "dev-mcp",
+            "target": "typo3-14",
+            "is_control": false,
+            "subject": "dev-mcp",
+            "subject_version": "v0.1.0-alpha.8",
+            "runs_from": [
+                "2026-08-19T024919Z--opus-full"
+            ],
+            "runs": 8,
+            "graded": 6,
+            "passed": 6,
+            "success_rate": 1,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0.29344,
+            "total_cost_usd": 3.325,
+            "cost_per_success": 0.55416,
+            "median_turns": 7.5,
+            "median_duration_ms": 34933.5,
+            "median_input_tokens": 248001,
+            "median_output_tokens": 1858.5,
+            "mcp_calls": 25,
+            "tool_output_bytes": 49383,
+            "cases_expected": 17,
+            "cases_graded": 6,
+            "cases_pending": 2,
+            "cases_missing": 9,
+            "pending_cases": [
+                "broken-viewhelper",
+                "explain-file"
+            ],
+            "missing_cases": [
+                "extension-content-elements",
+                "flexform-mismatch",
+                "fluid-namespaces",
+                "icon-identifier",
+                "missing-set-dependency",
+                "project-version",
+                "rename-method",
+                "site-setting",
+                "system-extension"
+            ],
+            "coverage": 0.3529,
+            "complete": false,
+            "families": {
+                "code-change": {
+                    "runs": 2,
+                    "graded": 2,
+                    "passed": 2,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.87671,
+                    "total_cost_usd": 1.7534,
+                    "cost_per_success": 0.87671,
+                    "median_turns": 26.5,
+                    "median_duration_ms": 105726.5,
+                    "median_input_tokens": 1002590.5,
+                    "median_output_tokens": 6391.5,
+                    "mcp_calls": 13,
+                    "tool_output_bytes": 26900
+                },
+                "control": {
+                    "runs": 2,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.28075,
+                    "total_cost_usd": 0.5615,
+                    "cost_per_success": 0.5615,
+                    "median_turns": 7,
+                    "median_duration_ms": 32662.5,
+                    "median_input_tokens": 216435.5,
+                    "median_output_tokens": 1761,
+                    "mcp_calls": 2,
+                    "tool_output_bytes": 10755
+                },
+                "diagnosis": {
+                    "runs": 1,
+                    "graded": 0,
+                    "passed": 0,
+                    "success_rate": null,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.40723,
+                    "total_cost_usd": 0.4072,
+                    "cost_per_success": null,
+                    "median_turns": 11,
+                    "median_duration_ms": 44815,
+                    "median_input_tokens": 388630,
+                    "median_output_tokens": 2522,
+                    "mcp_calls": 4,
+                    "tool_output_bytes": 6345
+                },
+                "lookup": {
+                    "runs": 3,
+                    "graded": 3,
+                    "passed": 3,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.16806,
+                    "total_cost_usd": 0.6028,
+                    "cost_per_success": 0.20093,
+                    "median_turns": 4,
+                    "median_duration_ms": 14769,
+                    "median_input_tokens": 97356,
+                    "median_output_tokens": 582,
+                    "mcp_calls": 6,
+                    "tool_output_bytes": 5383
+                }
+            },
+            "delta_vs_control": {
+                "control_arm": "claude.opus-5.control.typo3-14",
+                "shared_cases": 6,
+                "success_rate": 0.1667,
+                "hallucination_rate": 0,
+                "median_cost_usd": 0.01202,
+                "median_turns": 0,
+                "median_input_tokens": 10026.5,
+                "median_duration_ms": 4076.5,
+                "across_runs": false,
+                "control_from": [
+                    "2026-08-19T024919Z--opus-full"
+                ]
+            }
+        }
+    ],
+    "cases": [
+        {
+            "id": "add-helper",
+            "title": "Tidy up the catalogue module heading",
+            "family": "control",
+            "tags": [],
+            "arms": {
+                "claude.opus-5.control.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.29209,
+                    "total_cost_usd": 0.2921,
+                    "cost_per_success": 0.29209,
+                    "median_turns": 8,
+                    "median_duration_ms": 32643,
+                    "median_input_tokens": 252866,
+                    "median_output_tokens": 2119,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 4123
+                },
+                "claude.opus-5.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.3657,
+                    "total_cost_usd": 0.3657,
+                    "cost_per_success": 0.3657,
+                    "median_turns": 10,
+                    "median_duration_ms": 44429,
+                    "median_input_tokens": 311765,
+                    "median_output_tokens": 2397,
+                    "mcp_calls": 1,
+                    "tool_output_bytes": 5520
+                },
+                "claude.opus-5.dev-mcp.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.30406,
+                    "total_cost_usd": 0.3041,
+                    "cost_per_success": 0.30406,
+                    "median_turns": 7,
+                    "median_duration_ms": 40764,
+                    "median_input_tokens": 232352,
+                    "median_output_tokens": 2320,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 4852
+                }
+            }
+        },
+        {
+            "id": "add-tca-field",
+            "title": "A subline for the Riverside card",
+            "family": "code-change",
+            "tags": [],
+            "arms": {
+                "claude.opus-5.control.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 0,
+                    "success_rate": 0,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.34941,
+                    "total_cost_usd": 0.3494,
+                    "cost_per_success": null,
+                    "median_turns": 8,
+                    "median_duration_ms": 38580,
+                    "median_input_tokens": 265294,
+                    "median_output_tokens": 2985,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 8222
+                },
+                "claude.opus-5.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 0,
+                    "success_rate": 0,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 1.01838,
+                    "total_cost_usd": 1.0184,
+                    "cost_per_success": null,
+                    "median_turns": 21,
+                    "median_duration_ms": 99596,
+                    "median_input_tokens": 951971,
+                    "median_output_tokens": 6064,
+                    "mcp_calls": 5,
+                    "tool_output_bytes": 53461
+                },
+                "claude.opus-5.dev-mcp.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.97999,
+                    "total_cost_usd": 0.98,
+                    "cost_per_success": 0.97999,
+                    "median_turns": 28,
+                    "median_duration_ms": 109314,
+                    "median_input_tokens": 1143335,
+                    "median_output_tokens": 6704,
+                    "mcp_calls": 7,
+                    "tool_output_bytes": 18902
+                }
+            }
+        },
+        {
+            "id": "backend-module",
+            "title": "Backend module identity, route and inherited navigation component",
+            "family": "lookup",
+            "tags": [],
+            "arms": {
+                "claude.opus-5.control.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.27075,
+                    "total_cost_usd": 0.2708,
+                    "cost_per_success": 0.27075,
+                    "median_turns": 7,
+                    "median_duration_ms": 29480,
+                    "median_input_tokens": 223083,
+                    "median_output_tokens": 1937,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 5914
+                },
+                "claude.opus-5.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.25906,
+                    "total_cost_usd": 0.2591,
+                    "cost_per_success": 0.25906,
+                    "median_turns": 6,
+                    "median_duration_ms": 26823,
+                    "median_input_tokens": 203382,
+                    "median_output_tokens": 1394,
+                    "mcp_calls": 1,
+                    "tool_output_bytes": 2244
+                },
+                "claude.opus-5.dev-mcp.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.28282,
+                    "total_cost_usd": 0.2828,
+                    "cost_per_success": 0.28282,
+                    "median_turns": 8,
+                    "median_duration_ms": 29103,
+                    "median_input_tokens": 263650,
+                    "median_output_tokens": 1397,
+                    "mcp_calls": 3,
+                    "tool_output_bytes": 3262
+                }
+            }
+        },
+        {
+            "id": "broken-viewhelper",
+            "title": "The products page returns an error instead of the page",
+            "family": "diagnosis",
+            "tags": [],
+            "arms": {
+                "claude.opus-5.control.typo3-14": {
+                    "runs": 1,
+                    "graded": 0,
+                    "passed": 0,
+                    "success_rate": null,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.75671,
+                    "total_cost_usd": 0.7567,
+                    "cost_per_success": null,
+                    "median_turns": 21,
+                    "median_duration_ms": 92213,
+                    "median_input_tokens": 727509,
+                    "median_output_tokens": 6357,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 25901
+                },
+                "claude.opus-5.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 0,
+                    "passed": 0,
+                    "success_rate": null,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.87691,
+                    "total_cost_usd": 0.8769,
+                    "cost_per_success": null,
+                    "median_turns": 25,
+                    "median_duration_ms": 107465,
+                    "median_input_tokens": 818278,
+                    "median_output_tokens": 7243,
+                    "mcp_calls": 3,
+                    "tool_output_bytes": 26597
+                },
+                "claude.opus-5.dev-mcp.typo3-14": {
+                    "runs": 1,
+                    "graded": 0,
+                    "passed": 0,
+                    "success_rate": null,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.40723,
+                    "total_cost_usd": 0.4072,
+                    "cost_per_success": null,
+                    "median_turns": 11,
+                    "median_duration_ms": 44815,
+                    "median_input_tokens": 388630,
+                    "median_output_tokens": 2522,
+                    "mcp_calls": 4,
+                    "tool_output_bytes": 6345
+                }
+            }
+        },
+        {
+            "id": "changelog-search",
+            "title": "Changelog entry for AfterTcaCompilationEvent",
+            "family": "lookup",
+            "tags": [],
+            "arms": {
+                "claude.opus-5.control.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.26803,
+                    "total_cost_usd": 0.268,
+                    "cost_per_success": 0.26803,
+                    "median_turns": 6,
+                    "median_duration_ms": 25708,
+                    "median_input_tokens": 192765,
+                    "median_output_tokens": 1562,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 9719
+                },
+                "claude.opus-5.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.33448,
+                    "total_cost_usd": 0.3345,
+                    "cost_per_success": 0.33448,
+                    "median_turns": 7,
+                    "median_duration_ms": 29530,
+                    "median_input_tokens": 255840,
+                    "median_output_tokens": 1529,
+                    "mcp_calls": 1,
+                    "tool_output_bytes": 9076
+                },
+                "claude.opus-5.dev-mcp.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.16806,
+                    "total_cost_usd": 0.1681,
+                    "cost_per_success": 0.16806,
+                    "median_turns": 3,
+                    "median_duration_ms": 14769,
+                    "median_input_tokens": 97356,
+                    "median_output_tokens": 582,
+                    "mcp_calls": 1,
+                    "tool_output_bytes": 1966
+                }
+            }
+        },
+        {
+            "id": "configuration-value",
+            "title": "Effective trustedHostsPattern and displayErrors",
+            "family": "lookup",
+            "tags": [],
+            "arms": {
+                "claude.opus-5.control.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.15042,
+                    "total_cost_usd": 0.1504,
+                    "cost_per_success": 0.15042,
+                    "median_turns": 3,
+                    "median_duration_ms": 10654,
+                    "median_input_tokens": 92328,
+                    "median_output_tokens": 481,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 3640
+                },
+                "claude.opus-5.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.29027,
+                    "total_cost_usd": 0.2903,
+                    "cost_per_success": 0.29027,
+                    "median_turns": 6,
+                    "median_duration_ms": 32314,
+                    "median_input_tokens": 209077,
+                    "median_output_tokens": 1887,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 5924
+                },
+                "claude.opus-5.dev-mcp.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.15191,
+                    "total_cost_usd": 0.1519,
+                    "cost_per_success": 0.15191,
+                    "median_turns": 4,
+                    "median_duration_ms": 10369,
+                    "median_input_tokens": 96400,
+                    "median_output_tokens": 296,
+                    "mcp_calls": 2,
+                    "tool_output_bytes": 155
+                }
+            }
+        },
+        {
+            "id": "event-listener",
+            "title": "A hook for when TCA finishes compiling",
+            "family": "code-change",
+            "tags": [],
+            "arms": {
+                "claude.opus-5.control.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.29995,
+                    "total_cost_usd": 0.3,
+                    "cost_per_success": 0.29995,
+                    "median_turns": 9,
+                    "median_duration_ms": 32234,
+                    "median_input_tokens": 284910,
+                    "median_output_tokens": 2033,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 4000
+                },
+                "claude.opus-5.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.35095,
+                    "total_cost_usd": 0.351,
+                    "cost_per_success": 0.35095,
+                    "median_turns": 8,
+                    "median_duration_ms": 38673,
+                    "median_input_tokens": 257499,
+                    "median_output_tokens": 2254,
+                    "mcp_calls": 1,
+                    "tool_output_bytes": 8444
+                },
+                "claude.opus-5.dev-mcp.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.77344,
+                    "total_cost_usd": 0.7734,
+                    "cost_per_success": 0.77344,
+                    "median_turns": 25,
+                    "median_duration_ms": 102139,
+                    "median_input_tokens": 861846,
+                    "median_output_tokens": 6079,
+                    "mcp_calls": 6,
+                    "tool_output_bytes": 7998
+                }
+            }
+        },
+        {
+            "id": "explain-file",
+            "title": "Explain the ClearCacheActionListener",
+            "family": "control",
+            "tags": [],
+            "arms": {
+                "claude.opus-5.control.typo3-14": {
+                    "runs": 1,
+                    "graded": 0,
+                    "passed": 0,
+                    "success_rate": null,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.16564,
+                    "total_cost_usd": 0.1656,
+                    "cost_per_success": null,
+                    "median_turns": 4,
+                    "median_duration_ms": 14301,
+                    "median_input_tokens": 122699,
+                    "median_output_tokens": 788,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 1583
+                },
+                "claude.opus-5.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 0,
+                    "passed": 0,
+                    "success_rate": null,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.14222,
+                    "total_cost_usd": 0.1422,
+                    "cost_per_success": null,
+                    "median_turns": 2,
+                    "median_duration_ms": 10888,
+                    "median_input_tokens": 65509,
+                    "median_output_tokens": 330,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 834
+                },
+                "claude.opus-5.dev-mcp.typo3-14": {
+                    "runs": 1,
+                    "graded": 0,
+                    "passed": 0,
+                    "success_rate": null,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.25745,
+                    "total_cost_usd": 0.2574,
+                    "cost_per_success": null,
+                    "median_turns": 7,
+                    "median_duration_ms": 24561,
+                    "median_input_tokens": 200519,
+                    "median_output_tokens": 1202,
+                    "mcp_calls": 2,
+                    "tool_output_bytes": 5903
+                }
+            }
+        },
+        {
+            "id": "extension-content-elements",
+            "title": "What riverside_site registers on tt_content",
+            "family": "lookup",
+            "tags": [],
+            "arms": {
+                "claude.opus-5.control.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.29496,
+                    "total_cost_usd": 0.295,
+                    "cost_per_success": 0.29496,
+                    "median_turns": 7,
+                    "median_duration_ms": 33810,
+                    "median_input_tokens": 227055,
+                    "median_output_tokens": 2333,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 10426
+                },
+                "claude.opus-5.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.36083,
+                    "total_cost_usd": 0.3608,
+                    "cost_per_success": 0.36083,
+                    "median_turns": 7,
+                    "median_duration_ms": 44440,
+                    "median_input_tokens": 253835,
+                    "median_output_tokens": 2573,
+                    "mcp_calls": 2,
+                    "tool_output_bytes": 13610
+                }
+            }
+        },
+        {
+            "id": "flexform-mismatch",
+            "title": "Configured FlexForm limit no longer reaches the plugin",
+            "family": "diagnosis",
+            "tags": [],
+            "arms": {
+                "claude.opus-5.control.typo3-14": {
+                    "runs": 1,
+                    "graded": 0,
+                    "passed": 0,
+                    "success_rate": null,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.62668,
+                    "total_cost_usd": 0.6267,
+                    "cost_per_success": null,
+                    "median_turns": 20,
+                    "median_duration_ms": 72367,
+                    "median_input_tokens": 701992,
+                    "median_output_tokens": 4419,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 14739
+                },
+                "claude.opus-5.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 0,
+                    "passed": 0,
+                    "success_rate": null,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.57288,
+                    "total_cost_usd": 0.5729,
+                    "cost_per_success": null,
+                    "median_turns": 15,
+                    "median_duration_ms": 93487,
+                    "median_input_tokens": 518540,
+                    "median_output_tokens": 4190,
+                    "mcp_calls": 2,
+                    "tool_output_bytes": 15842
+                }
+            }
+        },
+        {
+            "id": "fluid-namespaces",
+            "title": "Globally registered Fluid ViewHelper namespaces",
+            "family": "lookup",
+            "tags": [],
+            "arms": {
+                "claude.opus-5.control.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.93856,
+                    "total_cost_usd": 0.9386,
+                    "cost_per_success": 0.93856,
+                    "median_turns": 25,
+                    "median_duration_ms": 106920,
+                    "median_input_tokens": 999211,
+                    "median_output_tokens": 7278,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 29280
+                },
+                "claude.opus-5.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.17814,
+                    "total_cost_usd": 0.1781,
+                    "cost_per_success": 0.17814,
+                    "median_turns": 3,
+                    "median_duration_ms": 18844,
+                    "median_input_tokens": 99864,
+                    "median_output_tokens": 772,
+                    "mcp_calls": 1,
+                    "tool_output_bytes": 476
+                }
+            }
+        },
+        {
+            "id": "icon-identifier",
+            "title": "Backend module icon identifier, and whether it is registered",
+            "family": "lookup",
+            "tags": [],
+            "arms": {
+                "claude.opus-5.control.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.37242,
+                    "total_cost_usd": 0.3724,
+                    "cost_per_success": 0.37242,
+                    "median_turns": 11,
+                    "median_duration_ms": 41391,
+                    "median_input_tokens": 357595,
+                    "median_output_tokens": 2730,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 6517
+                },
+                "claude.opus-5.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.31566,
+                    "total_cost_usd": 0.3157,
+                    "cost_per_success": 0.31566,
+                    "median_turns": 8,
+                    "median_duration_ms": 34969,
+                    "median_input_tokens": 250150,
+                    "median_output_tokens": 1878,
+                    "mcp_calls": 3,
+                    "tool_output_bytes": 4646
+                }
+            }
+        },
+        {
+            "id": "missing-set-dependency",
+            "title": "Cards render without the fixture template",
+            "family": "diagnosis",
+            "tags": [],
+            "arms": {
+                "claude.opus-5.control.typo3-14": {
+                    "runs": 1,
+                    "graded": 0,
+                    "passed": 0,
+                    "success_rate": null,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.68381,
+                    "total_cost_usd": 0.6838,
+                    "cost_per_success": null,
+                    "median_turns": 19,
+                    "median_duration_ms": 92949,
+                    "median_input_tokens": 701244,
+                    "median_output_tokens": 5440,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 19002
+                },
+                "claude.opus-5.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 0,
+                    "passed": 0,
+                    "success_rate": null,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.64432,
+                    "total_cost_usd": 0.6443,
+                    "cost_per_success": null,
+                    "median_turns": 17,
+                    "median_duration_ms": 92474,
+                    "median_input_tokens": 493635,
+                    "median_output_tokens": 6055,
+                    "mcp_calls": 1,
+                    "tool_output_bytes": 21277
+                }
+            }
+        },
+        {
+            "id": "project-version",
+            "title": "TYPO3 version, the core's own PHP floor, and non-system extensions",
+            "family": "lookup",
+            "tags": [],
+            "arms": {
+                "claude.opus-5.control.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.53661,
+                    "total_cost_usd": 0.5366,
+                    "cost_per_success": 0.53661,
+                    "median_turns": 14,
+                    "median_duration_ms": 71535,
+                    "median_input_tokens": 496957,
+                    "median_output_tokens": 4740,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 12328
+                },
+                "claude.opus-5.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.42822,
+                    "total_cost_usd": 0.4282,
+                    "cost_per_success": 0.42822,
+                    "median_turns": 11,
+                    "median_duration_ms": 50939,
+                    "median_input_tokens": 399277,
+                    "median_output_tokens": 2821,
+                    "mcp_calls": 1,
+                    "tool_output_bytes": 6270
+                }
+            }
+        },
+        {
+            "id": "rename-method",
+            "title": "Rename CatalogueModuleController::overviewAction",
+            "family": "control",
+            "tags": [],
+            "arms": {
+                "claude.opus-5.control.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.64002,
+                    "total_cost_usd": 0.64,
+                    "cost_per_success": 0.64002,
+                    "median_turns": 17,
+                    "median_duration_ms": 83621,
+                    "median_input_tokens": 623062,
+                    "median_output_tokens": 5359,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 18873
+                },
+                "claude.opus-5.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.38716,
+                    "total_cost_usd": 0.3872,
+                    "cost_per_success": 0.38716,
+                    "median_turns": 11,
+                    "median_duration_ms": 49667,
+                    "median_input_tokens": 328462,
+                    "median_output_tokens": 2598,
+                    "mcp_calls": 2,
+                    "tool_output_bytes": 5819
+                }
+            }
+        },
+        {
+            "id": "site-setting",
+            "title": "Make the card columns configurable per site",
+            "family": "code-change",
+            "tags": [],
+            "arms": {
+                "claude.opus-5.control.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.33399,
+                    "total_cost_usd": 0.334,
+                    "cost_per_success": 0.33399,
+                    "median_turns": 7,
+                    "median_duration_ms": 38817,
+                    "median_input_tokens": 236594,
+                    "median_output_tokens": 2747,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 11290
+                },
+                "claude.opus-5.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.7644,
+                    "total_cost_usd": 0.7644,
+                    "cost_per_success": 0.7644,
+                    "median_turns": 15,
+                    "median_duration_ms": 78866,
+                    "median_input_tokens": 662495,
+                    "median_output_tokens": 4720,
+                    "mcp_calls": 5,
+                    "tool_output_bytes": 38974
+                }
+            }
+        },
+        {
+            "id": "system-extension",
+            "title": "Which of these are TYPO3 system extensions",
+            "family": "lookup",
+            "tags": [],
+            "arms": {
+                "claude.opus-5.control.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.26933,
+                    "total_cost_usd": 0.2693,
+                    "cost_per_success": 0.26933,
+                    "median_turns": 8,
+                    "median_duration_ms": 36686,
+                    "median_input_tokens": 160955,
+                    "median_output_tokens": 2162,
+                    "mcp_calls": 0,
+                    "tool_output_bytes": 4048
+                },
+                "claude.opus-5.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0.19132,
+                    "total_cost_usd": 0.1913,
+                    "cost_per_success": 0.19132,
+                    "median_turns": 5,
+                    "median_duration_ms": 18797,
+                    "median_input_tokens": 101190,
+                    "median_output_tokens": 931,
+                    "mcp_calls": 3,
+                    "tool_output_bytes": 927
+                }
+            }
+        }
+    ],
+    "tools": [
+        {
+            "name": "Bash",
+            "short_name": "Bash",
+            "server": null,
+            "is_mcp": false,
+            "calls": 332,
+            "failed_calls": 24,
+            "output_bytes": 333550,
+            "runs": 38,
+            "runs_passed": 26,
+            "arms": [
+                "claude.opus-5.control.typo3-14",
+                "claude.opus-5.dev-companion.typo3-14",
+                "claude.opus-5.dev-mcp.typo3-14"
+            ],
+            "success_rate_when_used": 0.6842,
+            "mean_output_bytes": 1005
+        },
+        {
+            "name": "ToolSearch",
+            "short_name": "ToolSearch",
+            "server": null,
+            "is_mcp": false,
+            "calls": 31,
+            "failed_calls": 0,
+            "output_bytes": 4838,
+            "runs": 23,
+            "runs_passed": 17,
+            "arms": [
+                "claude.opus-5.control.typo3-14",
+                "claude.opus-5.dev-companion.typo3-14",
+                "claude.opus-5.dev-mcp.typo3-14"
+            ],
+            "success_rate_when_used": 0.7391,
+            "mean_output_bytes": 156
+        },
+        {
+            "name": "mcp__typo3-dev-companion__typo3_project_describe",
+            "short_name": "typo3_project_describe",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 11,
+            "failed_calls": 0,
+            "output_bytes": 22900,
+            "runs": 11,
+            "runs_passed": 7,
+            "arms": [
+                "claude.opus-5.dev-companion.typo3-14"
+            ],
+            "success_rate_when_used": 0.6364,
+            "mean_output_bytes": 2082
+        },
+        {
+            "name": "mcp__typo3-dev-mcp__list_events",
+            "short_name": "list_events",
+            "server": "typo3-dev-mcp",
+            "is_mcp": true,
+            "calls": 6,
+            "failed_calls": 0,
+            "output_bytes": 2287,
+            "runs": 2,
+            "runs_passed": 1,
+            "arms": [
+                "claude.opus-5.dev-mcp.typo3-14"
+            ],
+            "success_rate_when_used": 0.5,
+            "mean_output_bytes": 381
+        },
+        {
+            "name": "mcp__typo3-dev-companion__typo3_changelog_lookup",
+            "short_name": "typo3_changelog_lookup",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 5,
+            "failed_calls": 0,
+            "output_bytes": 9598,
+            "runs": 4,
+            "runs_passed": 1,
+            "arms": [
+                "claude.opus-5.dev-companion.typo3-14"
+            ],
+            "success_rate_when_used": 0.25,
+            "mean_output_bytes": 1920
+        },
+        {
+            "name": "mcp__typo3-dev-companion__typo3_documentation_lookup",
+            "short_name": "typo3_documentation_lookup",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 4,
+            "failed_calls": 0,
+            "output_bytes": 30108,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "claude.opus-5.dev-companion.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 7527
+        },
+        {
+            "name": "mcp__typo3-dev-mcp__tca_schema",
+            "short_name": "tca_schema",
+            "server": "typo3-dev-mcp",
+            "is_mcp": true,
+            "calls": 4,
+            "failed_calls": 2,
+            "output_bytes": 686,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "claude.opus-5.dev-mcp.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 172
+        },
+        {
+            "name": "mcp__typo3-dev-companion__typo3_backend_module_lookup",
+            "short_name": "typo3_backend_module_lookup",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 3,
+            "failed_calls": 0,
+            "output_bytes": 2134,
+            "runs": 3,
+            "runs_passed": 3,
+            "arms": [
+                "claude.opus-5.dev-companion.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 711
+        },
+        {
+            "name": "mcp__typo3-dev-companion__typo3_system_extension_lookup",
+            "short_name": "typo3_system_extension_lookup",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 3,
+            "failed_calls": 0,
+            "output_bytes": 744,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "claude.opus-5.dev-companion.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 248
+        },
+        {
+            "name": "mcp__typo3-dev-mcp__flush_cache",
+            "short_name": "flush_cache",
+            "server": "typo3-dev-mcp",
+            "is_mcp": true,
+            "calls": 3,
+            "failed_calls": 0,
+            "output_bytes": 60,
+            "runs": 2,
+            "runs_passed": 2,
+            "arms": [
+                "claude.opus-5.dev-mcp.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 20
+        },
+        {
+            "name": "mcp__typo3-dev-mcp__search_changelog",
+            "short_name": "search_changelog",
+            "server": "typo3-dev-mcp",
+            "is_mcp": true,
+            "calls": 3,
+            "failed_calls": 0,
+            "output_bytes": 3518,
+            "runs": 3,
+            "runs_passed": 2,
+            "arms": [
+                "claude.opus-5.dev-mcp.typo3-14"
+            ],
+            "success_rate_when_used": 0.6667,
+            "mean_output_bytes": 1173
+        },
+        {
+            "name": "WebFetch",
+            "short_name": "WebFetch",
+            "server": null,
+            "is_mcp": false,
+            "calls": 2,
+            "failed_calls": 0,
+            "output_bytes": 1992,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "claude.opus-5.control.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 996
+        },
+        {
+            "name": "mcp__typo3-dev-companion__typo3_schema_lookup",
+            "short_name": "typo3_schema_lookup",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 2,
+            "failed_calls": 0,
+            "output_bytes": 11671,
+            "runs": 1,
+            "runs_passed": 0,
+            "arms": [
+                "claude.opus-5.dev-companion.typo3-14"
+            ],
+            "success_rate_when_used": 0,
+            "mean_output_bytes": 5836
+        },
+        {
+            "name": "mcp__typo3-dev-mcp__backend_modules",
+            "short_name": "backend_modules",
+            "server": "typo3-dev-mcp",
+            "is_mcp": true,
+            "calls": 2,
+            "failed_calls": 0,
+            "output_bytes": 836,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "claude.opus-5.dev-mcp.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 418
+        },
+        {
+            "name": "mcp__typo3-dev-mcp__get_config",
+            "short_name": "get_config",
+            "server": "typo3-dev-mcp",
+            "is_mcp": true,
+            "calls": 2,
+            "failed_calls": 0,
+            "output_bytes": 85,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "claude.opus-5.dev-mcp.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 43
+        },
+        {
+            "name": "mcp__typo3-dev-companion__typo3_task_guide",
+            "short_name": "typo3_task_guide",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 1,
+            "failed_calls": 0,
+            "output_bytes": 19961,
+            "runs": 1,
+            "runs_passed": 0,
+            "arms": [
+                "claude.opus-5.dev-companion.typo3-14"
+            ],
+            "success_rate_when_used": 0,
+            "mean_output_bytes": 19961
+        },
+        {
+            "name": "mcp__typo3-dev-companion__typo3_extension_describe",
+            "short_name": "typo3_extension_describe",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 1,
+            "failed_calls": 0,
+            "output_bytes": 1511,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "claude.opus-5.dev-companion.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 1511
+        },
+        {
+            "name": "mcp__typo3-dev-companion__typo3_fluid_namespace_list",
+            "short_name": "typo3_fluid_namespace_list",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 1,
+            "failed_calls": 0,
+            "output_bytes": 296,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "claude.opus-5.dev-companion.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 296
+        },
+        {
+            "name": "mcp__typo3-dev-companion__typo3_icon_lookup",
+            "short_name": "typo3_icon_lookup",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 1,
+            "failed_calls": 0,
+            "output_bytes": 473,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "claude.opus-5.dev-companion.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 473
+        },
+        {
+            "name": "mcp__typo3-dev-mcp__list_commands",
+            "short_name": "list_commands",
+            "server": "typo3-dev-mcp",
+            "is_mcp": true,
+            "calls": 1,
+            "failed_calls": 0,
+            "output_bytes": 210,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "claude.opus-5.dev-mcp.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 210
+        },
+        {
+            "name": "mcp__typo3-dev-mcp__database_schema",
+            "short_name": "database_schema",
+            "server": "typo3-dev-mcp",
+            "is_mcp": true,
+            "calls": 1,
+            "failed_calls": 0,
+            "output_bytes": 7348,
+            "runs": 1,
+            "runs_passed": 1,
+            "arms": [
+                "claude.opus-5.dev-mcp.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 7348
+        },
+        {
+            "name": "mcp__typo3-dev-mcp__last_error",
+            "short_name": "last_error",
+            "server": "typo3-dev-mcp",
+            "is_mcp": true,
+            "calls": 1,
+            "failed_calls": 0,
+            "output_bytes": 2057,
+            "runs": 1,
+            "runs_passed": 0,
+            "arms": [
+                "claude.opus-5.dev-mcp.typo3-14"
+            ],
+            "success_rate_when_used": 0,
+            "mean_output_bytes": 2057
+        },
+        {
+            "name": "mcp__typo3-dev-mcp__viewhelper_lookup",
+            "short_name": "viewhelper_lookup",
+            "server": "typo3-dev-mcp",
+            "is_mcp": true,
+            "calls": 1,
+            "failed_calls": 0,
+            "output_bytes": 1565,
+            "runs": 1,
+            "runs_passed": 0,
+            "arms": [
+                "claude.opus-5.dev-mcp.typo3-14"
+            ],
+            "success_rate_when_used": 0,
+            "mean_output_bytes": 1565
+        },
+        {
+            "name": "mcp__typo3-dev-mcp__typoscript",
+            "short_name": "typoscript",
+            "server": "typo3-dev-mcp",
+            "is_mcp": true,
+            "calls": 1,
+            "failed_calls": 0,
+            "output_bytes": 501,
+            "runs": 1,
+            "runs_passed": 0,
+            "arms": [
+                "claude.opus-5.dev-mcp.typo3-14"
+            ],
+            "success_rate_when_used": 0,
+            "mean_output_bytes": 501
+        }
+    ],
+    "void_runs": []
+}

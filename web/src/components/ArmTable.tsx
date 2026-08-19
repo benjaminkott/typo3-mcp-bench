@@ -21,12 +21,17 @@ import { deltaPercent, duration, money, percent, tokens, tone, usd } from '../fo
  * schema and one that makes the model answer at three times the length are
  * different problems arriving on the same bill.
  *
- * Coverage comes before any of it. A success rate divides by what came back, so
- * an arm that answered one question of seventeen and got it right reads as a
+ * Coverage comes before any of it. A success rate divides by the verdicts that
+ * came back, so an arm holding one verdict of seventeen questions reads as a
  * perfect score — the most flattering number on the page produced by the least
- * evidence. The answered column and the partial marker are what stop that being
+ * evidence. The verdicts column and the partial marker are what stop that being
  * read as a result, row by row; what it means for the table as a whole is said
  * once above it, in the provisional caveat, rather than a second time here.
+ *
+ * Verdicts rather than answers, because the two shortfalls behind a partial row
+ * are different: a question can be answered and still ungraded, and telling an
+ * arm that answered everything that it answered less than it was asked is the
+ * kind of wrong that costs the rest of the page its credibility.
  */
 export function ArmTable({ arms }: { arms: ArmSummary[] }) {
     if (arms.length === 0) {
@@ -40,7 +45,7 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                     <tr>
                         <th>Arm</th>
                         <th className="num">
-                            Answered<span className="th-sub">of asked</span>
+                            Verdicts<span className="th-sub">of asked</span>
                         </th>
                         <th className="num">
                             Passed<span className="th-sub">of graded</span>
@@ -103,7 +108,7 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                                 {!arm.complete && (
                                     <span
                                         className="pill pill-warn"
-                                        title={unanswered(arm)}
+                                        title={outstanding(arm)}
                                     >
                                         partial
                                     </span>
@@ -155,10 +160,10 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
 }
 
 /** What is still owed on an arm, said in the two ways it gets fixed. */
-function unanswered(arm: ArmSummary): string {
+function outstanding(arm: ArmSummary): string {
     const parts = []
     if (arm.cases_pending > 0) {
-        parts.push(`${arm.cases_pending} awaiting a verdict: ${arm.pending_cases.join(', ')}`)
+        parts.push(`${arm.cases_pending} answered, awaiting a verdict: ${arm.pending_cases.join(', ')}`)
     }
     if (arm.cases_missing > 0) {
         parts.push(`${arm.cases_missing} not run: ${arm.missing_cases.join(', ')}`)

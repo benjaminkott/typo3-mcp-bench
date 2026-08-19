@@ -1,5 +1,5 @@
 {
-    "schema": 2,
+    "schema": 3,
     "run_id": "2026-08-19T000043Z--tool-shakedown",
     "started_at": "2026-08-19T00:00:43+00:00",
     "label": "tool-shakedown",
@@ -254,7 +254,7 @@
         "void": 0,
         "errored": 0,
         "judge_pending": 0,
-        "unanswered": 0,
+        "ungraded": 0,
         "cost_usd": 0
     },
     "arms": [

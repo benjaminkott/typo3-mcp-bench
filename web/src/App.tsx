@@ -525,29 +525,41 @@ function SuiteView({
  * it, saying the same thing twice.
  */
 function Provisional({ run, planned }: { run: RunSummary; planned: number | null }) {
-    const missing = planned !== null ? planned - run.totals.rows : 0
     const pending = run.totals.judge_pending
+    // Two shortfalls, never reported as one: a pending row was answered and is
+    // waiting on the judge, a missing one was never put to the agent. Rolled
+    // together they tell an arm that answered every question that it did not.
+    //
+    // A submission knows how many rows it planned, which counts an arm that
+    // produced nothing at all; a suite has no single plan, so there the count
+    // comes from the arms, which can only see the arms that ran.
+    const unrun =
+        planned !== null ? planned - run.totals.rows : run.arms.reduce((sum, arm) => sum + arm.cases_missing, 0)
     const partial = run.arms.filter((arm) => !arm.complete).length
-    if (missing <= 0 && pending <= 0 && partial <= 0) {
+    if (unrun <= 0 && pending <= 0 && partial <= 0) {
         return null
     }
+
+    const arms = partial === run.arms.length ? 'Every arm' : `${partial} of ${run.arms.length} arms`
+    // "Every arm holds", "1 of 4 arms holds", "3 of 4 arms hold" — the subject
+    // is the count, not the word "arms".
+    const holds = partial === 1 || partial === run.arms.length ? 'holds' : 'hold'
 
     return (
         <p className="caveat">
             <strong>Provisional.</strong>{' '}
-            {missing > 0 && `${missing} of ${planned} planned rows have not run yet. `}
+            {unrun > 0 && `${unrun} planned ${unrun === 1 ? 'row has' : 'rows have'} not run yet. `}
             {pending > 0 && (
                 <>
                     {pending} recorded {pending === 1 ? 'row is' : 'rows are'} still awaiting the judge —{' '}
-                    <code>bench judge</code> grades {pending === 1 ? 'it' : 'them'}.{' '}
+                    <code>bench judge</code> {pending === 1 ? 'grades it' : 'grades them'}.{' '}
                 </>
             )}
             {partial > 0 && (
                 <>
-                    {partial === run.arms.length ? 'Every arm' : `${partial} of ${run.arms.length} arms`} answered
-                    less than the suite asks, so {partial === 1 ? 'that rate is' : 'those rates are'} a progress report
-                    rather than a result — and each Δ is taken only over the cases the arm and its control both
-                    answered.
+                    {arms} {holds} a verdict on less of the suite than was
+                    asked, so {partial === 1 ? 'that rate is' : 'those rates are'} a progress report rather than a
+                    result — and each Δ is taken only over the cases the arm and its control both have a verdict on.
                 </>
             )}
         </p>

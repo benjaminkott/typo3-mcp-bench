@@ -273,22 +273,26 @@ void runs in their own section so they are visible rather than merely absent.
 ### A rate says what came back, so the coverage is shown beside it
 
 A success rate divides passes by verdicts, which is the only honest denominator
-— an unanswered question is not a failure of the thing under test, and counting
-it as one would move the number the benchmark exists to establish.
+— a question with no verdict is not a failure of the thing under test, and
+counting it as one would move the number the benchmark exists to establish.
 
 But that denominator is also what makes an interrupted sweep flattering. An arm
-that answered one question of seventeen and got it right shows a perfect score,
-produced by the least evidence on the page. So every arm carries what it was
-asked (`cases_expected`, taken from the manifest and from the targets each case
-applies to) against what it answered, split into the two ways an answer goes
-missing: `cases_pending` is a verdict the judge still owes, `cases_missing` is a
-run that has not happened or could not be measured. `complete` is false while
-either is non-zero, and both tables mark the row.
+holding one verdict of seventeen questions shows a perfect score, produced by
+the least evidence on the page. So every arm carries what it was asked
+(`cases_expected`, taken from the manifest and from the targets each case
+applies to) against what it holds a verdict on, split into the two ways a
+verdict goes missing: `cases_pending` was answered and is waiting on the judge,
+`cases_missing` was never put to the agent or could not be measured. They are
+named apart everywhere they are shown, because they are fixed by different
+commands and because an arm that answered everything has not fallen short of
+anything the agent was asked to do. `complete` is false while either is
+non-zero, and both tables mark the row.
 
 The delta against the control follows from the same fact. It is computed over
-the cases *both* arms answered, and reports how many that is. Subtracting two
-rates taken over different sets of questions is not a comparison: it lets an arm
-that answered one easy case beat a control that answered all of them.
+the cases *both* arms hold a verdict on, and reports how many that is.
+Subtracting two rates taken over different sets of questions is not a
+comparison: it lets an arm with a single verdict on an easy case beat a control
+with all of them.
 
 ### Medians, not means
 
