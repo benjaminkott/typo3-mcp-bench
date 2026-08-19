@@ -64,7 +64,9 @@ body {
     padding: 0 24px 96px;
 }
 
-header {
+/* The bar at the top of the page. Scoped, because an attempt's head is a
+   <header> as well and has no business wearing the site bar's spacing. */
+.app > header {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -234,6 +236,22 @@ tbody tr:last-child td {
 
 .arm-name {
     font-weight: 600;
+}
+
+/* Ten columns of stacked figures, each with room to breathe, is wider than a
+   screen. The stacking already keeps a row readable at close quarters, so the
+   gutters are what gives. */
+table.claim th,
+table.claim td {
+    padding: 9px 10px;
+}
+
+/* The identity of an arm is four facts and is the widest thing in the row, so
+   it is the one cell allowed to wrap. Every other column holds a figure, and a
+   figure broken across two lines is a figure misread. */
+table.claim td:first-child {
+    max-width: 15ch;
+    white-space: normal;
 }
 
 /* A second line under a figure, for the prices and sizes that belong with it
@@ -816,13 +834,25 @@ tbody tr:last-child td {
     margin-bottom: 20px;
 }
 
+/*
+ * One rhythm inside the card: every block is 16 from the next, and the last one
+ * sits on the card's own padding rather than adding to it.
+ */
+.attempt > * {
+    margin-bottom: 16px;
+}
+
+.attempt > :last-child {
+    margin-bottom: 0;
+}
+
 .attempt-head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
-    padding-bottom: 14px;
+    padding: 0 0 14px;
     border-bottom: 1px solid var(--border);
 }
 
@@ -838,7 +868,7 @@ tbody tr:last-child td {
 }
 
 .attempt-cost {
-    margin: 14px 0 16px;
+    margin-top: 0;
     font-size: 13px;
 }
 
@@ -848,10 +878,6 @@ tbody tr:last-child td {
 .attempt .empty {
     background: var(--bg);
     border-color: var(--border-strong);
-}
-
-.block-open {
-    margin: 0 0 10px;
 }
 
 .block-open h4,
@@ -893,7 +919,7 @@ tbody tr:last-child td {
 
 .checks {
     list-style: none;
-    margin: 0 0 12px;
+    margin-top: 0;
     padding: 0;
     display: grid;
     gap: 10px;
@@ -977,7 +1003,7 @@ tbody tr:last-child td {
 }
 
 .changed {
-    margin: 0;
+    margin: 0 0 10px;
     padding: 0;
     list-style: none;
     font-size: 13px;
@@ -1079,18 +1105,50 @@ tbody tr:last-child td {
     font-variant-numeric: tabular-nums;
 }
 
-/* Spans the row rather than sitting in a column: an answer is paragraphs, and
-   a column wide enough for one would leave the other three unreadable. */
+/*
+ * Spans the row rather than sitting in a column: an answer is paragraphs, and a
+ * column wide enough for one would leave the other three unreadable. It starts
+ * at the name's column rather than the number's, so it reads as belonging to
+ * the call above it instead of starting a new one.
+ */
 .step-out {
-    grid-column: 1 / -1;
-    margin-top: 4px;
+    grid-column: 2 / -1;
+    margin-top: 6px;
 }
 
+/* Sized as something to press: the default marker on a muted 12px line is a
+   target the eye has to find and the pointer has to hit exactly. */
 .step-out > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    width: fit-content;
+    margin-left: -9px;
+    padding: 4px 9px;
+    border-radius: 5px;
     color: var(--text-muted);
     cursor: pointer;
-    padding: 2px 0;
     font-size: 12px;
+    list-style: none;
+}
+
+.step-out > summary::-webkit-details-marker {
+    display: none;
+}
+
+.step-out > summary::before {
+    content: '▸';
+    font-size: 10px;
+    line-height: 1;
+}
+
+.step-out[open] > summary::before {
+    content: '▾';
+}
+
+.step-out > summary:hover {
+    background: var(--bg-raised);
+    color: var(--text);
 }
 
 .step-out > pre {
@@ -1115,6 +1173,8 @@ tbody tr:last-child td {
  */
 .fold {
     margin: 0 0 12px;
+    /* Folds stacked on one card read as one group, so they sit closer to each
+       other than to the blocks around them. */
     background: var(--bg);
     border: 1px solid var(--border-strong);
     border-radius: var(--radius);

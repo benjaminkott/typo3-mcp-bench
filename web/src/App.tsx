@@ -476,7 +476,7 @@ function SuiteView({
             <section>
                 <h2>Claim table</h2>
                 <Provisional run={suite} planned={null} />
-                <ArmTable arms={arms} />
+                <ArmTable arms={arms} pooled />
             </section>
 
             <section>

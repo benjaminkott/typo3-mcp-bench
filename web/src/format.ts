@@ -38,6 +38,13 @@ export function tokens(value: number | null | undefined): string {
     if (value === null || value === undefined) {
         return '—'
     }
+    // Millions get their own step. A suite total runs to seven figures, and
+    // "6666.1k" is four digits the reader has to divide before it means
+    // anything.
+    if (value >= 1_000_000) {
+        return `${(value / 1_000_000).toFixed(1)}M`
+    }
+
     return value >= 1000 ? `${(value / 1000).toFixed(1)}k` : String(Math.round(value))
 }
 

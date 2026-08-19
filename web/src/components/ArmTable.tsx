@@ -16,6 +16,10 @@ import { deltaPercent, duration, money, percent, tokens, tone, usd } from '../fo
  * one *passing* case costs — so each carries its own unit where it stands,
  * rather than in a header the eye has left behind.
  *
+ * Which is why the headings stay short. A stacked column that also spells its
+ * contents out above sets the column's width by a label nobody reads twice, and
+ * the widest thing in the table becomes the part of it that carries no number.
+ *
  * Money is not the only price. Time sits with the turns it took because a tool
  * that leaves success unchanged and doubles how long an answer takes has not
  * broken even, and nothing else on the page would say so. Tokens are shown as
@@ -46,14 +50,14 @@ import { deltaPercent, duration, money, percent, tokens, tone, usd } from '../fo
  * arm that answered everything that it answered less than it was asked is the
  * kind of wrong that costs the rest of the page its credibility.
  */
-export function ArmTable({ arms }: { arms: ArmSummary[] }) {
+export function ArmTable({ arms, pooled = false }: { arms: ArmSummary[]; pooled?: boolean }) {
     if (arms.length === 0) {
         return <p className="empty">No arms recorded.</p>
     }
 
     return (
         <div className="scroll">
-            <table>
+            <table className="claim">
                 <thead>
                     <tr>
                         <th>Arm</th>
@@ -67,19 +71,19 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                             Success<span className="th-sub">rate</span>
                         </th>
                         <th className="num">
-                            Δ control<span className="th-sub">shared cases</span>
+                            Δ control<span className="th-sub">shared</span>
                         </th>
                         <th className="num">
                             Halluc.<span className="th-sub">trap taken</span>
                         </th>
                         <th className="num">
-                            Cost<span className="th-sub">total · per case · per pass</span>
+                            Cost<span className="th-sub">total</span>
                         </th>
                         <th className="num">
                             Work<span className="th-sub">turns · time</span>
                         </th>
                         <th className="num">
-                            Context<span className="th-sub">total · billed in / out</span>
+                            Context<span className="th-sub">tokens</span>
                         </th>
                         <th className="num">
                             MCP<span className="th-sub">calls</span>
@@ -94,15 +98,20 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                                 <div className="arm-meta">
                                     {arm.harness} · {arm.model} · {arm.target}
                                     {arm.is_control ? ' · control' : ''}
-                                    {/* Whose baseline this row is compared against. Same
-                                        fingerprint, so the comparison holds — but a different
-                                        machine on a different day, which is worth knowing
-                                        before reading six points as a finding. */}
-                                    {arm.delta_vs_control?.across_runs && (
+                                    {/* A control from another submission is what a
+                                        pooled table is *for*: somebody measures the
+                                        baseline, somebody else measures a tool a
+                                        fortnight later, and the fingerprint is what
+                                        says their rows belong together. Marking it
+                                        there would file the design as a caveat. In a
+                                        single run it means something else — this run
+                                        has no control of its own — and that is worth
+                                        saying. */}
+                                    {!pooled && arm.delta_vs_control?.across_runs && (
                                         <span
-                                            title={`Δ measured against the control in ${arm.delta_vs_control.control_from ?? 'another submission'} — same fingerprint, different machine and day`}
+                                            title={`This run has no control arm; the Δ is measured against the control in ${arm.delta_vs_control.control_from ?? 'another submission'}, which has the same fingerprint`}
                                         >
-                                            {' · '}Δ borrowed
+                                            {' · '}Δ from another run
                                         </span>
                                     )}
                                 </div>
@@ -153,9 +162,8 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                                 notices that cheap and wrong is not a win. */}
                             <td className="num">
                                 {money(arm.total_cost_usd)}
-                                <span className="num-sub">
-                                    {usd(arm.median_cost_usd)}/case · {usd(arm.cost_per_success)}/pass
-                                </span>
+                                <span className="num-sub">{usd(arm.median_cost_usd)}/case</span>
+                                <span className="num-sub">{usd(arm.cost_per_success)}/pass</span>
                             </td>
                             <td className="num">
                                 {arm.total_turns}
@@ -167,9 +175,8 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                                 re-reading it every turn is the footnote. */}
                             <td className="num">
                                 {tokens(arm.total_context_tokens)}
-                                <span className="num-sub">
-                                    {tokens(arm.total_input_tokens)} in · {tokens(arm.total_output_tokens)} out
-                                </span>
+                                <span className="num-sub">{tokens(arm.total_input_tokens)} billed in</span>
+                                <span className="num-sub">{tokens(arm.total_output_tokens)} out</span>
                             </td>
                             <td className="num">{arm.mcp_calls}</td>
                         </tr>

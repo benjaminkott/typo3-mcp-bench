@@ -480,8 +480,13 @@ final class ReportCommand extends BenchCommand
      * that makes the model answer at three times the length are different
      * problems with the same bill, and one number cannot tell them apart.
      */
+    /** Millions get their own step: a suite total runs to seven figures, and "6666.1k" is four digits to divide before it reads. */
     private function tokens(int $count): string
     {
+        if ($count >= 1_000_000) {
+            return sprintf('%.1fM', $count / 1_000_000);
+        }
+
         return $count >= 1000 ? sprintf('%.1fk', $count / 1000) : (string)$count;
     }
 }
