@@ -6,7 +6,7 @@ namespace TYPO3\McpBench\Tests\Report;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use TYPO3\McpBench\Report\PoolGuard;
+use TYPO3\McpBench\Report\SuiteGuard;
 use TYPO3\McpBench\Storage\RunHandle;
 use TYPO3\McpBench\Support\Fs;
 
@@ -15,7 +15,7 @@ use TYPO3\McpBench\Support\Fs;
  * harnesses and subjects are the axes contributors are meant to differ on. What
  * is checked here is differing while claiming the same name.
  */
-final class PoolGuardTest extends TestCase
+final class SuiteGuardTest extends TestCase
 {
     private string $root;
 
@@ -38,7 +38,7 @@ final class PoolGuardTest extends TestCase
             $this->runWith('b', ['models' => ['m' => ['id' => 'x', 'effort' => 'medium']]]),
         ];
 
-        self::assertSame([], (new PoolGuard())->problems($pool));
+        self::assertSame([], (new SuiteGuard())->problems($pool));
     }
 
     #[Test]
@@ -51,7 +51,7 @@ final class PoolGuardTest extends TestCase
             $this->runWith('b', ['models' => ['m' => ['id' => 'x', 'effort' => 'high']]]),
         ];
 
-        $problems = (new PoolGuard())->problems($pool);
+        $problems = (new SuiteGuard())->problems($pool);
 
         self::assertCount(1, $problems);
         self::assertStringContainsString('model "m" is defined differently', $problems[0]);
@@ -65,7 +65,7 @@ final class PoolGuardTest extends TestCase
             $this->runWith('b', ['subjects' => ['tool' => ['version' => 'bbbb']]]),
         ];
 
-        $problems = (new PoolGuard())->problems($pool);
+        $problems = (new SuiteGuard())->problems($pool);
 
         self::assertCount(1, $problems);
         self::assertStringContainsString('two subjects with two names', $problems[0]);
@@ -79,7 +79,7 @@ final class PoolGuardTest extends TestCase
             $this->runWith('b', ['judge' => ['enabled' => true, 'model' => 'expensive']]),
         ];
 
-        self::assertStringContainsString('more than one judge', (new PoolGuard())->problems($pool)[0]);
+        self::assertStringContainsString('more than one judge', (new SuiteGuard())->problems($pool)[0]);
     }
 
     #[Test]
@@ -92,7 +92,7 @@ final class PoolGuardTest extends TestCase
             $this->runWith('b', ['judge' => ['enabled' => false]]),
         ];
 
-        self::assertSame([], (new PoolGuard())->problems($pool));
+        self::assertSame([], (new SuiteGuard())->problems($pool));
     }
 
     /** @param array<string, mixed> $manifest */

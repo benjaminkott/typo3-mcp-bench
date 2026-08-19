@@ -2,11 +2,11 @@ import type { Contributor } from '../types'
 import { timestamp } from '../format'
 
 /**
- * Who is behind a pooled table.
+ * Who is behind a suite result.
  *
- * Coverage in a pool is expected to be sparse and uneven — one contributor
+ * Coverage in a suite is expected to be sparse and uneven — one contributor
  * fills the Opus column, another the free tier, a third submits only one tool.
- * That is the design, but it means a pooled row can rest on a single
+ * That is the design, but it means a row here can rest on a single
  * submission, and a reader has to be able to see which. The machine is named
  * for the same reason: two rows under one arm id recorded on two machines are
  * the strongest evidence the arm is reproducible, and the only way to notice

@@ -55,6 +55,17 @@ on. What it produces is read back as the difference between the workspace and
 the master it was copied from. Do not add a list of a package's servers, skills
 or files anywhere.
 
+## The suite is the unit, a run is a submission
+
+A suite is a named set of questions asked about one fixture on one target, and
+it is the thing that exists. A run is one contributor's coverage of it: a slice
+of the arm grid, measured on one machine on one afternoon. Two people's rows
+belong in the same table because they answered the same suite, which is exactly
+what the fingerprint decides.
+
+Write it that way. "Pool" names the mechanism rather than the thing, and a
+digest is the right authority for comparability and the wrong name for a reader.
+
 ## Void is not failure
 
 A run that could not be measured is recorded with its reason and excluded from
@@ -88,7 +99,7 @@ commit beats a split that leaves a broken state in between — say so in the
 message.
 
 Do not commit throwaway diagnostic runs under `runs/`. That directory is the
-measurement history, and a pooled report has to walk everything in it.
+measurement history, and a suite report has to walk everything in it.
 
 ## Where things are
 

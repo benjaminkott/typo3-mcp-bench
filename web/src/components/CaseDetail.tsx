@@ -6,8 +6,8 @@ import { bytes, duration, plain, tokens, usd } from '../format'
 /**
  * One case, as it actually went: what was asked, what was true, what came back.
  *
- * Reads across several runs, because a pooled table is the unit a reader
- * compares in and a pooled row has no single run behind it. Getting from a
+ * Reads across several submissions, because a suite is the unit a reader
+ * compares in and a suite's row has no single run behind it. Getting from a
  * number to the answer that produced it should not require working out which
  * submission it came from first — that is the trip nobody makes, and not making
  * it is how a wrong check survives.
@@ -58,7 +58,7 @@ export function CaseDetail({
             (e: Error) => !cancelled && setError(e.message),
         )
 
-        // Every run in a pool asked the same case against the same fixture and
+        // Every submission asked the same case against the same fixture and
         // target, so their oracles agree; the first one that has it answers for
         // all. A missing oracle is normal — a case whose truth is a rubric
         // produces none — so it never becomes an error.
@@ -172,7 +172,7 @@ function Attempt({ row, showRun }: { row: LedgerRow; showRun: boolean }) {
                     <span className="arm-name">{row.arm_label || row.arm}</span>
                     <span className="arm-meta">
                         {row.arm} · rep {row.rep}
-                        {/* In a pool one arm can hold rows from several submissions,
+                        {/* In a suite one arm can hold rows from several submissions,
                             and which one an attempt came from is the difference
                             between "it reproduces" and "one person saw it". */}
                         {showRun ? ` · ${runId}` : ''}

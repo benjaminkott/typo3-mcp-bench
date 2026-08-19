@@ -4,7 +4,7 @@ import { bytes, percent } from '../format'
 /**
  * Which tools earn their place, one server at a time.
  *
- * Grouped rather than listed flat, because a pooled table can hold several
+ * Grouped rather than listed flat, because a suite result can hold several
  * packages at once and a single list would put one server's tools next to
  * another's under one "success when used" column. That column is only
  * meaningful within the set of arms that had the tool available, so the

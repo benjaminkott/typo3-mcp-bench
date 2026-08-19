@@ -31,7 +31,7 @@ final readonly class SweepPlan
          *
          * Recorded even when `--case` narrowed the selection, together with the
          * flag saying so: a hand-picked subset is not the suite, and a row that
-         * claimed to be one would pool against tables it never answered in full.
+         * claimed to be one would merge into tables it never answered in full.
          */
         public string $suite = 'full',
         public bool $partial = false,

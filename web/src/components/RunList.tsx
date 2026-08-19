@@ -6,7 +6,7 @@ import { percent, timestamp, usd } from '../format'
  *
  * The fingerprint column is the one that decides whether two of these rows may
  * ever be put in the same table. It is shown next to the numbers rather than
- * buried in each run, because the mistake it prevents — pooling a run against
+ * buried in each run, because the mistake it prevents — merging a run into
  * a different set of cases, fixture or target — produces a plausible answer
  * rather than an error.
  */

@@ -88,7 +88,7 @@ export interface TaxMeasurement {
 }
 
 /**
- * What has to be equal before two runs' rows may be pooled: the cases they
+ * What has to be equal before two submissions' rows may be merged: the cases they
  * asked, the fixture the questions are about, and the target they ran against.
  * Models, harnesses and subjects are deliberately absent — those are the axes
  * contributors are supposed to differ on.
@@ -194,6 +194,7 @@ export interface LedgerRow {
 
 export interface RunManifest {
     reps?: number
+    suite?: { name: string; partial: boolean; description?: string | null }
     cases?: ManifestCase[]
     fingerprint?: Fingerprint
     subjects?: Record<string, ManifestSubject>
@@ -206,7 +207,7 @@ export interface RunManifest {
     [key: string]: unknown
 }
 
-/** One submission behind a pooled table: who recorded it, and what it covered. */
+/** One submission behind a suite result: who recorded it, and what it covered. */
 export interface Contributor {
     run_id: string
     label: string
@@ -219,7 +220,7 @@ export interface Contributor {
 }
 
 export interface RunSummary {
-    /** Null for a pooled table: it belongs to no single run. */
+    /** Null for a suite result: it belongs to no single submission. */
     run_id: string | null
     started_at: string
     label: string
@@ -238,19 +239,22 @@ export interface RunSummary {
     void_runs: { case: string; arm: string; rep: number; reason: string }[]
     context_tax?: { measured_at: string; measurements: TaxMeasurement[] }
     baseline?: { run_id: string; is_self: boolean }
-    pooled_from?: Contributor[]
+    submissions?: Contributor[]
 }
 
 /**
- * A set of runs that measured the same thing, merged into one table.
+ * A suite: one set of questions, one fixture, one target — and every submission
+ * that answered it.
  *
- * `problems` is why a set that shares a fingerprint still cannot be merged —
- * two runs meaning different things by the same model or subject name. Such a
- * pool is listed without a summary rather than hidden, because it is the one a
- * reviewer has to act on.
+ * `problems` is why submissions that share a fingerprint still cannot be
+ * merged: two of them meaning different things by the same model or subject
+ * name. Such a suite is listed without a result rather than hidden, because it
+ * is the one a reviewer has to act on.
  */
-export interface PoolEntry {
+export interface SuiteEntry {
     digest: string
+    /** Null for submissions recorded before suites were named. */
+    name: string | null
     targets: string[]
     case_count: number
     parts: Record<string, string>
@@ -293,6 +297,6 @@ export interface IndexEntry {
 export interface RunIndex {
     generated_at: string
     baseline: { run_id: string; pinned_at: string; note: string } | null
-    pools?: PoolEntry[]
+    suites?: SuiteEntry[]
     runs: IndexEntry[]
 }

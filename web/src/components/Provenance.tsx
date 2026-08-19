@@ -40,7 +40,7 @@ export function Provenance({ manifest, arms }: { manifest: RunManifest; arms: Ar
                         ))}
                     </dl>
                     <p className="note">
-                        Rows from another run may be pooled with these only if all three parts match. Models,
+                        Rows from another submission join these only if all three parts match. Models,
                         harnesses and subjects are absent on purpose — those are the axes contributors are
                         meant to differ on.
                     </p>

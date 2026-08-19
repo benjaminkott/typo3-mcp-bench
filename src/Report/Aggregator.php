@@ -58,23 +58,24 @@ final readonly class Aggregator
     }
 
     /**
-     * One table from several runs.
+     * One table from several submissions: the suite's answer.
      *
      * Coverage is expected to be sparse and uneven: contributors have different
      * model access and measure different tools, so one person's rows fill in the
      * Opus column while another's fill in a free tier, and a third submits only
-     * ai-mate. Rows group by arm exactly as they do within a single run, which
-     * is why this works at all — the arm id already carries harness, model,
-     * provision and target.
+     * ai-mate. Rows group by arm exactly as they do within a single submission,
+     * which is why this works at all — the arm id already carries harness,
+     * model, provision and target.
      *
-     * Callers must have established that the runs share a fingerprint. Pooling
-     * across different cases or a different fixture averages two experiments.
+     * Callers must have established that the submissions share a fingerprint.
+     * Merging across different cases or a different fixture averages two
+     * experiments.
      *
      * @param list<RunHandle> $runs
      *
      * @return array<string, mixed>
      */
-    public function pool(array $runs): array
+    public function suite(array $runs): array
     {
         $rows = [];
         $contributors = [];
@@ -96,8 +97,8 @@ final readonly class Aggregator
         return [
             'run_id' => null,
             'started_at' => $contributors[0]['started_at'] ?? null,
-            'label' => sprintf('pooled from %d run(s)', \count($runs)),
-            'pooled_from' => $contributors,
+            'label' => sprintf('%d submission(s)', \count($runs)),
+            'submissions' => $contributors,
             'manifest' => $runs === [] ? [] : $runs[array_key_last($runs)]->manifest(),
             ...$this->build($rows),
         ];
@@ -177,11 +178,11 @@ final readonly class Aggregator
                 'is_control' => (bool)($first['is_control'] ?? false),
                 'subject' => $first['subject'] ?? null,
                 'subject_version' => $first['subject_version'] ?? null,
-                // Which runs these rows came from. In a pooled table an arm and
+                // Which submissions these rows came from. In a suite table an arm and
                 // its control can come from different submissions, and a delta
                 // across that boundary carries a different machine and a
                 // different day along with the provision. That is legitimate —
-                // a shared baseline is the point of pooling — but it has to be
+                // a shared baseline is the point of merging — but it has to be
                 // visible, or it reads as a within-run comparison.
                 'runs_from' => $this->distinctRuns($armRows),
                 ...$this->metrics($armRows),

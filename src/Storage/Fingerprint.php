@@ -12,7 +12,7 @@ use TYPO3\McpBench\Support\Json;
  * Runs are produced on different machines and merged through pull requests, so
  * "the numbers moved" has at least three innocent explanations before it has an
  * interesting one: a colleague's target resolved different dependency versions,
- * a case was reworded, the tool under test moved a commit. Pooling those with
+ * a case was reworded, the tool under test moved a commit. Merging those with
  * yours produces a confident average of two different experiments.
  *
  * So each run carries a fingerprint over exactly the inputs that must match,

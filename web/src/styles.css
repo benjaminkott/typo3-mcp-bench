@@ -594,11 +594,11 @@ tbody tr:last-child td {
     line-height: 1.5;
 }
 
-.pool-problem {
+.suite-problem {
     margin-top: 16px;
 }
 
-.pool-problem pre {
+.suite-problem pre {
     margin: 8px 0 0;
     white-space: pre-wrap;
     font-family: var(--mono);

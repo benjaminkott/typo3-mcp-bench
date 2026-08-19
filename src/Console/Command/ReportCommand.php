@@ -11,7 +11,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use TYPO3\McpBench\Console\BenchCommand;
-use TYPO3\McpBench\Report\PoolGuard;
+use TYPO3\McpBench\Report\SuiteGuard;
 use TYPO3\McpBench\Support\BenchException;
 use TYPO3\McpBench\Storage\Fingerprint;
 use TYPO3\McpBench\Storage\RunHandle;
@@ -38,9 +38,9 @@ final class ReportCommand extends BenchCommand
             throw new BenchException($runId !== null ? sprintf('no run "%s"', $runId) : 'no runs recorded yet — start one with `bench run`');
         }
 
-        if ($input->getOption('pool')) {
-            $pool = $this->poolWith($run);
-            $summary = $this->bench->aggregator()->pool($pool);
+        if ($input->getOption('suite')) {
+            $submissions = $this->submissionsFor($run);
+            $summary = $this->bench->aggregator()->suite($submissions);
         } else {
             $summary = $this->bench->aggregator()->summarise($run);
             Json::writeFile($run->summaryFile(), $summary);
@@ -52,7 +52,17 @@ final class ReportCommand extends BenchCommand
             return Command::SUCCESS;
         }
 
-        $this->io->title(sprintf('%s%s', $summary['run_id'] ?? 'pooled', $summary['label'] !== '' ? '  ' . $summary['label'] : ''));
+        $this->io->title(sprintf(
+            '%s%s',
+            // A submission is named by its id; a suite by its name, falling
+            // back to the digest for results recorded before suites were named.
+            $summary['run_id'] ?? sprintf(
+                'suite %s',
+                (string)(($summary['manifest']['suite']['name'] ?? null)
+                    ?? ($summary['manifest']['fingerprint']['digest'] ?? 'unknown')),
+            ),
+            $summary['label'] !== '' ? '  ' . $summary['label'] : '',
+        ));
         $this->contributors($summary);
 
         $totals = (array)$summary['totals'];
@@ -73,7 +83,7 @@ final class ReportCommand extends BenchCommand
         $this->contextTax($summary);
         $this->voids($summary);
 
-        if (!$input->getOption('pool')) {
+        if (!$input->getOption('suite')) {
             $this->io->writeln(sprintf(' summary: <info>%s</info>', $run->summaryFile()));
         }
 
@@ -85,11 +95,11 @@ final class ReportCommand extends BenchCommand
         $this
             ->addArgument('run', InputArgument::OPTIONAL, 'Run id; defaults to the most recent run')
             ->addOption('json', null, InputOption::VALUE_NONE, 'Emit the full summary as JSON')
-            ->addOption('pool', null, InputOption::VALUE_NONE, 'Merge every run that shares this one\'s fingerprint into one table');
+            ->addOption('suite', null, InputOption::VALUE_NONE, 'Report the whole suite: every submission that shares this run\'s fingerprint, merged');
     }
 
     /**
-     * Every recorded run that measured the same thing as this one.
+     * Every submission that answered the same suite as this one.
      *
      * Comparability is decided by the fingerprint rather than by the label or
      * the date, because the failure being prevented is silent: a colleague's
@@ -103,18 +113,18 @@ final class ReportCommand extends BenchCommand
      *
      * @return list<RunHandle>
      */
-    private function poolWith(RunHandle $reference): array
+    private function submissionsFor(RunHandle $reference): array
     {
         $wanted = Fingerprint::fromManifest($reference->manifest());
         if ($wanted === null) {
             throw new BenchException(sprintf(
-                "run %s predates fingerprinting and cannot be pooled.\n"
+                "run %s predates fingerprinting, so the suite it belongs to is unknown.\n"
                 . '  Runs recorded before it carry no record of what they measured against.',
                 $reference->id,
             ));
         }
 
-        $pool = [];
+        $submissions = [];
         $rejected = [];
         foreach ($this->bench->runs()->list() as $candidate) {
             $theirs = Fingerprint::fromManifest($candidate->manifest());
@@ -124,7 +134,7 @@ final class ReportCommand extends BenchCommand
             }
             $differences = $wanted->differences($theirs);
             if ($differences === []) {
-                $pool[] = $candidate;
+                $submissions[] = $candidate;
                 continue;
             }
             $rejected[$candidate->id] = 'differs in ' . implode(', ', $differences);
@@ -134,28 +144,28 @@ final class ReportCommand extends BenchCommand
             $this->io->writeln(sprintf(' <comment>excluded %s — %s</comment>', $id, $why));
         }
 
-        $problems = (new PoolGuard())->problems($pool);
+        $problems = (new SuiteGuard())->problems($submissions);
         if ($problems !== []) {
             // Refused rather than reported: a table this command cannot defend
             // must not be printed at all. The web export takes the same list and
-            // shows it beside each pool instead, because a reviewer needs to see
-            // which pool is broken and why.
+            // shows it beside each suite instead, because a reviewer needs to
+            // see which suite is broken and why.
             throw new BenchException(implode("\n\n", $problems));
         }
 
-        return $pool;
+        return $submissions;
     }
 
     /** @param array<string, mixed> $summary */
     private function contributors(array $summary): void
     {
-        $pooled = $summary['pooled_from'] ?? null;
-        if (!\is_array($pooled) || $pooled === []) {
+        $submissions = $summary['submissions'] ?? null;
+        if (!\is_array($submissions) || $submissions === []) {
             return;
         }
 
         $rows = [];
-        foreach ($pooled as $entry) {
+        foreach ($submissions as $entry) {
             $entry = (array)$entry;
             $rows[] = [
                 (string)$entry['run_id'],
@@ -255,7 +265,7 @@ final class ReportCommand extends BenchCommand
             return;
         }
 
-        // One table per server. A pooled report can hold several packages at
+        // One table per server. A suite report can hold several packages at
         // once, and a flat list would put one server's tools beside another's
         // under a single "success when used" column — a number that only means
         // something within the arms that had the tool available.

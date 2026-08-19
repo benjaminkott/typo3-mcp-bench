@@ -46,7 +46,7 @@ final class RunCommand extends BenchCommand
                 'no-control',
                 null,
                 InputOption::VALUE_NONE,
-                'Do not add the control arm — only when a baseline with the same fingerprint already exists to pool against',
+                'Do not add the control arm — only when the suite already holds a baseline with the same fingerprint',
             );
     }
 

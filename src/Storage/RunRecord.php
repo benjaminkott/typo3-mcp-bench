@@ -40,7 +40,7 @@ final readonly class RunRecord
          * The revision of the tool this row measured — a commit for a checkout,
          * a released version for a package.
          *
-         * On the row rather than only in the manifest, because rows get pooled.
+         * On the row rather than only in the manifest, because rows get merged.
          * One contributor submits dev-companion, another ai-mate, and a merged
          * table that cannot say which version produced which number is a table
          * of anecdotes.

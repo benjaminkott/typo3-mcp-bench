@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { loadIndex, loadPool, loadRun } from './api'
+import { loadIndex, loadRun, loadSuite } from './api'
 import type { RunIndex, RunSummary } from './types'
 import { ArmTable } from './components/ArmTable'
 import { CaseDetail } from './components/CaseDetail'
 import { CaseMatrix } from './components/CaseMatrix'
 import { Contributors } from './components/Contributors'
-import { PoolList } from './components/PoolList'
+import { SuiteList } from './components/SuiteList'
 import { RunList } from './components/RunList'
 import { TaxPanel } from './components/TaxPanel'
 import { Timeline } from './components/Timeline'
@@ -17,12 +17,12 @@ type View =
     | { kind: 'overview' }
     | { kind: 'run'; runId: string }
     | { kind: 'case'; runId: string; caseId: string }
-    | { kind: 'pool'; digest: string }
-    | { kind: 'poolCase'; digest: string; caseId: string }
+    | { kind: 'suite'; digest: string }
+    | { kind: 'suiteCase'; digest: string; caseId: string }
 
-type Failure = { scope: 'index' | 'run' | 'pool'; runId?: string; message: string; missing: boolean }
+type Failure = { scope: 'index' | 'run' | 'suite'; runId?: string; message: string; missing: boolean }
 
-function failure(scope: 'index' | 'run' | 'pool', error: Error, runId?: string): Failure {
+function failure(scope: 'index' | 'run' | 'suite', error: Error, runId?: string): Failure {
     return { scope, runId, message: error.message, missing: error.message.includes('404') }
 }
 
@@ -38,7 +38,7 @@ function failure(scope: 'index' | 'run' | 'pool', error: Error, runId?: string):
 function Failed({ failure, index }: { failure: Failure; index: RunIndex | null }) {
     const known = failure.runId !== undefined && index?.runs.some((run) => run.run_id === failure.runId)
 
-    if (failure.scope === 'pool') {
+    if (failure.scope === 'suite') {
         return (
             <div className="error">
                 {failure.message} <a href="#/">Back to all runs</a>
@@ -78,11 +78,11 @@ function readHash(): View {
             ? { kind: 'case', runId, caseId }
             : { kind: 'run', runId }
     }
-    if (hash.startsWith('pool/')) {
-        const [digest, section, caseId] = hash.slice(5).split('/').map(decodeURIComponent)
+    if (hash.startsWith('suite/')) {
+        const [digest, section, caseId] = hash.slice(6).split('/').map(decodeURIComponent)
         return section === 'case' && caseId
-            ? { kind: 'poolCase', digest, caseId }
-            : { kind: 'pool', digest }
+            ? { kind: 'suiteCase', digest, caseId }
+            : { kind: 'suite', digest }
     }
     return { kind: 'overview' }
 }
@@ -91,7 +91,7 @@ export function App() {
     const [view, setView] = useState<View>(readHash)
     const [index, setIndex] = useState<RunIndex | null>(null)
     const [run, setRun] = useState<RunSummary | null>(null)
-    const [pool, setPool] = useState<RunSummary | null>(null)
+    const [suite, setSuite] = useState<RunSummary | null>(null)
     const [baseline, setBaseline] = useState<RunSummary | null>(null)
     const [error, setError] = useState<Failure | null>(null)
 
@@ -134,33 +134,33 @@ export function App() {
         }
     }, [view])
 
-    // Depends on the index, because a pool is addressed by its digest and the
+    // Depends on the index, because a suite is addressed by its digest and the
     // index is what maps that to a file.
     useEffect(() => {
-        if (view.kind !== 'pool' && view.kind !== 'poolCase') {
-            setPool(null)
+        if (view.kind !== 'suite' && view.kind !== 'suiteCase') {
+            setSuite(null)
             return
         }
         if (index === null) {
             return
         }
-        const entry = index.pools?.find((candidate) => candidate.digest === view.digest)
+        const entry = index.suites?.find((candidate) => candidate.digest === view.digest)
         if (!entry?.summary_url) {
             setError({
-                scope: 'pool',
+                scope: 'suite',
                 message: entry
-                    ? 'This pool cannot be merged — see the reason on the overview.'
-                    : `No pool called ${view.digest}.`,
+                    ? 'This suite cannot be merged — see the reason on the overview.'
+                    : `No suite called ${view.digest}.`,
                 missing: entry === undefined,
             })
             return
         }
         let cancelled = false
-        setPool(null)
+        setSuite(null)
         setError(null)
-        loadPool(entry.summary_url).then(
-            (loaded) => !cancelled && setPool(loaded),
-            (e: Error) => !cancelled && setError(failure('pool', e)),
+        loadSuite(entry.summary_url).then(
+            (loaded) => !cancelled && setSuite(loaded),
+            (e: Error) => !cancelled && setError(failure('suite', e)),
         )
         return () => {
             cancelled = true
@@ -182,16 +182,16 @@ export function App() {
         window.location.hash = `#/run/${encodeURIComponent(runId)}`
     }
 
-    const navigatePool = (digest: string) => {
-        window.location.hash = `#/pool/${encodeURIComponent(digest)}`
+    const navigateSuite = (digest: string) => {
+        window.location.hash = `#/suite/${encodeURIComponent(digest)}`
     }
 
     const navigateCase = (runId: string, caseId: string) => {
         window.location.hash = `#/run/${encodeURIComponent(runId)}/case/${encodeURIComponent(caseId)}`
     }
 
-    const navigatePoolCase = (digest: string, caseId: string) => {
-        window.location.hash = `#/pool/${encodeURIComponent(digest)}/case/${encodeURIComponent(caseId)}`
+    const navigateSuiteCase = (digest: string, caseId: string) => {
+        window.location.hash = `#/suite/${encodeURIComponent(digest)}/case/${encodeURIComponent(caseId)}`
     }
 
     return (
@@ -213,7 +213,7 @@ export function App() {
             {error && <Failed failure={error} index={index} />}
 
             {view.kind === 'overview' && index && (
-                <Overview index={index} onSelect={navigate} onSelectPool={navigatePool} />
+                <Overview index={index} onSelect={navigate} onSelectSuite={navigateSuite} />
             )}
             {view.kind === 'run' && run && (
                 <RunView run={run} baseline={baseline} onSelectCase={(caseId) => navigateCase(view.runId, caseId)} />
@@ -229,25 +229,25 @@ export function App() {
                 />
             )}
             {view.kind === 'case' && !run && !error && <p className="empty">Loading {view.runId}…</p>}
-            {view.kind === 'pool' && pool && (
-                <PoolView
-                    pool={pool}
+            {view.kind === 'suite' && suite && (
+                <SuiteView
+                    suite={suite}
                     digest={view.digest}
                     onSelect={navigate}
-                    onSelectCase={(caseId) => navigatePoolCase(view.digest, caseId)}
+                    onSelectCase={(caseId) => navigateSuiteCase(view.digest, caseId)}
                 />
             )}
-            {view.kind === 'pool' && !pool && !error && <p className="empty">Merging {view.digest}…</p>}
-            {view.kind === 'poolCase' && pool && (
+            {view.kind === 'suite' && !suite && !error && <p className="empty">Merging {view.digest}…</p>}
+            {view.kind === 'suiteCase' && suite && (
                 <CaseDetail
-                    summary={pool}
-                    runIds={(pool.pooled_from ?? []).map((entry) => entry.run_id)}
+                    summary={suite}
+                    runIds={(suite.submissions ?? []).map((entry) => entry.run_id)}
                     caseId={view.caseId}
-                    backLabel={`pooled results ${view.digest}`}
-                    onBack={() => navigatePool(view.digest)}
+                    backLabel={suite.manifest.suite?.name ?? `suite ${view.digest}`}
+                    onBack={() => navigateSuite(view.digest)}
                 />
             )}
-            {view.kind === 'poolCase' && !pool && !error && <p className="empty">Merging {view.digest}…</p>}
+            {view.kind === 'suiteCase' && !suite && !error && <p className="empty">Merging {view.digest}…</p>}
         </div>
     )
 }
@@ -255,21 +255,21 @@ export function App() {
 function Overview({
     index,
     onSelect,
-    onSelectPool,
+    onSelectSuite,
 }: {
     index: RunIndex
     onSelect: (runId: string) => void
-    onSelectPool: (digest: string) => void
+    onSelectSuite: (digest: string) => void
 }) {
     return (
         <main>
             <section>
-                <h2>Pooled results</h2>
+                <h2>Suites</h2>
                 <p className="section-lead">
                     Every run that measured the same cases against the same fixture and target, merged into one
                     table. This is the answer the suite gives; a single run is one contributor's share of it.
                 </p>
-                <PoolList index={index} onSelect={onSelectPool} />
+                <SuiteList index={index} onSelect={onSelectSuite} />
             </section>
             <section>
                 <h2>Success over time</h2>
@@ -397,41 +397,40 @@ function RunView({
 }
 
 /**
- * A pooled table: several submissions, one answer.
+ * A suite: several submissions, one answer.
  *
  * Deliberately the same components as a single run, because it is the same
- * question asked of more rows. What it adds is who the rows came from — a
- * pooled arm can rest on one submission, and the table cannot say so on its
- * own.
+ * question asked of more rows. What it adds is who the rows came from — an arm
+ * here can rest on a single submission, and the table cannot say so on its own.
  *
- * There is no baseline delta here. A pinned baseline is a run, and comparing a
- * pool against one of its own members would put the same rows on both sides.
+ * There is no baseline delta. A pinned baseline is a run, and comparing a suite
+ * against one of its own submissions would put the same rows on both sides.
  */
-function PoolView({
-    pool,
+function SuiteView({
+    suite,
     digest,
     onSelect,
     onSelectCase,
 }: {
-    pool: RunSummary
+    suite: RunSummary
     digest: string
     onSelect: (runId: string) => void
     onSelectCase: (caseId: string) => void
 }) {
-    const arms = [...pool.arms].sort((a, b) => Number(b.is_control) - Number(a.is_control) || a.id.localeCompare(b.id))
-    const contributors = pool.pooled_from ?? []
+    const arms = [...suite.arms].sort((a, b) => Number(b.is_control) - Number(a.is_control) || a.id.localeCompare(b.id))
+    const contributors = suite.submissions ?? []
 
     return (
         <main>
             <section className="run-header">
-                <h1>Pooled results</h1>
+                <h1>{suite.manifest.suite?.name ?? 'Suite'}</h1>
                 <p className="muted">
                     {contributors.length} run{contributors.length === 1 ? '' : 's'} · fingerprint{' '}
                     <span className="mono">{digest}</span>
                 </p>
                 <ul className="stats">
                     <li>
-                        <span className="stat-value">{pool.totals.rows}</span>
+                        <span className="stat-value">{suite.totals.rows}</span>
                         <span className="stat-label">rows</span>
                     </li>
                     <li>
@@ -439,15 +438,15 @@ function PoolView({
                         <span className="stat-label">arms</span>
                     </li>
                     <li>
-                        <span className="stat-value">{pool.totals.void}</span>
+                        <span className="stat-value">{suite.totals.void}</span>
                         <span className="stat-label">void</span>
                     </li>
                     <li>
-                        <span className="stat-value">{pool.totals.judge_pending}</span>
+                        <span className="stat-value">{suite.totals.judge_pending}</span>
                         <span className="stat-label">awaiting judge</span>
                     </li>
                     <li>
-                        <span className="stat-value">{usd(pool.totals.cost_usd)}</span>
+                        <span className="stat-value">{usd(suite.totals.cost_usd)}</span>
                         <span className="stat-label">total cost</span>
                     </li>
                 </ul>
@@ -455,12 +454,12 @@ function PoolView({
 
             <section>
                 <h2>Claim table</h2>
-                <Provisional run={pool} planned={null} />
+                <Provisional run={suite} planned={null} />
                 <ArmTable arms={arms} />
             </section>
 
             <section>
-                <h2>Contributed by</h2>
+                <h2>Submissions</h2>
                 <Contributors contributors={contributors} onSelect={onSelect} />
             </section>
 
@@ -469,21 +468,21 @@ function PoolView({
                 <p className="section-lead">
                     Open a case to read every submission's attempt at it side by side.
                 </p>
-                <CaseMatrix cases={pool.cases} arms={arms} onSelect={onSelectCase} />
+                <CaseMatrix cases={suite.cases} arms={arms} onSelect={onSelectCase} />
             </section>
 
             <section>
                 <h2>Tool ledger</h2>
-                <ToolLedger run={pool} />
+                <ToolLedger run={suite} />
             </section>
 
             <section>
                 <h2>Provenance</h2>
                 <p className="section-lead">
-                    Taken from the most recent run in the pool. Every run here agrees on the fingerprint, and
-                    the export refuses to merge runs that disagree about what a model or a subject name means.
+                    Taken from the most recent submission. They all agree on the fingerprint, and
+                    the export refuses to merge submissions that disagree about what a model or a subject name
                 </p>
-                <Provenance manifest={pool.manifest} arms={arms} />
+                <Provenance manifest={suite.manifest} arms={arms} />
             </section>
         </main>
     )

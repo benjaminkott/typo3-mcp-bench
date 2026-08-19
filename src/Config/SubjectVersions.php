@@ -11,7 +11,7 @@ use TYPO3\McpBench\Support\Paths;
  * Which revision of a tool a given target actually holds.
  *
  * Needed in two places that must not disagree: the run manifest, and every
- * ledger row. The row is the one that matters once results are pooled across
+ * ledger row. The row is the one that matters once results are merged across
  * contributors — one person measures dev-companion, another ai-mate, and the
  * merged table has to say which version each arm's number belongs to. A
  * constraint like `^0.3` does not answer that, and neither does a run-level

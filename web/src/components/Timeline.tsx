@@ -16,7 +16,7 @@ import { percent, timestamp, usd } from '../format'
  * A line is also broken wherever the fingerprint changes. Two runs that asked
  * different cases, or ran against a different fixture or target, are not two
  * points on one curve — the same rule that decides whether their rows may be
- * pooled decides whether they may be joined.
+ * merged decides whether they may be joined.
  *
  * Drawn as inline SVG rather than a chart library, because the page has to work
  * from a file:// copy of a run directory with nothing installed.

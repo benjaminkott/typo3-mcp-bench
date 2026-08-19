@@ -6,7 +6,7 @@
 # runs happen to be present. `bench serve` and `bench web:export` regenerate
 # both in one step.
 /runs/index.json
-/runs/pool-*.json
+/runs/suite-*.json
 
 /vendor/
 /web/node_modules/

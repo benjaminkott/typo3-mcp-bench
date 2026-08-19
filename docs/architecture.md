@@ -199,7 +199,7 @@ directory and `TMPDIR` point inside a private per-run directory, so memory files
 instructions, session history, installed MCP servers and CLI plugins are all
 out of reach; only named credential files are symlinked in. That is not about
 fairness. Those things differ per machine, and rows from different machines are
-pooled into one table — an arm carrying one contributor's personal TYPO3 notes
+merged into one suite result — an arm carrying one contributor's personal TYPO3 notes
 would be a different arm from everyone else's by the same name.
 
 ### The agent cannot tell it is being measured

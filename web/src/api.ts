@@ -34,10 +34,10 @@ export function loadRun(runId: string): Promise<RunSummary> {
 }
 
 /**
- * A pooled table, merged by the CLI rather than here. Combining runs in the
- * browser would mean taking a median of medians, which is not a median.
+ * A suite result, merged by the CLI rather than here. Combining submissions in
+ * the browser would mean taking a median of medians, which is not a median.
  */
-export function loadPool(url: string): Promise<RunSummary> {
+export function loadSuite(url: string): Promise<RunSummary> {
     return getJson<RunSummary>(url)
 }
 

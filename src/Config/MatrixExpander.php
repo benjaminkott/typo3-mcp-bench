@@ -94,7 +94,7 @@ final readonly class MatrixExpander
      *
      * Two ways out. `--arm` names exact arm ids, which is how a single failed
      * row gets re-run. And `--no-control` is for the case a shared baseline
-     * already exists: pooled reporting merges control rows from every run that
+     * already exists: suite reporting merges control rows from every submission that
      * shares the fingerprint, so a contributor adding a second tool does not
      * have to produce eighty-five control runs that already exist. What they
      * give up is that their delta is then measured against another machine on

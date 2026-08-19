@@ -77,7 +77,7 @@ final readonly class ManifestBuilder
                 'hostname' => gethostname() ?: null,
             ],
             // Last, and the first thing a reviewer should read: what has to be
-            // equal before these rows may be pooled with anyone else's.
+            // equal before these rows may join anyone else's.
             'fingerprint' => $this->fingerprint($plan, $targets)->toArray(),
         ];
     }
@@ -156,7 +156,7 @@ final readonly class ManifestBuilder
      * Every file of every fixture a target installs, hashed as one thing.
      *
      * The fixture is the world the questions are asked about. A changed TCA
-     * label moves what a lookup case is scored against, and pooling rows from
+     * label moves what a lookup case is scored against, and merging rows from
      * before and after would average two different questions.
      *
      * @return array<string, string>
@@ -297,7 +297,7 @@ final readonly class ManifestBuilder
      * Who graded the answers a checker cannot grade.
      *
      * A judge is a measuring instrument, so a result has to name it. Two
-     * contributors whose rows are otherwise poolable can disagree about a
+     * contributors whose rows are otherwise mergeable can disagree about a
      * diagnosis case purely because one graded with a flash model and the other
      * with a frontier one, and nothing else in the manifest would say so.
      *

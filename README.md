@@ -39,7 +39,8 @@ cp bench.local.yaml.example bench.local.yaml
 ./bin/bench run --label pilot          # the sweep
 ./bin/bench judge                      # grade what checkers cannot
 ./bin/bench tax                        # what the provisions cost per request
-./bin/bench report                     # claim table, per-case, tool ledger
+./bin/bench report                     # this submission: claim table, per-case, tool ledger
+./bin/bench report --suite             # the whole suite: every submission that answered it, merged
 ./bin/bench serve                      # the results, in a browser
 ```
 
@@ -149,7 +150,8 @@ to success, and the context tax next to the benefit.
 | `bench target:setup` / `target:status` / `target:reset` | the system under test |
 | `bench run` | a sweep; `--case`, `--provision`, `--model`, `--target`, `--reps`, `--dry-run` |
 | `bench judge` | grade the rows a checker could not decide |
-| `bench report` | claim table, per-case deltas, tool ledger; `--json` for the raw summary |
+| `bench report` | claim table, per-case deltas, tool ledger; `--suite` merges every submission that answered the same suite, `--json` for the raw summary |
+| `bench suite:list` | the named sets of cases a run can ask |
 | `bench runs:list` | the measurement history |
 | `bench baseline:pin` / `baseline:show` | the reference every later run is read against |
 | `bench mcp:inspect` | what a server registers, and what its schemas cost — no model involved |

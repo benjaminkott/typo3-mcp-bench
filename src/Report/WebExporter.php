@@ -20,13 +20,13 @@ use TYPO3\McpBench\Support\Paths;
  * database, nothing to keep running — which is what lets a run directory be
  * committed, copied to a colleague, or opened two years later and still render.
  *
- * Pools are exported alongside, one per fingerprint, and they are the answer
- * the benchmark is actually for. A run is one person's matrix on one afternoon;
- * the question is what the suite says once everyone's rows are in, and nobody
- * can produce that on their own — one contributor has Opus access, another
- * measures a different tool. Merging them is arithmetic the browser must not
- * do, because a median of medians is not a median, so the pooled table is
- * computed here by the same code `bench report --pool` prints.
+ * Suite results are exported alongside, one per fingerprint, and they are the
+ * answer the benchmark is actually for. A run is one person's matrix on one
+ * afternoon; the question is what the suite says once everyone's rows are in,
+ * and nobody can produce that on their own — one contributor has Opus access,
+ * another measures a different tool. Merging them is arithmetic the browser
+ * must not do, because a median of medians is not a median, so the suite table
+ * is computed here by the same code `bench report --suite` prints.
  */
 final readonly class WebExporter
 {
@@ -35,7 +35,7 @@ final readonly class WebExporter
         private RunStore $runs,
         private BaselineStore $baselines,
         private Aggregator $aggregator = new Aggregator(),
-        private PoolGuard $guard = new PoolGuard(),
+        private SuiteGuard $guard = new SuiteGuard(),
     ) {}
 
     /** @return array{runs: int, file: string} */
@@ -80,10 +80,11 @@ final readonly class WebExporter
                 ),
                 'mcp_servers' => (array)($manifest['mcp_servers'] ?? []),
                 // Carried into the index so the run list can say which of these
-                // rows may be pooled with which, without opening each summary.
+                // rows belong to which suite, without opening each summary.
                 // Null for a run recorded before fingerprints existed, which is
                 // not the same fact as a fingerprint that disagrees.
                 'fingerprint' => $manifest['fingerprint'] ?? null,
+                'suite' => $manifest['suite'] ?? null,
                 'summary_url' => sprintf('%s/summary.json', $run->id),
             ];
         }
@@ -91,7 +92,7 @@ final readonly class WebExporter
         $index = [
             'generated_at' => (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format(\DateTimeInterface::ATOM),
             'baseline' => $this->baselines->pinned(),
-            'pools' => $this->exportPools(),
+            'suites' => $this->exportSuites(),
             'runs' => $entries,
         ];
 
@@ -102,20 +103,20 @@ final readonly class WebExporter
     }
 
     /**
-     * One pooled table per fingerprint.
+     * One suite result per fingerprint.
      *
-     * A pool that cannot be merged is still listed, with the reason. Leaving it
-     * out would hide the thing a reviewer has to act on: two submissions that
-     * look poolable, agree on cases and fixture, and disagree about what a
-     * model name or a subject name means.
+     * A suite whose submissions cannot be merged is still listed, with the
+     * reason. Leaving it out would hide the thing a reviewer has to act on: two
+     * submissions that agree on cases, fixture and target, and disagree about
+     * what a model name or a subject name means.
      *
-     * Runs recorded before fingerprinting are not pooled at all — not as a
-     * group of their own either, because "we do not know what these measured
-     * against" is not something they have in common.
+     * Submissions recorded before fingerprinting are left out entirely — not
+     * gathered into a group of their own either, because "we do not know what
+     * these measured against" is not something they have in common.
      *
      * @return list<array<string, mixed>>
      */
-    private function exportPools(): array
+    private function exportSuites(): array
     {
         $groups = [];
         foreach ($this->runs->list() as $run) {
@@ -127,24 +128,27 @@ final readonly class WebExporter
             $groups[$fingerprint->digest()]['runs'][] = $run;
         }
 
-        $pools = [];
+        $suites = [];
         foreach ($groups as $digest => $group) {
             /** @var list<RunHandle> $members */
             $members = $group['runs'];
             $problems = $this->guard->problems($members);
-            $file = sprintf('pool-%s.json', $digest);
+            $file = sprintf('suite-%s.json', $digest);
 
             if ($problems === []) {
-                Json::writeFile($this->paths->runs() . '/' . $file, $this->aggregator->pool($members));
+                Json::writeFile($this->paths->runs() . '/' . $file, $this->aggregator->suite($members));
             }
 
             $newest = $members[array_key_last($members)]->manifest();
 
-            $pools[] = [
+            $suites[] = [
                 'digest' => $digest,
-                // A digest identifies a pool but does not describe it. What a
-                // reader is choosing between is "the 18-case suite on typo3-14"
-                // and "the one-case shakedown", so the row says that too.
+                'name' => $newest['suite']['name'] ?? null,
+                // A digest is an identity, not a description. What a reader is
+                // choosing between is "full, 18 cases on typo3-14" and "smoke,
+                // one case", so the row carries both. The name comes from the
+                // newest submission because that is the one whose config is
+                // current; the digest beside it is what actually decides.
                 'targets' => array_values((array)($newest['matrix']['targets'] ?? [])),
                 'case_count' => \count((array)($newest['cases'] ?? [])),
                 'parts' => $group['fingerprint']->parts,
@@ -154,11 +158,11 @@ final readonly class WebExporter
             ];
         }
 
-        // Most-covered first: the pool with the most runs behind it is the one
-        // a reader wants, and the others are usually its history.
-        usort($pools, static fn (array $a, array $b): int => \count($b['run_ids']) <=> \count($a['run_ids']));
+        // Most-covered first: the suite with the most submissions behind it is
+        // the one a reader wants, and the others are usually its history.
+        usort($suites, static fn (array $a, array $b): int => \count($b['run_ids']) <=> \count($a['run_ids']));
 
-        return $pools;
+        return $suites;
     }
 
     /**
