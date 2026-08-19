@@ -1,4 +1,0 @@
-- `SYS/trustedHostsPattern` = `.*` (settings.php has no entry; `config/system/additional.php:3` sets it, and additional.php loads last)
-- `SYS/displayErrors` = `1` (`config/system/settings.php:125`)
-
-No env/dotenv overrides for either. Values computed by replaying the load order in PHP, not read from the CLI — `vendor/bin/typo3` won't boot here (composer requires PHP ≥ 8.4.1, system has 8.3.23).

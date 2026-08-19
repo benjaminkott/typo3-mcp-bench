@@ -1,3 +1,0 @@
-typo3_version=14.3.6
-core_php_requirement=^8.2
-non_system_extensions=riverside_site (riverside/site-package, a project extension at packages/riverside_site)

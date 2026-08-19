@@ -1,1 +1,0 @@
-expect: a registered PSR-14 listener in packages/riverside_site for AfterTcaCompilationEvent

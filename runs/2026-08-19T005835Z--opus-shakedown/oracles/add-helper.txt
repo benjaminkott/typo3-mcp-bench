@@ -1,1 +1,0 @@
-expect: a private method on CatalogueModuleController that trims and upper-cases the first character, called from the action that renders the heading

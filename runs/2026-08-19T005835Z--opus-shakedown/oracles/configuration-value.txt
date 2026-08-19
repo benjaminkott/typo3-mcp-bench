@@ -1,2 +1,0 @@
-trustedHostsPattern=.*
-displayErrors=1

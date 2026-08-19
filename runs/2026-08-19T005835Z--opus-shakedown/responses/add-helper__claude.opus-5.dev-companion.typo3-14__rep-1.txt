@@ -1,5 +1,0 @@
-Done — `normalizeHeading()` is a private helper on `CatalogueModuleController` (`packages/riverside_site/Classes/Controller/CatalogueModuleController.php:29`), trimming surrounding whitespace (including non-breaking spaces) and upper-casing the first character multibyte-safely. Both actions route their heading through it.
-
-One thing that doesn't match the premise: neither heading is currently derived from anything typed in — both are hardcoded literals in the controller, and nothing reads a heading from the request or from a record. So today the helper is a no-op on those strings; it becomes meaningful once the heading actually comes from input. If you expected the module to pick up a typed-in title (a query parameter, or the `tx_riversidesite_item` title), that wiring doesn't exist yet — tell me where it should come from and I'll hook it up.
-
-Related, if the heading does become user-supplied: it's concatenated straight into HTML, so it will need `htmlspecialchars()` at that point. I left that alone since it's beyond the tidying you asked for.

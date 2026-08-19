@@ -1,9 +1,0 @@
-**Identifier: `content-widget-list`** — and it's real, not a placeholder.
-
-- **Where the module declares it:** `packages/riverside_site/Configuration/Backend/Modules.php:13` (module `web_riverside`, extension `riverside/site-package`).
-- **Registered?** Yes. The icon registry of this running installation confirms `content-widget-list` as an exact, registered identifier in category `content`, with no aliasing.
-- **Provider:** the core, via the bundled T3Icons set — `typo3/cms-core`, asset at `vendor/typo3/cms-core/Resources/Public/Icons/T3Icons/svgs/content/content-widget-list.svg`. The site package registers no icons of its own (it has no `Configuration/Icons.php`).
-
-So you can reuse it anywhere in the backend without adding a registration — `<core:icon identifier="content-widget-list" />` or via `IconFactory`. One constraint: this is a backend registry identifier only. It resolves through `IconFactory`/the backend `<core:icon>` ViewHelper; a frontend template can't use it and would need its own inline SVG or a copy of the asset.
-
-Unrelated to your question, but noticed while looking: the file declares `'parent' => 'web'` with `position after web_info`, while the booted installation reports the module under parent `content`, positioned after `content_status`. TYPO3 14 maps the legacy `web` names onto the new `content` tree, so it works — worth knowing if you ever touch that positioning.
