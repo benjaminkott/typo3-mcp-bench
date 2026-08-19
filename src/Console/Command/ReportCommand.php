@@ -191,12 +191,13 @@ final class ReportCommand extends BenchCommand
                 $this->formatRate($arm['hallucination_rate']),
                 sprintf('$%.4f', (float)$arm['median_cost_usd']),
                 $arm['cost_per_success'] === null ? '—' : sprintf('$%.4f', (float)$arm['cost_per_success']),
+                $this->duration((float)$arm['median_duration_ms']),
                 (string)(int)$arm['median_input_tokens'],
                 (string)(int)$arm['mcp_calls'],
             ];
         }
         $this->io->table(
-            ['arm', 'passed', 'success', 'Δ vs control', 'halluc.', 'median cost', 'cost/success', 'median in-tok', 'mcp calls'],
+            ['arm', 'passed', 'success', 'Δ vs control', 'halluc.', 'median cost', 'cost/success', 'median time', 'median in-tok', 'mcp calls'],
             $rows,
         );
 
@@ -298,6 +299,23 @@ final class ReportCommand extends BenchCommand
         $parts = explode('.', $armId);
 
         return \count($parts) >= 3 ? $parts[2] . '/' . $parts[1] : $armId;
+    }
+
+    /**
+     * Latency is the other price, and it was measured from the first run
+     * without ever being shown. A tool that leaves success unchanged and
+     * doubles the time it takes has not broken even.
+     */
+    private function duration(float $ms): string
+    {
+        if ($ms < 1000) {
+            return sprintf('%d ms', (int)round($ms));
+        }
+        $seconds = $ms / 1000;
+
+        return $seconds < 60
+            ? sprintf('%.1f s', $seconds)
+            : sprintf('%dm %02ds', (int)($seconds / 60), (int)round(fmod($seconds, 60)));
     }
 
     private function bytes(int $bytes): string

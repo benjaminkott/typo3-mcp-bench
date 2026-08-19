@@ -1,5 +1,5 @@
 import type { ArmSummary } from '../types'
-import { deltaPercent, percent, tokens, tone, usd } from '../format'
+import { deltaPercent, duration, percent, tokens, tone, usd } from '../format'
 
 /**
  * The claim table: is this provision worth installing?
@@ -8,6 +8,10 @@ import { deltaPercent, percent, tokens, tone, usd } from '../format'
  * control arm on the same harness, model and target — so the comparison
  * isolates the provision rather than mixing in a model change. Cheap and wrong
  * is not a win, which is why cost-per-success sits in the same row.
+ *
+ * Money is not the only price. Median time sits beside it because a tool that
+ * leaves success unchanged and doubles how long an answer takes has not broken
+ * even, and nothing else on the page would say so.
  */
 export function ArmTable({ arms }: { arms: ArmSummary[] }) {
     if (arms.length === 0) {
@@ -26,6 +30,7 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                         <th className="num">Hallucination</th>
                         <th className="num">Median cost</th>
                         <th className="num">Cost / success</th>
+                        <th className="num">Median time</th>
                         <th className="num">Median input</th>
                         <th className="num">MCP calls</th>
                     </tr>
@@ -50,6 +55,7 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                             <td className="num">{percent(arm.hallucination_rate)}</td>
                             <td className="num">{usd(arm.median_cost_usd)}</td>
                             <td className="num">{usd(arm.cost_per_success)}</td>
+                            <td className="num">{duration(arm.median_duration_ms)}</td>
                             <td className="num">{tokens(arm.median_input_tokens)}</td>
                             <td className="num">{arm.mcp_calls}</td>
                         </tr>

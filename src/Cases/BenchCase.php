@@ -73,6 +73,15 @@ final readonly class BenchCase
             'deterministic' => $this->isDeterministic(),
             'has_trap' => $this->trap !== null,
             'file' => basename($this->file),
+            // The question itself, so a run directory answers what was asked
+            // without the repository beside it. Reading an answer is the only
+            // way to tell a wrong verdict from a wrong agent, and it cannot be
+            // done against a case id.
+            'prompt' => $this->prompt,
+            // The rubric, where one exists, is what a judge was told to apply.
+            // A verdict is not reviewable without it.
+            'judge_rubric' => $this->expect->judgeRubric,
+            'notes' => $this->notes !== '' ? $this->notes : null,
         ];
     }
 
