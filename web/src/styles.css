@@ -920,6 +920,7 @@ table.claim td:first-child {
 .checks {
     list-style: none;
     margin-top: 0;
+    margin-bottom: 1rem;
     padding: 0;
     display: grid;
     gap: 10px;
