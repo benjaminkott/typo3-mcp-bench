@@ -161,6 +161,8 @@ export interface ManifestCase {
 
 /** One graded attempt, straight out of the ledger the runner appends to. */
 export interface LedgerRow {
+    /** Which run this attempt came from — the directory its answer and patch live in. */
+    run_id: string
     case: string
     arm: string
     arm_label?: string

@@ -6,6 +6,12 @@ import { bytes, duration, plain, tokens, usd } from '../format'
 /**
  * One case, as it actually went: what was asked, what was true, what came back.
  *
+ * Reads across several runs, because a pooled table is the unit a reader
+ * compares in and a pooled row has no single run behind it. Getting from a
+ * number to the answer that produced it should not require working out which
+ * submission it came from first — that is the trip nobody makes, and not making
+ * it is how a wrong check survives.
+ *
  * Every other view is a rate, and a rate cannot distinguish a wrong agent from
  * a wrong check. That distinction is the one this benchmark most needs a human
  * to make, because a check that demands a string the prompt never asked for
@@ -17,54 +23,81 @@ import { bytes, duration, plain, tokens, usd } from '../format'
  * it. A summary keeps the verdict and throws away the reason.
  */
 export function CaseDetail({
-    run,
-    runId,
+    summary,
+    runIds,
     caseId,
+    backLabel,
     onBack,
 }: {
-    run: RunSummary
-    runId: string
+    summary: RunSummary
+    runIds: string[]
     caseId: string
+    backLabel: string
     onBack: () => void
 }) {
     const [rows, setRows] = useState<LedgerRow[] | null>(null)
     const [oracle, setOracle] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
+    const key = runIds.join(',')
 
     useEffect(() => {
         let cancelled = false
         setRows(null)
         setError(null)
-        loadLedger(runId).then(
-            (loaded) => !cancelled && setRows(loaded.filter((row) => row.case === caseId)),
+
+        const ids = key.split(',')
+        Promise.all(ids.map((id) => loadLedger(id))).then(
+            (ledgers) =>
+                !cancelled &&
+                setRows(
+                    ledgers
+                        .flat()
+                        .filter((row) => row.case === caseId)
+                        .sort((a, b) => a.arm.localeCompare(b.arm) || a.rep - b.rep),
+                ),
             (e: Error) => !cancelled && setError(e.message),
         )
-        // A missing oracle is normal — a case whose truth is a rubric produces
-        // none — so it never becomes an error.
-        getText(`${runId}/oracles/${caseId}.txt`).then(
-            (text) => !cancelled && setOracle(text),
-            () => !cancelled && setOracle(null),
-        )
+
+        // Every run in a pool asked the same case against the same fixture and
+        // target, so their oracles agree; the first one that has it answers for
+        // all. A missing oracle is normal — a case whose truth is a rubric
+        // produces none — so it never becomes an error.
+        void (async () => {
+            for (const id of ids) {
+                try {
+                    const text = await getText(`${id}/oracles/${caseId}.txt`)
+                    if (!cancelled) {
+                        setOracle(text)
+                    }
+                    return
+                } catch {
+                    // try the next run
+                }
+            }
+            if (!cancelled) {
+                setOracle(null)
+            }
+        })()
 
         return () => {
             cancelled = true
         }
-    }, [runId, caseId])
+    }, [key, caseId])
 
-    const summary = run.cases.find((entry) => entry.id === caseId)
-    const manifestCase = (run.manifest.cases ?? []).find((entry) => entry.id === caseId)
+    const benchCase = summary.cases.find((entry) => entry.id === caseId)
+    const manifestCase = (summary.manifest.cases ?? []).find((entry) => entry.id === caseId)
 
     return (
         <main>
             <section className="run-header">
                 <p className="muted">
                     <button type="button" className="row-link" onClick={onBack}>
-                        ← {run.label || runId}
+                        ← {backLabel}
                     </button>
                 </p>
-                <h1>{summary?.title ?? caseId}</h1>
+                <h1>{benchCase?.title ?? caseId}</h1>
                 <p className="muted">
-                    <span className="mono">{caseId}</span> · {summary?.family ?? 'case'}
+                    <span className="mono">{caseId}</span> · {benchCase?.family ?? 'case'}
                     {manifestCase?.has_trap ? ' · carries a trap' : ''}
                 </p>
             </section>
@@ -76,7 +109,7 @@ export function CaseDetail({
                 ) : (
                     <p className="empty">
                         This run was recorded before prompts were written into the manifest. The wording is in{' '}
-                        <code>cases/{summary?.family ?? '…'}/{caseId}.yaml</code> at the commit it ran against.
+                        <code>cases/{benchCase?.family ?? '…'}/{caseId}.yaml</code> at the commit it ran against.
                     </p>
                 )}
                 {manifestCase?.notes && <p className="note">{manifestCase.notes.trim()}</p>}
@@ -103,16 +136,17 @@ export function CaseDetail({
                 <h2>Answers</h2>
                 {error && <p className="error">Could not read the ledger: {error}</p>}
                 {rows === null && !error && <p className="empty">Reading the ledger…</p>}
-                {rows?.length === 0 && <p className="empty">No arm ran this case in this run.</p>}
+                {rows?.length === 0 && <p className="empty">No arm ran this case here.</p>}
                 {rows?.map((row) => (
-                    <Attempt key={`${row.arm}-${row.rep}`} row={row} runId={runId} />
+                    <Attempt key={`${row.run_id}-${row.arm}-${row.rep}`} row={row} showRun={runIds.length > 1} />
                 ))}
             </section>
         </main>
     )
 }
 
-function Attempt({ row, runId }: { row: LedgerRow; runId: string }) {
+function Attempt({ row, showRun }: { row: LedgerRow; showRun: boolean }) {
+    const runId = row.run_id
     const [answer, setAnswer] = useState<string | null>(null)
     const [failed, setFailed] = useState(false)
 
@@ -138,6 +172,10 @@ function Attempt({ row, runId }: { row: LedgerRow; runId: string }) {
                     <span className="arm-name">{row.arm_label || row.arm}</span>
                     <span className="arm-meta">
                         {row.arm} · rep {row.rep}
+                        {/* In a pool one arm can hold rows from several submissions,
+                            and which one an attempt came from is the difference
+                            between "it reproduces" and "one person saw it". */}
+                        {showRun ? ` · ${runId}` : ''}
                     </span>
                 </div>
                 <span className={`verdict verdict-${verdict(row)}`}>{verdict(row)}</span>

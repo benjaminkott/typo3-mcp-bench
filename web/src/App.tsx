@@ -18,6 +18,7 @@ type View =
     | { kind: 'run'; runId: string }
     | { kind: 'case'; runId: string; caseId: string }
     | { kind: 'pool'; digest: string }
+    | { kind: 'poolCase'; digest: string; caseId: string }
 
 type Failure = { scope: 'index' | 'run' | 'pool'; runId?: string; message: string; missing: boolean }
 
@@ -78,7 +79,10 @@ function readHash(): View {
             : { kind: 'run', runId }
     }
     if (hash.startsWith('pool/')) {
-        return { kind: 'pool', digest: decodeURIComponent(hash.slice(5)) }
+        const [digest, section, caseId] = hash.slice(5).split('/').map(decodeURIComponent)
+        return section === 'case' && caseId
+            ? { kind: 'poolCase', digest, caseId }
+            : { kind: 'pool', digest }
     }
     return { kind: 'overview' }
 }
@@ -133,7 +137,7 @@ export function App() {
     // Depends on the index, because a pool is addressed by its digest and the
     // index is what maps that to a file.
     useEffect(() => {
-        if (view.kind !== 'pool') {
+        if (view.kind !== 'pool' && view.kind !== 'poolCase') {
             setPool(null)
             return
         }
@@ -186,6 +190,10 @@ export function App() {
         window.location.hash = `#/run/${encodeURIComponent(runId)}/case/${encodeURIComponent(caseId)}`
     }
 
+    const navigatePoolCase = (digest: string, caseId: string) => {
+        window.location.hash = `#/pool/${encodeURIComponent(digest)}/case/${encodeURIComponent(caseId)}`
+    }
+
     return (
         <div className="app">
             <header>
@@ -213,15 +221,33 @@ export function App() {
             {view.kind === 'run' && !run && !error && <p className="empty">Loading {view.runId}…</p>}
             {view.kind === 'case' && run && (
                 <CaseDetail
-                    run={run}
-                    runId={view.runId}
+                    summary={run}
+                    runIds={[view.runId]}
                     caseId={view.caseId}
+                    backLabel={run.label || view.runId}
                     onBack={() => navigate(view.runId)}
                 />
             )}
             {view.kind === 'case' && !run && !error && <p className="empty">Loading {view.runId}…</p>}
-            {view.kind === 'pool' && pool && <PoolView pool={pool} digest={view.digest} onSelect={navigate} />}
+            {view.kind === 'pool' && pool && (
+                <PoolView
+                    pool={pool}
+                    digest={view.digest}
+                    onSelect={navigate}
+                    onSelectCase={(caseId) => navigatePoolCase(view.digest, caseId)}
+                />
+            )}
             {view.kind === 'pool' && !pool && !error && <p className="empty">Merging {view.digest}…</p>}
+            {view.kind === 'poolCase' && pool && (
+                <CaseDetail
+                    summary={pool}
+                    runIds={(pool.pooled_from ?? []).map((entry) => entry.run_id)}
+                    caseId={view.caseId}
+                    backLabel={`pooled results ${view.digest}`}
+                    onBack={() => navigatePool(view.digest)}
+                />
+            )}
+            {view.kind === 'poolCase' && !pool && !error && <p className="empty">Merging {view.digest}…</p>}
         </div>
     )
 }
@@ -381,7 +407,17 @@ function RunView({
  * There is no baseline delta here. A pinned baseline is a run, and comparing a
  * pool against one of its own members would put the same rows on both sides.
  */
-function PoolView({ pool, digest, onSelect }: { pool: RunSummary; digest: string; onSelect: (runId: string) => void }) {
+function PoolView({
+    pool,
+    digest,
+    onSelect,
+    onSelectCase,
+}: {
+    pool: RunSummary
+    digest: string
+    onSelect: (runId: string) => void
+    onSelectCase: (caseId: string) => void
+}) {
     const arms = [...pool.arms].sort((a, b) => Number(b.is_control) - Number(a.is_control) || a.id.localeCompare(b.id))
     const contributors = pool.pooled_from ?? []
 
@@ -430,7 +466,10 @@ function PoolView({ pool, digest, onSelect }: { pool: RunSummary; digest: string
 
             <section>
                 <h2>Per case</h2>
-                <CaseMatrix cases={pool.cases} arms={arms} />
+                <p className="section-lead">
+                    Open a case to read every submission's attempt at it side by side.
+                </p>
+                <CaseMatrix cases={pool.cases} arms={arms} onSelect={onSelectCase} />
             </section>
 
             <section>
