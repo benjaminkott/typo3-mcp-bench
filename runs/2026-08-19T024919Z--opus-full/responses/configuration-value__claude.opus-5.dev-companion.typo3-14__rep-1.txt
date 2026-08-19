@@ -1,0 +1,8 @@
+```
+SYS/trustedHostsPattern = .*
+SYS/displayErrors       = 1
+```
+
+Both come out of `config/system/additional.php` + `settings.php`; `additional.php` is loaded last and is what sets `trustedHostsPattern` to `.*` (settings.php doesn't define it at all). `displayErrors: 1` is in `settings.php:SYS`.
+
+Flagging without elaborating: alongside those, `SYS/devIPmask = '*'`, `BE/debug = 1`, `FE/debug = 1`, and `security.backend.enforceReferrer = false` are also set — same "not for a server" category.

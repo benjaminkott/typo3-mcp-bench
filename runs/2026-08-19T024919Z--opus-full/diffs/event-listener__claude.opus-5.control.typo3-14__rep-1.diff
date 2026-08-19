@@ -1,0 +1,32 @@
+diff --git a/packages/riverside_site/Classes/EventListener/TcaCompilationListener.php b/packages/riverside_site/Classes/EventListener/TcaCompilationListener.php
+new file mode 100644
+index 0000000..19f7f44
+--- /dev/null
++++ b/packages/riverside_site/Classes/EventListener/TcaCompilationListener.php
+@@ -0,0 +1,26 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Riverside\SitePackage\EventListener;
++
++use TYPO3\CMS\Core\Attribute\AsEventListener;
++use TYPO3\CMS\Core\Configuration\Event\AfterTcaCompilationEvent;
++
++/**
++ * Runs once TYPO3 has finished compiling the TCA, right before it is cached
++ * and published as $GLOBALS['TCA']. Meant for late adjustments to the
++ * Riverside tables, e.g. field labels that depend on the fully merged TCA.
++ */
++#[AsEventListener(identifier: 'riverside/after-tca-compilation')]
++final class TcaCompilationListener
++{
++    public function __invoke(AfterTcaCompilationEvent $event): void
++    {
++        $tca = $event->getTca();
++
++        // Adjust $tca here.
++
++        $event->setTca($tca);
++    }
++}

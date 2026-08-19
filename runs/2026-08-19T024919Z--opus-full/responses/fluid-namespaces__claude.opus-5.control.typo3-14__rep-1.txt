@@ -1,0 +1,18 @@
+In this TYPO3 v14 project, three prefixes are globally registered — you can use them in any template, layout, or partial with no `xmlns` / `{namespace}` declaration:
+
+| Prefix | Maps to | Comes from |
+|---|---|---|
+| `f` | `TYPO3Fluid\Fluid\ViewHelpers` **and** `TYPO3\CMS\Fluid\ViewHelpers` | `vendor/typo3/cms-fluid/Configuration/Fluid/Namespaces.php` |
+| `core` | `TYPO3\CMS\Core\ViewHelpers` | `vendor/typo3/cms-core/Configuration/Fluid/Namespaces.php` |
+| `formvh` | `TYPO3\CMS\Form\ViewHelpers` | `vendor/typo3/cms-form/Configuration/Fluid/Namespaces.php` (ext:form is active) |
+
+How this works in v14: `ViewHelperResolverFactory` builds the resolver from the `fluid.namespaces` container entry, which `AbstractServiceProvider::configureFluidNamespaces()` assembles by merging a `Configuration/Fluid/Namespaces.php` from every **active** package (`vendor/typo3/cms-fluid/Classes/Core/ViewHelper/ViewHelperResolverFactory.php:48`). That array replaces the resolver's built-in defaults wholesale, so those three files are the complete list — I checked all 24 active packages plus `riverside_site`, and no others ship such a file. Nothing in `config/system/` or the site package registers extra namespaces via the legacy `$GLOBALS['TYPO3_CONF_VARS']['SYS']['fluid']['namespaces']` (still merged in, but deprecated for v15) or a `ModifyNamespacesEvent` listener.
+
+Two details worth knowing about `f`:
+
+- It's a **two-entry** namespace, and lookup runs in reverse order (`ViewHelperResolver.php:425`), so `TYPO3\CMS\Fluid\ViewHelpers` wins on name collisions. `<f:format.html>` in your `Card.html` resolves to the TYPO3 CMS one (typolink-aware, parseFunc), not the standalone Fluid one — while `<f:if>` and `<f:render>` fall through to `TYPO3Fluid\Fluid\ViewHelpers`.
+- The `xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"` in your templates is therefore redundant for resolution. It's still useful for IDE autocompletion, and it pairs with `data-namespace-typo3-fluid="true"` to strip the `<html>` wrapper from the output — that attribute is what you actually need there, not the `xmlns`.
+
+Anything else — your own `riverside_site` ViewHelpers, or those from a third-party extension — needs a declaration per file, or a `packages/riverside_site/Configuration/Fluid/Namespaces.php` returning e.g. `['riverside' => ['Riverside\SitePackage\ViewHelpers']]` to make it global.
+
+One note: I couldn't verify this by running `vendor/bin/typo3 fluid:namespaces` (v14 requires PHP ≥ 8.4.1; this machine has only 8.3.23), so the above is read off the configuration files and resolver code rather than a live dump. If you have a PHP 8.4 binary elsewhere, that command prints the same list authoritatively.

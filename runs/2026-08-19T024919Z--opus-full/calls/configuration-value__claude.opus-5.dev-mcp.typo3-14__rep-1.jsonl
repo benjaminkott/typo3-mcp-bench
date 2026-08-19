@@ -1,0 +1,3 @@
+{"n":1,"name":"ToolSearch","output":"{\"type\":\"tool_reference\",\"tool_name\":\"mcp__typo3-dev-mcp__get_config\"}","truncated":false}
+{"n":2,"name":"mcp__typo3-dev-mcp__get_config","output":"{\"path\":\"SYS/trustedHostsPattern\",\"value\":\".*\"}","truncated":false}
+{"n":3,"name":"mcp__typo3-dev-mcp__get_config","output":"{\"path\":\"SYS/displayErrors\",\"value\":1}","truncated":false}

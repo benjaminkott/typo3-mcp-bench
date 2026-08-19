@@ -1,0 +1,13 @@
+Added a **Subline** field to the Riverside card.
+
+**Changes** (all in `packages/riverside_site/`):
+- `Configuration/TCA/Overrides/tt_content.php:22` — new `tx_riversidesite_subline` column (input, max 255, trim), and added to the `riversidesite_card` `showitem` right under the teaser so editors find it where they expect.
+- `ext_tables.sql:3` — matching `varchar(255)` column.
+- `Resources/Private/Partials/Teaser.html` — renders `<p class="riverside-card__subline">` when filled.
+- `Resources/Private/Templates/Card.html` — passes `subline` into the Teaser partial.
+
+**Database:** this install has no `EXT:install`, so `database:updateschema` isn't available, and `vendor/bin/typo3` won't run locally (PHP 8.3 vs. the required 8.4) — and `ddev` reports no `db` service since the site is on SQLite. I added the column directly to `var/sqlite/cms-46a529a9.sqlite` with `sqlite3 ALTER TABLE`, and backed up the file to the scratchpad first. Verified present via `PRAGMA table_info`.
+
+One thing to flag: after flushing all caches, the MCP `tca_schema` tool still doesn't report the new field — and a probe test showed it doesn't reflect *any* on-disk TCA edit (I changed the teaser's description and it kept returning the old text). So that's a stale bootstrap in the MCP process, not a problem with the field. Worth a quick click through the backend form to confirm the field shows up; if it doesn't, restart the PHP process/container rather than re-editing the TCA.
+
+There's no CSS for `.riverside-card__subline` — the package ships no stylesheet at all (the existing `__teaser` class is unstyled too), so I left styling alone to match.

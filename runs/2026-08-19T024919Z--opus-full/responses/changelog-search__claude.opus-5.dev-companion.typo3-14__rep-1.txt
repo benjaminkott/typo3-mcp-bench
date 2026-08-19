@@ -1,0 +1,9 @@
+**`AfterTcaCompilationEvent` came in as a Feature in TYPO3 v10.2, Forge issue #89733.**
+
+- **Entry:** `Feature-89733-NewPSR-14EventsForExistingSignalSlotsInCoreExtension.rst` — "New PSR-14 events for existing Signal Slots in Core Extension" (tagged `PHP-API`, `ext:core`).
+- It was one of ~20 events introduced in that batch, replacing Extbase Signal Slots. Its predecessor is the `ExtensionManagementUtility::tcaIsBeingBuilt` signal.
+- The matching **Deprecation-89733** entry ("Signal Slots in Core Extension migrated to PSR-14 events", `FullyScanned`) covers the removal side — it deprecated that signal and points to this event as the migration path.
+
+So: feature, not breaking; the breaking half was a separate deprecation under the same issue number.
+
+Still current in your 14 checkout: `TYPO3\CMS\Core\Configuration\Event\AfterTcaCompilationEvent`, dispatched from `Classes/Configuration/Tca/TcaFactory.php:192`.

@@ -1,0 +1,6 @@
+Added `normaliseHeading()` as a private helper on `CatalogueModuleController` (`packages/riverside_site/Classes/Controller/CatalogueModuleController.php:30`) and routed both module headings through it. It trims surrounding whitespace and upper-cases the first character, using the `mb_*` functions so accented or non-ASCII first letters aren't mangled; an all-whitespace heading collapses to an empty string rather than erroring.
+
+Two things worth flagging:
+
+- Both headings are still hardcoded literals (`'Riverside catalogue'`, `'Riverside catalogue — detail'`), and nothing typed-in reaches them anywhere in the module — so today the helper is a no-op. If the heading is supposed to come from a record title (`tx_riversidesite_item.title`) or a request parameter, point me at the source and I'll wire it in.
+- The heading is concatenated straight into HTML. That's safe while it's a literal, but if a user-entered value starts flowing in it will need `htmlspecialchars()`. I left that out since it's beyond the tidying you asked for — say the word and I'll add it.

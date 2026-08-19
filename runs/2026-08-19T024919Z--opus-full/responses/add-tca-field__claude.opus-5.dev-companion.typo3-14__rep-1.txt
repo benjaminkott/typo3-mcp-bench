@@ -1,0 +1,16 @@
+Done — editors now have a **Subline** field on the Riverside card, right under the Teaser field in the General tab.
+
+**What changed** (two files):
+
+- `Configuration/TCA/Overrides/tt_content.php` — new `tx_riversidesite_subline` column (trimmed input, max 255) plus its entry in the `riversidesite_card` showitem list. Adding the column alone would have created it in the database and shown it in no form; the showitem line is what puts it in the editor's mask.
+- `Resources/Private/Templates/Card.html` — renders it as `<p class="riverside-card__subline">` directly after the teaser, wrapped in an `f:if` so an empty field emits nothing (same pattern the header and teaser already use).
+
+**Verified against the running installation:** TYPO3 derives `tx_riversidesite_subline` as `string(255) NOT NULL DEFAULT ''` from the TCA, and after `extension:setup` the column is present in the SQLite database.
+
+Two things worth knowing:
+
+**No `ext_tables.sql` entry, deliberately.** Since the schema is derived from TCA, the existing declarations in that file are redundant — and one of them is actively wrong: `tx_riversidesite_related` is declared `int(11)` there while its `type => group` TCA derives a `text` column. That mismatch predates this change and I left it alone, but it's worth a separate cleanup.
+
+**The label is a hardcoded English string**, matching every other label in this extension — the package ships no XLF file at all. That's consistent, but it means the field label can't be translated for a German-speaking editor, and the site does configure a German language. Introducing `Resources/Private/Language/locallang_db.xlf` for the whole extension would be the fix; say the word and I'll do that pass.
+
+I stopped short of adding CSS for `.riverside-card__subline` — the extension ships no stylesheets, so I assume styling lives in your frontend build.

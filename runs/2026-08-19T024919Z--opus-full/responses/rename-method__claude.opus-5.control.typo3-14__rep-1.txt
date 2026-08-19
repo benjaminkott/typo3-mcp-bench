@@ -1,0 +1,10 @@
+Done — renamed in both places:
+
+- `CatalogueModuleController::overviewAction()` → `indexAction()`
+- `Configuration/Backend/Modules.php`, the `_default` route target → `::indexAction`
+
+**Routing check.** Backend module routes are dispatched purely by the `target` string: `RouteDispatcher::dispatch()` (`vendor/typo3/cms-backend/Classes/Http/RouteDispatcher.php:78`) reads `$route->getOption('target')` and resolves it via `getCallableFromTarget()`. No part of `ModuleFactory`/`Module` derives anything from the action name — the method name is not special, and `indexAction` carries no extra meaning for a non-Extbase module (the Extbase path only kicks in when `controllerActions` is set, which this module doesn't use). So updating the target string alongside the method is sufficient; the `_default` route still points at a real callable and `detail` is untouched.
+
+**Verification.** I couldn't boot the TYPO3 CLI to confirm at runtime: the project requires PHP >= 8.4.1 and this machine only has 8.3.23, so `vendor/bin/typo3 cache:flush` dies on Composer's platform check. Instead I verified statically — both files lint clean, no stale `overviewAction` references remain anywhere in the package, no cached copies under `var/`, and a parse of every `target` in `Modules.php` confirms each maps to a method that exists on the controller (`indexAction`, `detailAction`).
+
+One thing to note for the environment, not the change: TYPO3 caches backend module configuration, so on a running instance flush caches after deploying this.

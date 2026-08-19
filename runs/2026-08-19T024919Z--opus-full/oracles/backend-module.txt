@@ -1,0 +1,4 @@
+identifier=web_riverside
+path=/module/web/riverside
+target=Riverside\SitePackage\Controller\CatalogueModuleController::overviewAction
+navigationComponent=@typo3/backend/tree/page-tree-element (inherited from the web parent)

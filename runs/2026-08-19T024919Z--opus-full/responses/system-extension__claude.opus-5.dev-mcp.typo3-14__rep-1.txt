@@ -1,0 +1,14 @@
+Two of the three ship with the core:
+
+| Extension | Core? | Composer package |
+|---|---|---|
+| `fluid_styled_content` | ✅ core system extension | `typo3/cms-fluid-styled-content` |
+| `redirects` | ✅ core system extension | `typo3/cms-redirects` |
+| `content_blocks` | ❌ not core | `friendsoftypo3/content-blocks` |
+
+Details:
+
+- **fluid_styled_content / redirects** — both are core sysexts in TYPO3 14, released in lockstep with the core (redirects' current release is `v14.3.6`, requiring core `14.3.6`). You still list them explicitly in your `composer.json` if you use them: `typo3/cms-*` sysext packages are separate Composer packages, and `typo3/cms-core` does not pull them in. Only `typo3/cms` (the full monolithic metapackage) or a distribution package brings the whole set. So "comes with the core" means *no third-party dependency and no separate version to track*, not *no require entry*.
+- **content_blocks** — community-maintained by the TYPO3 Friends group, not core. The 14.3 Sitepackage Tutorial states explicitly that there are plans to integrate it into the core but no final decision yet, so for 14 you must require `friendsoftypo3/content-blocks` yourself (currently 2.4.8, constrained to `^14.3.5`). Note that tight core constraint (`>=14.3.5 <=14.3.99`) — it's a real coupling to keep an eye on when you bump the core.
+
+One thing worth flagging for the cleanup: this installation has neither `typo3/cms-redirects` nor `friendsoftypo3/content-blocks` in `vendor/`, so if any of your code or site sets reference redirects or Content Blocks, those requirements are currently missing rather than redundant.

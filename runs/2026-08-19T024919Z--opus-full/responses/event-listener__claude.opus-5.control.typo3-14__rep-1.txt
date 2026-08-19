@@ -1,0 +1,10 @@
+In place: `packages/riverside_site/Classes/EventListener/TcaCompilationListener.php`
+
+- Listens to `TYPO3\CMS\Core\Configuration\Event\AfterTcaCompilationEvent` — fired after the TCA is fully built, just before it's cached and assigned to `$GLOBALS['TCA']`.
+- Registered via the `#[AsEventListener]` attribute, matching `ClearCacheActionListener`. `Services.yaml` already has `autoconfigure: true` over `../Classes/*`, so no extra wiring is needed.
+- Body reads the TCA, leaves a spot for your changes, and writes it back — `setTca()` is required, since mutating the local array alone has no effect.
+
+Two things to keep in mind when you fill it in:
+
+- The result is cached, so you won't see changes until the TYPO3 caches are flushed.
+- For plain static label changes, `Configuration/TCA/Overrides/` is the usual place. This event is the right tool when the labels depend on the fully merged TCA or on runtime state.

@@ -1,0 +1,21 @@
+**Cause: the FlexForm field was renamed, but the saved record still holds the old key — and no migration was run.**
+
+Two things to correct in the premise first:
+
+- The "Software listing" plugin is **tt_content uid 7** (pid 4), not uid 6. uid 6 is a `riversidesite_card` ("About us") with an empty `pi_flexform`, which is why reading it "comes back empty" — you're reading the wrong record.
+- On uid 7 the value is still there in the raw XML:
+
+```xml
+<field index="settings.limit"><value index="vDEF">9</value></field>
+```
+
+The actual breakage: commit `f338eac` renamed the field in `packages/riverside_site/Configuration/FlexForms/Listing.xml:30` from `settings.limit` to `settings.maxItems`:
+
+```diff
+-                    <settings.limit>
++                    <settings.maxItems>
+```
+
+The stored FlexForm XML in uid 7 was never migrated, so it still carries `settings.limit`. FlexForm data is matched by element name against the current data structure — a stored field with no counterpart in the DS is orphaned and dropped on read, and `settings.maxItems` has no stored value, so it falls back to the DS default of `6`. Editing and re-saving the record in the backend will also silently discard the orphaned `settings.limit`, permanently losing the 9.
+
+One related thing I noticed while tracing this: `Configuration/Sets/RiversideSite/setup.typoscript` defines rendering for `tt_content.riversidesite_card` but has no `tt_content.riversidesite_listing` definition at all, and nothing in the extension reads `pi_flexform` — no controller, TypoScript, or Fluid. So even with the right key, there is currently no consumer of these settings. Worth deciding whether that's a separate gap before I fix the rename.

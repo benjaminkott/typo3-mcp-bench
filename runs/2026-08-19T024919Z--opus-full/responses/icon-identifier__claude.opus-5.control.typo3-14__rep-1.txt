@@ -1,0 +1,13 @@
+**Identifier: `content-widget-list`** — set in `packages/riverside_site/Configuration/Backend/Modules.php:12`.
+
+**It exists — no placeholder.** It comes from the TYPO3 icon set bundled with the core, not from any extension's `Configuration/Icons.php`:
+
+- Registered in `vendor/typo3/cms-core/Resources/Public/Icons/T3Icons/icons.json:4035` (category `content`)
+- SVG present at `vendor/typo3/cms-core/Resources/Public/Icons/T3Icons/svgs/content/content-widget-list.svg`
+- Also available via sprite `sprites/content.svg#content-widget-list`
+
+So the providing extension is **`typo3/cms-core`** (the T3Icons set it ships). That means you can reference `content-widget-list` anywhere in this installation — backend module, TCA, `<core:icon identifier="content-widget-list" />` in Fluid — without registering anything or adding a dependency beyond core.
+
+For reference, core also ships these siblings in the same family: `content-widget-calltoaction`, `-chart`, `-chart-bar`, `-chart-pie`, `-image`, `-number`, `-rss`, `-table`, `-text`.
+
+Two other places in this install already reuse it, which confirms it's a safe shared identifier: `vendor/typo3/cms-dashboard/Configuration/Services.yaml:235,250` and `vendor/typo3/cms-seo/Configuration/Services.php:33`.

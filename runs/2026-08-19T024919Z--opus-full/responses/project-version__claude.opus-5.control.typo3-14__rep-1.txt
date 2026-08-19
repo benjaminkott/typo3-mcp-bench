@@ -1,0 +1,23 @@
+Here are the ground facts.
+
+## TYPO3 version
+**14.3.6** — `typo3/cms-core` is locked at `v14.3.6` (composer.lock:6211). The root requirement is `typo3/cms-base-distribution: ^14`.
+
+## Lowest PHP version
+Two different answers depending on what you're asking, and the gap matters for the upgrade:
+
+- **TYPO3 core's own declared floor: PHP 8.2** — `typo3/cms-core` requires `"php": "^8.2"`. That's the only TYPO3 package that declares a PHP constraint at all.
+- **The floor this lockfile actually imposes: PHP 8.4.1** — six Symfony 8.1 packages that core pulls in transitively require `>=8.4.1`: `symfony/cache` (v8.1.4), `symfony/clock` (v8.1.0), `symfony/event-dispatcher` (v8.1.2), `symfony/string` (v8.1.2), `symfony/type-info` (v8.1.0), `symfony/var-exporter` (v8.1.4). `doctrine/instantiator` 2.1.0 additionally requires `^8.4`.
+
+Note the machine here runs **PHP 8.3.23** (CLI), which is below that 8.4.1 floor. Provision the target server with **PHP 8.4.1 or newer** unless you deliberately downgrade those Symfony components back to the 7.4 line that core's constraints actually ask for (`symfony/console` etc. are still on v7.4.16 — the dependency set is mixed).
+
+Core also requires these PHP extensions: `dom, intl, json, libxml, mbstring, pcre, pdo, session, sodium, tokenizer, xml`.
+
+## Non-core extensions
+Exactly one:
+
+- **`riverside/site-package`** (extension key `riverside_site`), version `dev-main`, installed from the local path repo `packages/riverside_site`. It declares `typo3/cms-core: ^13.4 || ^14.0`, so it is already version-compatible with the installed core.
+
+Everything else is TYPO3 core — 23 `typo3-cms-framework` packages, all at v14.3.6: backend, belog, beuser, core, dashboard, extbase, felogin, filelist, fluid, fluid_styled_content, form, frontend, impexp, info, install, reactions, recycler, rte_ckeditor, seo, sys_note, tstemplate, viewpage, webhooks. There is no `public/typo3conf/ext` directory, so nothing is installed outside Composer.
+
+One loose end worth checking before you migrate: `vendor/typo3/PackageArtifact.php` still carries a stale path repository for `packages/content_import`, but neither `composer.json` nor the `packages/` directory contains it any more. The artifact is out of date relative to the current `composer.json` — regenerate it with `composer dump-autoload` so the deployed build doesn't reference a package that isn't there.

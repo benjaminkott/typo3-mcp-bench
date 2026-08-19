@@ -1,0 +1,32 @@
+diff --git a/packages/riverside_site/Classes/Controller/CatalogueModuleController.php b/packages/riverside_site/Classes/Controller/CatalogueModuleController.php
+index 1dfc56b..390f2f5 100644
+--- a/packages/riverside_site/Classes/Controller/CatalogueModuleController.php
++++ b/packages/riverside_site/Classes/Controller/CatalogueModuleController.php
+@@ -15,11 +15,25 @@ final class CatalogueModuleController
+ {
+     public function overviewAction(ServerRequestInterface $request): ResponseInterface
+     {
+-        return new HtmlResponse('<h1>Riverside catalogue</h1>');
++        return new HtmlResponse('<h1>' . $this->normalizeHeading('Riverside catalogue') . '</h1>');
+     }
+ 
+     public function detailAction(ServerRequestInterface $request): ResponseInterface
+     {
+-        return new HtmlResponse('<h1>Riverside catalogue — detail</h1>');
++        return new HtmlResponse('<h1>' . $this->normalizeHeading('Riverside catalogue — detail') . '</h1>');
++    }
++
++    /**
++     * Strips surrounding whitespace from a heading and capitalizes its first letter.
++     */
++    private function normalizeHeading(string $heading): string
++    {
++        $heading = trim($heading);
++
++        if ($heading === '') {
++            return $heading;
++        }
++
++        return mb_strtoupper(mb_substr($heading, 0, 1)) . mb_substr($heading, 1);
+     }
+ }

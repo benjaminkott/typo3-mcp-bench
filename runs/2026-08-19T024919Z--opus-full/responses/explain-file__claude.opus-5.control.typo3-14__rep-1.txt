@@ -1,0 +1,3 @@
+It registers a listener for TYPO3's `ModifyClearCacheActionsEvent` (via the `#[AsEventListener]` attribute), which the backend dispatches when it builds the clear-cache dropdown in the toolbar — so it runs on every backend page render for users who see that menu, adding a "Riverside caches" entry.
+
+Two things worth knowing, though: the entry is cosmetic — its `href` is `'#'`, and nothing anywhere else in the repo handles the `riversideSite` id (the other matches are an unrelated TypoScript settings namespace), so clicking it clears nothing. Also, the event has a companion `addCacheActionIdentifier()` call that isn't made here; without it the entry is filtered out for non-admin users, so in practice only admins see even the dead link.

@@ -1,0 +1,28 @@
+Done and verified against the running install.
+
+**Site set definition** — `packages/riverside_site/Configuration/Sets/RiversideSite/settings.definitions.yaml`:
+```yaml
+  riversideSite.cardColumns:
+    label: 'Card columns'
+    description: 'Number of columns the cards are laid out in.'
+    type: int
+    default: 3
+```
+
+**Main site override** — `config/sites/main/config.yaml` under `settings.riversideSite`: `cardColumns: 4`. Editors can also change it in *Site Management → Settings* without touching YAML.
+
+**Into TypoScript** — set settings are exposed as constants, so `setup.typoscript` passes it to the content element as a Fluid variable:
+```typoscript
+tt_content.riversidesite_card {
+    templateName = Card
+    variables {
+        cardColumns = TEXT
+        cardColumns.value = {$riversideSite.cardColumns}
+    }
+}
+```
+`Card.html` uses it as a modifier class: `riverside-card--columns-{cardColumns}`.
+
+Verification after a cache flush: `site_sets` reports `riversideSite.cardColumns: 4` in the main site's effective settings, and compiled setup for `tt_content.riversidesite_card` shows `variables.cardColumns.value = 4`. Sites without an override fall back to 3.
+
+One thing left to you: nothing styles `.riverside-card--columns-*` yet — the value reaches the markup, but the grid CSS needs adding wherever your stylesheets live (I found none in the extension).

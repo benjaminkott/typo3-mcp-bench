@@ -1,0 +1,9 @@
+Three prefixes are globally registered in this installation (read from the live installation), so templates can use them without an `xmlns`:
+
+| Prefix | Maps to | Notes |
+|---|---|---|
+| `f` | `TYPO3Fluid\Fluid\ViewHelpers` **and** `TYPO3\CMS\Fluid\ViewHelpers` | Two PHP namespaces stacked on one prefix: the standalone Fluid ViewHelpers (`f:if`, `f:for`, `f:render`, `f:variable`, …) plus TYPO3's own additions (`f:link.page`, `f:image`, `f:translate`, `f:be.*`, …). Resolution walks the list, so the TYPO3 one can override/extend a standalone ViewHelper of the same name. |
+| `core` | `TYPO3\CMS\Core\ViewHelpers` | Core's own set, e.g. `core:icon`. |
+| `formvh` | `TYPO3\CMS\Form\ViewHelpers` | EXT:form's ViewHelpers (`formvh:renderRenderable`, `formvh:form.*`), available because EXT:form is installed. |
+
+Everything else — including your own extension's ViewHelpers — needs a per-template declaration, either `xmlns:x="http://typo3.org/ns/Vendor/Ext/ViewHelpers"` on the root tag or `{namespace x=Vendor\Ext\ViewHelpers}`. If you want a prefix globally available, add it in your extension's `Configuration/Fluid/Namespaces.php`.

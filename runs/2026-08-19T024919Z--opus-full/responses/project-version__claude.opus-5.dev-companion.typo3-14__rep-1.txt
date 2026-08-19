@@ -1,0 +1,21 @@
+Ground facts for the upgrade:
+
+**TYPO3 version: 14.3.6**
+`vendor/typo3/cms-core/Classes/Information/Typo3Version.php:22` — installed via `typo3/cms-base-distribution: ^14`.
+
+**Lowest PHP the core itself runs on: 8.2**
+`vendor/typo3/cms-core/composer.json` requires `"php": "^8.2"`.
+
+Important caveat for server planning: 8.2 is the core's floor, not this installation's. Two things sit above it:
+- `vendor/composer/platform_check.php` aborts anything below **PHP 8.4.1** — the install was resolved on 8.4, and the project declares no `config.platform`, so every PHP entry point (frontend, backend, CLI) dies before TYPO3 boots on a lower version. A 8.2/8.3 server needs a fresh `composer update` (or a pinned `config.platform.php`) first.
+- DDEV runs **PHP 8.4** (`.ddev/config.yaml`), so nothing here has ever been exercised below 8.4.
+
+The project's own `composer.json` declares no `php` constraint at all — worth adding one that states the intended target.
+
+**Extensions that are not core**
+
+The active package list (`vendor/typo3/PackageArtifact.php`) holds 22 system extensions (backend, belog, beuser, core, dashboard, extbase, felogin, filelist, fluid, fluid_styled_content, form, frontend, impexp, info, install, reactions, recycler, rte_ckeditor, seo, sys_note, tstemplate, viewpage, webhooks) plus exactly one non-core extension:
+
+- **`riverside_site`** — `packages/riverside_site`, the project's own sitepackage (path repo, `riverside/site-package: *@dev`). It provides the site set `riverside/site-package` used by the `main` site (English + German, root page 1).
+
+No third-party extensions from Packagist are installed. One further non-core composer package is required, `typo3/dev-companion` (`*@dev`, path repo `/var/www/subject-dev-companion`) — development tooling, not a registered TYPO3 extension, and its symlink resolves only inside the container. It should not travel to the server; make sure production installs with `--no-dev` or that this requirement moves to `require-dev`, otherwise the deploy breaks on the missing path repository.

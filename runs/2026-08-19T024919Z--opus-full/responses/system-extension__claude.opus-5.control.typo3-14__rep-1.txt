@@ -1,0 +1,17 @@
+**Two of the three ship with the TYPO3 v14 core:**
+
+| Extension | Core? | Composer package |
+|---|---|---|
+| `fluid_styled_content` | ✅ core system extension | `typo3/cms-fluid-styled-content` |
+| `redirects` | ✅ core system extension | `typo3/cms-redirects` |
+| `content_blocks` | ❌ community extension | `friendsoftypo3/content-blocks` |
+
+Notes:
+
+- **fluid_styled_content** is already in your `vendor/` — it comes in transitively via `typo3/cms-base-distribution`, so you don't need it in your own `require`. Both it and `cms-redirects` are `typo3-cms-framework` packages maintained by the core team and versioned in lockstep with the core (14.x).
+- **redirects** is core but *not* part of the base distribution's default set, so it isn't installed here — you do have to `composer require typo3/cms-redirects` to get it. "Ships with the core" and "installed by default" are different things in Composer-based TYPO3.
+- **content_blocks** is a Friends of TYPO3 package (latest 2.4.8, supports 14.3.5+). It's slated to move into the core for v15 LTS, but for v14 it stays an explicit dependency.
+
+So your dependency list needs `typo3/cms-redirects` and `friendsoftypo3/content-blocks` declared; `typo3/cms-fluid-styled-content` you can declare or leave to the distribution (declaring it explicitly is reasonable if your site package templates depend on it directly).
+
+Sources: [typo3/cms-redirects](https://packagist.org/packages/typo3/cms-redirects), [friendsoftypo3/content-blocks](https://packagist.org/packages/friendsoftypo3/content-blocks)

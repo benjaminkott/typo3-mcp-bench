@@ -1,0 +1,23 @@
+Three, and no more — I checked the live resolver rather than the docs.
+
+## Globally registered prefixes
+
+| Prefix | Maps to | Count |
+|---|---|---|
+| `f` | `TYPO3Fluid\Fluid\ViewHelpers` **and** `TYPO3\CMS\Fluid\ViewHelpers` (two PHP namespaces under one alias — standalone Fluid first, then the TYPO3 additions) | 128 |
+| `core` | `TYPO3\CMS\Core\ViewHelpers` | 4 |
+| `formvh` | `TYPO3\CMS\Form\ViewHelpers` | 14 |
+
+`core:` is just the four icon/URL helpers: `core:icon`, `core:iconForRecord`, `core:iconForResource`, `core:normalizedUrl`.
+
+## Where that comes from in TYPO3 14
+
+Global namespaces are collected by `ViewHelperResolverFactory` (`vendor/typo3/cms-fluid/Classes/Core/ViewHelper/ViewHelperResolverFactory.php:47`) from three sources:
+
+1. **`Configuration/Fluid/Namespaces.php` in each active package** — the v13+ mechanism, via `AbstractServiceProvider::configureFluidNamespaces()`. Only three packages here ship one: `cms-core` (`core`), `cms-fluid` (`f`), `cms-form` (`formvh`).
+2. **`$GLOBALS['TYPO3_CONF_VARS']['SYS']['fluid']['namespaces']`** — empty in this installation, and marked `@deprecated remove … in TYPO3 v15.0`, so don't add anything there.
+3. **`ModifyNamespacesEvent`** — registered, zero listeners here.
+
+So for your own ViewHelpers, either declare `xmlns:` / `{namespace …}` per template, or drop a `Configuration/Fluid/Namespaces.php` in your extension returning `['myext' => ['Vendor\\MyExt\\ViewHelpers']]` and it becomes globally available too.
+
+One caveat: `vendor/bin/typo3 fluid:namespaces` (the 14.2 command that prints exactly this) won't run from this shell — the CLI PHP is 8.3 and the project requires ≥8.4, so the above comes from the MCP connection to the running install plus the package config files.

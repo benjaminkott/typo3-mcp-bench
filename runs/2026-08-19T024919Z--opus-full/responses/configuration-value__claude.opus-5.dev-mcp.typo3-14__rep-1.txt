@@ -1,0 +1,2 @@
+- `SYS/trustedHostsPattern` = `.*`
+- `SYS/displayErrors` = `1` (on)

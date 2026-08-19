@@ -1,0 +1,5 @@
+It appends a "Riverside caches" entry to the clear-cache dropdown in the backend toolbar, and nothing else — it registers no clearing logic of its own.
+
+It runs on construction of `ClearCacheToolbarItem` (`vendor/typo3/cms-backend/Classes/Backend/ToolbarItems/ClearCacheToolbarItem.php:97`), i.e. every time the backend toolbar is built for a logged-in BE user.
+
+Two things worth flagging: it uses `href` instead of `endpoint`, which TYPO3 14 accepts only via a deprecation shim that fires `E_USER_DEPRECATED`; and the value is `'#'`, so clicking the entry clears nothing. It also never calls `addCacheActionIdentifier('riversideSite')`, so non-admin users can't be granted it via `options.clearCache.riversideSite` TSconfig.

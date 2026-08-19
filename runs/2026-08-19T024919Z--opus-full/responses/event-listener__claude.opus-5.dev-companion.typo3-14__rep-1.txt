@@ -1,0 +1,10 @@
+The listener is in place and registered — confirmed in the compiled DI container.
+
+**`packages/riverside_site/Classes/EventListener/TcaCompilationListener.php`** listens to `TYPO3\CMS\Core\Configuration\Event\AfterTcaCompilationEvent`, which `TcaFactory` dispatches after the full TCA (including all `Configuration/TCA/Overrides/*`) has been assembled, just before it is cached and put into `$GLOBALS['TCA']`. The body currently just passes the array through — drop your label changes between `getTca()` and `setTca()`.
+
+Registration needs no YAML: the `#[AsEventListener]` attribute plus the existing `autoconfigure: true` in `Configuration/Services.yaml` does it, matching `ClearCacheActionListener`.
+
+Two things worth knowing before you fill it in:
+
+- The event fires only when TCA is actually compiled, i.e. on a cache miss. Changes you add there won't show up until the caches are flushed (`ddev exec vendor/bin/typo3 cache:flush`).
+- For labels on tables the site package owns itself, a `Configuration/TCA/Overrides/` file is the more conventional place. This event earns its keep for fields belonging to *other* extensions whose override files may load after yours — which is why I worded the docblock that way. Adjust the comment if your intent is different.

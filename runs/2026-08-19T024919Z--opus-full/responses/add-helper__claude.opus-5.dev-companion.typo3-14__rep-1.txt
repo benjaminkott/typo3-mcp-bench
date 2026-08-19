@@ -1,0 +1,3 @@
+Done — `packages/riverside_site/Classes/Controller/CatalogueModuleController.php:29` now has a private `normalizeHeading()` (trim, then uppercase the first character multibyte-safely so umlauts don't get mangled), and both actions' headings go through it.
+
+One thing worth flagging: as the module stands today, nothing typed in reaches the heading. Both headings are literal strings in the controller, and the module has no request-parameter or record-title input — so the helper is currently a no-op on those two literals. If the stray whitespace and lowercase first letter you're seeing come from editor-entered data (a record title, a flexform value, a query parameter), that input isn't in this controller yet; point me at where it comes in and I'll wire the heading to it.

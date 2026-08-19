@@ -1,0 +1,31 @@
+No database service is running in this environment, so I could not render the frontend to prove the constant end-to-end. The site-settings side is verified against the live installation, and the TypoScript side follows the exact pattern the existing `headerColor` / `itemsPerPage` settings already use.
+
+**Changes:**
+
+`packages/riverside_site/Configuration/Sets/RiversideSite/settings.definitions.yaml` — the setting, typed and defaulted:
+```yaml
+  riversideSite.cardColumns:
+    label: 'Card columns'
+    description: 'Number of columns the cards are laid out in.'
+    type: int
+    default: 3
+```
+
+`config/sites/main/config.yaml` — the override for the main site:
+```yaml
+settings:
+  riversideSite:
+    cardColumns: 4
+```
+
+`packages/riverside_site/Configuration/Sets/RiversideSite/setup.typoscript` — site settings are exposed as TypoScript constants, so the value goes into the card's FLUIDTEMPLATE settings:
+```
+tt_content.riversidesite_card {
+    templateName = Card
+    settings.cardColumns = {$riversideSite.cardColumns}
+}
+```
+
+`ddev typo3 site:show main` confirms the resolved settings for `main` now report `cardColumns: 4`, with the definition's default of 3 applying to any other site.
+
+In `Card.html` the value is available as `{settings.cardColumns}`. I did not wire it into the markup: `Card.html` renders one card, with no grid container and no existing layout CSS in the sitepackage, so where the column count belongs — a wrapper element, a CSS custom property, a utility class — is a design decision rather than plumbing. Tell me which shape you want and I'll add it.

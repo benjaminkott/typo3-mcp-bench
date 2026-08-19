@@ -1,0 +1,11 @@
+Done. `overviewAction` is now `indexAction`:
+
+- `packages/riverside_site/Classes/Controller/CatalogueModuleController.php:16` — method renamed
+- `packages/riverside_site/Configuration/Backend/Modules.php:20` — `_default` route target updated
+
+Those were the only two occurrences of the old name anywhere in the extension (no labels, templates, tests, or URI builders referenced it). Both files lint clean, caches are flushed, and the booted installation resolves the module's routes as:
+
+- `_default` → `/module/web/riverside` → `CatalogueModuleController::indexAction`
+- `detail` → `/module/web/riverside/detail` → `CatalogueModuleController::detailAction`
+
+One unrelated thing I noticed while verifying: the registration declares `'parent' => 'web'` and `'position' => ['after' => 'web_info']`, but TYPO3 14 resolves those to the renamed `content` module tree (parent `content`, after `content_status`) via its legacy aliases. It works as-is, so I left it alone — but if you're doing a naming alignment pass anyway, updating those two identifiers to the v14 names would be the natural companion change.

@@ -1,0 +1,14 @@
+## Answer
+
+**Identifier:** `content-widget-list`, set in `packages/riverside_site/Configuration/Backend/Modules.php:14`.
+
+**Is it registered?** Yes — no placeholder. The icon registry of this installation (TYPO3 14.3.6) confirms it as an exact match, category `content`, not an alias.
+
+**Provider:** TYPO3 core, not the site package. `riverside_site` has no `Configuration/Icons.php` at all — it just references a core identifier. The SVG ships in `typo3/cms-core` at `Resources/Public/Icons/T3Icons/svgs/content/content-widget-list.svg`, auto-registered via the bundled T3Icons set.
+
+So you can reuse `content-widget-list` anywhere in the backend without adding a dependency or registration — `<core:icon identifier="content-widget-list" />` in a backend Fluid template, or through `IconFactory` in PHP. Two caveats:
+
+- Backend only. The identifier is resolved by `IconFactory`; a frontend template reaches neither the registry nor the ViewHelper, so there you'd need the SVG inlined or copied as an asset.
+- It's a core identifier, which means core owns its lifecycle. If it's load-bearing for you across upgrades, that's worth knowing — though the same is true of every core icon.
+
+One thing I noticed while reading the registration, unrelated to your question: the file declares `'parent' => 'web'` with `position: ['after' => 'web_info']`, but the booted installation resolves the module under parent `content`, positioned after `content_status`. The v14 module tree is remapping it. Harmless today — the module works, and it inherits the page-tree navigation component — but the registration no longer describes where the module actually lands. Say the word if you want me to look into it.

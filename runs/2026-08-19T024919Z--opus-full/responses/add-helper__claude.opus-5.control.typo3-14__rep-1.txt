@@ -1,0 +1,3 @@
+Added a private `formatHeading()` to `packages/riverside_site/Classes/Controller/CatalogueModuleController.php:29` — it trims surrounding whitespace and upper-cases the first character (multibyte-safe, empty-string guarded) — and routed both action headings through it.
+
+One thing worth flagging: as the file stands, neither heading comes from user input — both are hardcoded literals (`'Riverside catalogue'`, `'Riverside catalogue — detail'`), and the request object isn't read at all. So the helper is in place and used for the heading, but it can't be what fixes what you're seeing in the browser. If the typed-in text reaches the heading somewhere else (a Fluid template, a TCA label, a query parameter you meant to wire up), point me at it and I'll apply the helper there.

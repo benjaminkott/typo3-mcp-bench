@@ -1,0 +1,40 @@
+## What `riverside_site` adds to `tt_content`
+
+**Two CTypes**, both registered in `packages/riverside_site/Configuration/TCA/Overrides/tt_content.php`:
+
+| CType | Label | Group | Fluid template | FlexForm |
+|---|---|---|---|---|
+| `riversidesite_card` | Riverside card | `default` | `Resources/Private/Templates/Card.html` | no |
+| `riversidesite_listing` | Riverside listing | `plugins` | **none** | intended, but not active |
+
+**Three extra columns** on `tt_content` (`ext_tables.sql` + TCA), used only by the card:
+- `tx_riversidesite_teaser` — input, 255
+- `tx_riversidesite_level` — select: Muted 0 / Regular 10 / Prominent 20 / Hero 30
+- `tx_riversidesite_related` — group relation to a single `pages` record
+
+### The card
+Rendering comes from `Configuration/Sets/RiversideSite/setup.typoscript`, which registers the extension's paths at index 200 on `lib.contentElement` and does `tt_content.riversidesite_card =< lib.contentElement` with `templateName = Card`. Compiled TypoScript confirms it resolves. Chain is `Templates/Card.html` → `<f:layout name="Default"/>` (`Layouts/Default.html`) → `<f:render partial="Teaser"/>` (`Partials/Teaser.html`).
+
+Note `tx_riversidesite_related` is edited but never read by any template.
+
+### The listing — two live problems
+
+**1. The FlexForm is not attached.** The file is `packages/riverside_site/Configuration/FlexForms/Listing.xml`, and it's a real two-sheet structure:
+
+- sheet `sDEF` "Listing": `settings.source` (manual/latest/featured, default `latest`), `settings.limit` (number 1–50, default 6), `settings.startingPoint` (group → pages)
+- sheet `sAppearance` "Appearance": `settings.layout` (grid/list), `settings.showTeaser` (checkbox toggle)
+
+But it is registered with `ExtensionManagementUtility::addPiFlexFormValue('*', ..., 'riversidesite_listing')`. That's deprecated in v14 (changelog #107047) and no longer wires up — `ds_pointerField` and the multi-entry `ds` array format were removed with `list_type`. The live TCA for `tt_content.pi_flexform` still holds only core's default placeholder DS, and resolving the structure for `riversidesite_listing` returns a single field `xmlTitle` ("The Title:"). So an editor opening the element sees one meaningless text field, not your two sheets.
+
+The v14 fix is one line in the same file, replacing the `addPiFlexFormValue()` call:
+
+```php
+$GLOBALS['TCA']['tt_content']['types']['riversidesite_listing']['columnsOverrides']
+    ['pi_flexform']['config']['ds'] = 'FILE:EXT:riverside_site/Configuration/FlexForms/Listing.xml';
+```
+
+It must go *after* the `types['riversidesite_listing']` assignment, since that assignment overwrites the whole type array.
+
+**2. There is no rendering definition.** Compiled TypoScript has `tt_content.riversidesite_card` but no `tt_content.riversidesite_listing`, and there is no `Listing.html` in `Resources/Private/Templates/`. In the frontend this CType currently falls through to core's default and prints the yellow *"Content Element with uid … has no rendering definition!"* box.
+
+So: the listing is a half-finished element — selectable in the backend, but with a placeholder options form and no frontend output. Want me to finish it (fix the DS registration and add the template + TypoScript)?

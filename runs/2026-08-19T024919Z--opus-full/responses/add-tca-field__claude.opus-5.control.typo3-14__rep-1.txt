@@ -1,0 +1,13 @@
+Added a `tx_riversidesite_subline` field to the Riverside card, following the same pattern as the existing teaser field:
+
+- **`ext_tables.sql`** — new `tx_riversidesite_subline varchar(255)` column on `tt_content`.
+- **`Configuration/TCA/Overrides/tt_content.php`** — field definition (input, trimmed, max 255, labelled "Subline") and placed in the card's `showitem` directly after the teaser, so editors find it where they'd expect.
+- **`Resources/Private/Partials/Teaser.html`** — renders `<p class="riverside-card__subline">` under the teaser, wrapped in `f:if` so an empty value emits nothing (same as the teaser).
+- **`Resources/Private/Templates/Card.html`** — passes the new value into the partial.
+
+Two things to note:
+
+1. **The DB schema needs to be applied** before the field works — Admin Tools → Maintenance → Analyze Database Structure, or `vendor/bin/typo3 extension:setup`. I didn't run it since it touches the database.
+2. **No stylesheet exists in this package**, so `.riverside-card__subline` is currently unstyled — it'll render as a plain paragraph like the teaser. If you want it visually distinct (smaller, muted), that styling lives in whatever theme/asset pipeline serves the frontend, which isn't in `riverside_site`.
+
+Labels are hardcoded strings here rather than `LLL:` references — that matches the existing fields in this file, so I stayed consistent rather than introducing a language file for one field.

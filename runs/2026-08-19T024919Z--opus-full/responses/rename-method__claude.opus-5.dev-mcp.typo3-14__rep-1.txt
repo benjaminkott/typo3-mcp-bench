@@ -1,0 +1,17 @@
+Done. `overviewAction` → `indexAction` in both places:
+
+- `packages/riverside_site/Classes/Controller/CatalogueModuleController.php:16` — the method
+- `packages/riverside_site/Configuration/Backend/Modules.php:20` — the `_default` route target
+
+`detailAction` was untouched, and no other reference to the old name exists anywhere in the repo.
+
+**On verification — one thing worth knowing.** The `backend_modules` MCP tool still reports `overviewAction`, and it kept reporting it after both a `system` flush and a full flush. That is stale tooling output, not a stale cache: the MCP server holds a TYPO3 bootstrap in memory that was built before the edit, and flushing caches doesn't re-read module registration into that live process. Nothing on disk contains `overviewAction` any more — not in `var/cache`, not anywhere.
+
+So I verified against the real runtime instead, bootstrapping TYPO3 fresh inside DDEV (the local `php` is 8.3 and can't boot this install; the app runs PHP 8.4.18 in the container):
+
+- `backend.modules` resolves `web_riverside._default` → `CatalogueModuleController::indexAction`, with `detail` → `detailAction` intact.
+- Reflection confirms `indexAction` and `detailAction` exist and `overviewAction` is gone — so the route target points at a method that is actually there.
+
+The module routes correctly. Expect the MCP tool to keep showing the old name until its server process restarts; don't read that as the rename having failed.
+
+Two side notes: `parent: web` in the file surfaces as `parent: content` / `after content_status` in the MCP output — that's just TYPO3 v14 normalizing the legacy `web`/`web_info` identifiers, not a discrepancy. And I did flush all caches while diagnosing, which is harmless here but does mean the next frontend request rebuilds page and TypoScript caches.

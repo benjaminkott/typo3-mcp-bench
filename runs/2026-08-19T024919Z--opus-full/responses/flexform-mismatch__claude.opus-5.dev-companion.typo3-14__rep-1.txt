@@ -1,0 +1,33 @@
+Two things, and the first changes which record you're looking at.
+
+## The record is uid 7, not uid 6
+
+`tt_content` uid 6 is `riversidesite_card` "About us" on pid 5, and its `pi_flexform` is `NULL` — that's why reading a setting off it comes back empty. There is nothing to read there; it isn't a plugin.
+
+"Software listing" is **uid 7** (`riversidesite_listing`, pid 4). Its `pi_flexform` is populated and does still carry the 9.
+
+## The actual cause: the FlexForm field was renamed under the stored data
+
+The record stores:
+
+```xml
+<field index="settings.limit"><value index="vDEF">9</value></field>
+```
+
+But the current data structure, `packages/riverside_site/Configuration/FlexForms/Listing.xml:26`, no longer declares that field. It declares `settings.maxItems` (default `6`). Commit `ffcdefa` "Sync working state" renamed it:
+
+```
+-                    <settings.limit>
++                    <settings.maxItems>
+```
+
+The XML in the record was never migrated. FlexForm values are keyed by the data structure, so on read the DS is authoritative: `settings.limit` has no matching element and is dropped, and `settings.maxItems` has no stored value and falls back to its default. The plugin therefore sees 6, and the 9 sits in the database unreachable — present in `pi_flexform`, invisible to everything that goes through the data structure. The same applies to every other listing record saved before that commit.
+
+It's also a one-way loss on the next backend save of that record: FormEngine writes back only what the DS declares, so re-saving uid 7 drops the `settings.limit` line entirely.
+
+Two related observations while I was in there, neither of which I changed:
+
+- `Configuration/Sets/RiversideSite/setup.typoscript` registers `tt_content.riversidesite_card` but nothing for `riversidesite_listing`, so that CType has no frontend rendering definition at all.
+- `ExtensionManagementUtility::addPiFlexFormValue()` in `Configuration/TCA/Overrides/tt_content.php:88` is deprecated as of TYPO3 14.0 (issue 107047), removal in 15.0. Still functional on 14.3.6, so not part of this problem.
+
+The fix is a data migration (an upgrade wizard, or a one-off update of the stored XML) mapping `settings.limit` → `settings.maxItems` in existing `pi_flexform` values. Say the word and I'll write it.

@@ -1,0 +1,2 @@
+settings-before: riversideSite.apiEndpoint,riversideSite.headerColor,riversideSite.itemsPerPage,riversideSite.showTeaser,
+expect: a new integer setting defaulting to 3, overridden to 4 in config/sites/main/config.yaml, and referenced as a TypoScript constant

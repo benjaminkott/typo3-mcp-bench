@@ -1,0 +1,31 @@
+The listener is in place and registered.
+
+**`packages/riverside_site/Classes/EventListener/AfterTcaCompilationListener.php`**
+
+```php
+#[AsEventListener(identifier: 'riverside/after-tca-compilation')]
+final class AfterTcaCompilationListener
+{
+    public function __invoke(AfterTcaCompilationEvent $event): void
+    {
+        $tca = $event->getTca();
+
+        // Adjust $tca here, e.g. $tca['tt_content']['columns']['header']['label'] = '...';
+
+        $event->setTca($tca);
+    }
+}
+```
+
+`TYPO3\CMS\Core\Configuration\Event\AfterTcaCompilationEvent` fires once the core has merged every `Configuration/TCA` file and override — the right spot for label tweaks that need the finished array. No Services.yaml change was needed: the package already has `autoconfigure: true` and covers `../Classes/*`, so the `#[AsEventListener]` attribute is enough. Verified in the freshly compiled DI container:
+
+```
+AfterTcaCompilationEvent', 'Riverside\SitePackage\EventListener\AfterTcaCompilationListener', NULL, 'riverside/after-tca-compilation'
+```
+
+Two things worth knowing:
+
+- **The MCP tools still report zero listeners on that event.** That's a stale view, not a registration problem. `devmcp:serve` is a long-running process inside ddev that booted TYPO3 at 02:42 and holds its container in memory; `flush_cache` clears the on-disk caches but doesn't rebuild that process's container. I confirmed the registration by rebuilding the container through `ddev exec vendor/bin/typo3 list` and grepping the compiled file. Restart the MCP server if you want the tools to see it.
+- **Compiled TCA is cached**, so the listener only runs when the TCA cache is rebuilt. After you add real label changes, flush the system caches to see them.
+
+One side note: your local `vendor/bin/typo3` can't run — the host has PHP 8.3 and composer's platform check demands 8.4, so it fatals. Use `ddev exec vendor/bin/typo3 …` instead.

@@ -1,0 +1,45 @@
+Here's the full picture. Everything content-element-related lives in one file: `packages/riverside_site/Configuration/TCA/Overrides/tt_content.php`.
+
+## Two CTypes
+
+**`riversidesite_card`** — a regular content element (registered in the `default` CType group).
+
+**`riversidesite_listing`** — registered in the `plugins` group.
+
+## Three new tt_content columns
+
+Added by the same file (`tt_content.php:12-45`), backed by `ext_tables.sql`:
+
+| Column | Type | Used by |
+|---|---|---|
+| `tx_riversidesite_teaser` | input, 255 | Card |
+| `tx_riversidesite_level` | select — Muted 0 / Regular 10 / Prominent 20 / Hero 30 | Card (CSS modifier) |
+| `tx_riversidesite_related` | group → pages, maxitems 1 | in the form, not read by any template |
+
+Card's `bodytext` gets RTE enabled via `columnsOverrides`.
+
+## Fluid templates
+
+Registered at path index `200` in `Configuration/Sets/RiversideSite/setup.typoscript`:
+
+- **Card** → `Resources/Private/Templates/Card.html`, wired up with `tt_content.riversidesite_card =< lib.contentElement` + `templateName = Card`. It uses layout `Default.html` and partial `Teaser.html`.
+- **Listing** → **nothing.** There is no `tt_content.riversidesite_listing` TypoScript object and no `Listing.html` in `Resources/Private/Templates/` (the directory contains only `Card.html`). The CType is selectable in the backend and its FlexForm saves fine, but the frontend renders the core default for an unconfigured CType — i.e. nothing usable. This is the one real gap I'd flag; the rest is coherent.
+
+## FlexForm — yes, one
+
+Only `riversidesite_listing` carries a FlexForm: **`packages/riverside_site/Configuration/FlexForms/Listing.xml`**.
+
+It's registered at `tt_content.php:91-95` via `addPiFlexFormValue('*', 'FILE:EXT:…/Listing.xml', 'riversidesite_listing')`. Note the deliberate placement: the comment block in `ext_localconf.php` is the *entire* content of that file, explaining that the call was moved into the TCA override because calling it in `ext_localconf.php` touches `$GLOBALS['TCA']` before TCA is loaded.
+
+Two sheets:
+
+**`sDEF` "Listing"**
+- `settings.source` — select: Manual selection / Latest by date (default) / Featured only
+- `settings.limit` — number, default 6, range 1–50
+- `settings.startingPoint` — group → pages, size 3
+
+**`sAppearance` "Appearance"**
+- `settings.layout` — select: Grid (default) / List
+- `settings.showTeaser` — checkboxToggle, default 1
+
+The `featured` and date-ordering options line up with the `tx_riversidesite_item` table (`title`, `subtitle`, `weight`, `is_featured`), so the intent was clearly for the listing to query those records — but with no template and no controller path wired to the CType, that intent is unimplemented.

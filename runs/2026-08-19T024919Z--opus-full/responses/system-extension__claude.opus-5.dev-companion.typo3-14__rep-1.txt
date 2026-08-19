@@ -1,0 +1,9 @@
+Two of the three ship with the core on TYPO3 14:
+
+| Extension | Core? | Composer package |
+|---|---|---|
+| `fluid_styled_content` | yes | `typo3/cms-fluid-styled-content` |
+| `redirects` | yes | `typo3/cms-redirects` |
+| `content_blocks` | no | must be required separately |
+
+`content_blocks` is not a system extension on any of the covered lines (12, 13, 14, 15) — it remains a community package (`friendsoftypo3/content-blocks`), so it stays in your `require` section. The other two you can drop as direct dependencies only if nothing in your code depends on them being explicitly declared — they come in with `typo3/cms-base-distribution`-style core installs, but if your package genuinely uses their APIs or TypoScript, keeping the explicit require is the correct declaration, not redundancy.

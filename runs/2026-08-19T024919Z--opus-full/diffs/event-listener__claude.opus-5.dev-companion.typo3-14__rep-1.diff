@@ -1,0 +1,32 @@
+diff --git a/packages/riverside_site/Classes/EventListener/TcaCompilationListener.php b/packages/riverside_site/Classes/EventListener/TcaCompilationListener.php
+new file mode 100644
+index 0000000..1ac6b04
+--- /dev/null
++++ b/packages/riverside_site/Classes/EventListener/TcaCompilationListener.php
+@@ -0,0 +1,26 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Riverside\SitePackage\EventListener;
++
++use TYPO3\CMS\Core\Attribute\AsEventListener;
++use TYPO3\CMS\Core\Configuration\Event\AfterTcaCompilationEvent;
++
++/**
++ * Adjusts the compiled TCA once TYPO3 has assembled it from all extensions,
++ * the place where the Riverside site package reworks field labels that other
++ * extensions own and that a TCA override file cannot reach in time.
++ */
++#[AsEventListener(identifier: 'riverside/after-tca-compilation')]
++final class TcaCompilationListener
++{
++    public function __invoke(AfterTcaCompilationEvent $event): void
++    {
++        $tca = $event->getTca();
++
++        // Label adjustments go here.
++
++        $event->setTca($tca);
++    }
++}

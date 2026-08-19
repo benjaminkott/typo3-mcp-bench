@@ -1,0 +1,3 @@
+Root cause: Card.html passes an undefined argument 'wrapper' to <f:format.html>.
+File: packages/riverside_site/Resources/Private/Templates/Card.html
+f:format.html accepts parseFuncTSPath (not parseFuncPath) and has no 'wrapper' argument.

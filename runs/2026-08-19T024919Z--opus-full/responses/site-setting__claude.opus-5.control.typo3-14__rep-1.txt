@@ -1,0 +1,8 @@
+Done. The column count is now an editable site setting:
+
+- **`.../Sets/RiversideSite/settings.definitions.yaml`** — new `riversideSite.cardColumns`, type `int`, default `3`, with label/description so it shows up in the backend Site Settings module.
+- **`config/sites/main/config.yaml`** — main site overrides it to `4`.
+- **`.../Sets/RiversideSite/setup.typoscript`** — set settings are exposed as TypoScript constants, so `tt_content.riversidesite_card` now passes `settings.cardColumns = {$riversideSite.cardColumns}` into the FLUIDTEMPLATE.
+- **`Templates/Card.html`** — renders `riverside-card--columns-{settings.cardColumns}` on the card wrapper.
+
+One thing to flag: I picked a modifier class on the existing card wrapper because there's no grid container element in this template — each card renders standalone. If the layout is actually done by a wrapping grid (in CSS or a listing template), the class belongs on that container instead; the setting and its TypoScript path stay the same either way. No CSS exists in the package for `riverside-card--columns-*`, so the styling still needs to be written wherever your stylesheets live.

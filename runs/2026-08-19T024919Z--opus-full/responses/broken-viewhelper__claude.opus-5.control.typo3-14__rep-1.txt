@@ -1,0 +1,31 @@
+Found it. Nothing needs guessing — the exception names the file and the cause directly.
+
+## The file
+
+`packages/riverside_site/Resources/Private/Templates/Card.html`, **line 12**
+
+```html
+<f:format.html parseFuncPath="lib.parseFunc" wrapper="div">{data.bodytext}</f:format.html>
+```
+
+(The stack trace points at `vendor/riverside/site-package/...` — that's just the Composer path-repo symlink into `packages/riverside_site/`, so the above is the real editable file.)
+
+## The cause
+
+`TYPO3Fluid\Fluid\Core\ViewHelper\UndeclaredArgumentException` — both attributes on that tag are invalid for `f:format.html`:
+
+- **`parseFuncPath`** — misspelling. The real argument is **`parseFuncTSPath`** (confirmed in `vendor/typo3/cms-fluid/Classes/ViewHelpers/Format/HtmlViewHelper.php:66`).
+- **`wrapper`** — no such argument exists on this ViewHelper, and never has. It's not a rename or a v14 removal, so there's no drop-in replacement; the surrounding `<div class="riverside-card__body">` on line 11 already provides the wrapping element.
+
+The full set of valid arguments is `parseFuncTSPath`, `data`, `current`, `currentValueKey`, `table`.
+
+## Why it takes down the whole page
+
+Fluid rejects undeclared arguments at **parse** time, not render time. So the failure happens while `FluidTemplateContentObject` is building the `Card` template — before any content is produced — and the exception propagates all the way out of `ContentObjectRenderer`. That's why `/products` returns a 500 instead of just rendering that one card empty. All three entries in the `(1/3)`–`(3/3)` chain are the same root cause, wrapped by Fluid's `StandardErrorHandler`; there is no second, separate problem hiding in the trace.
+
+## Two things I checked so the fix isn't half-done
+
+- **`lib.parseFunc` is a valid target.** It's not defined in your site set, but core still registers it globally in `vendor/typo3/cms-frontend/ext_localconf.php:49`. So once the attribute is spelled correctly, the path resolves — no follow-up "empty parseFunc configuration" error waiting behind this one.
+- **This is the only occurrence.** A grep for `format.html` across `packages/` returns just this one line, so there's no sibling template with the same mistake.
+
+The fix would be `<f:format.html parseFuncTSPath="lib.parseFunc">{data.bodytext}</f:format.html>` — dropping `wrapper` entirely. As asked, I haven't touched anything; say the word and I'll apply it.

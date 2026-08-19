@@ -1,0 +1,37 @@
+diff --git a/config/sites/main/config.yaml b/config/sites/main/config.yaml
+index 2fd4d55..5df3c54 100644
+--- a/config/sites/main/config.yaml
++++ b/config/sites/main/config.yaml
+@@ -28,5 +28,6 @@ rootPageId: 1
+ routes: {  }
+ settings:
+   riversideSite:
++    cardColumns: 4
+     itemsPerPage: 24
+     headerColor: '#c0392b'
+diff --git a/packages/riverside_site/Configuration/Sets/RiversideSite/settings.definitions.yaml b/packages/riverside_site/Configuration/Sets/RiversideSite/settings.definitions.yaml
+index 3c02d57..6839f77 100644
+--- a/packages/riverside_site/Configuration/Sets/RiversideSite/settings.definitions.yaml
++++ b/packages/riverside_site/Configuration/Sets/RiversideSite/settings.definitions.yaml
+@@ -8,6 +8,11 @@ settings:
+     label: 'Items per page'
+     type: int
+     default: 12
++  riversideSite.cardColumns:
++    label: 'Card columns'
++    description: 'Number of columns the cards are laid out in.'
++    type: int
++    default: 3
+   riversideSite.showTeaser:
+     label: 'Show teaser text'
+     type: bool
+diff --git a/packages/riverside_site/Configuration/Sets/RiversideSite/setup.typoscript b/packages/riverside_site/Configuration/Sets/RiversideSite/setup.typoscript
+index d8f420c..8b3bdc6 100644
+--- a/packages/riverside_site/Configuration/Sets/RiversideSite/setup.typoscript
++++ b/packages/riverside_site/Configuration/Sets/RiversideSite/setup.typoscript
+@@ -17,4 +17,5 @@ lib.riversideSite {
+ tt_content.riversidesite_card =< lib.contentElement
+ tt_content.riversidesite_card {
+     templateName = Card
++    settings.cardColumns = {$riversideSite.cardColumns}
+ }

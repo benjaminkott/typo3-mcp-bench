@@ -1,0 +1,26 @@
+diff --git a/packages/riverside_site/Classes/Controller/CatalogueModuleController.php b/packages/riverside_site/Classes/Controller/CatalogueModuleController.php
+index 1dfc56b..220270c 100644
+--- a/packages/riverside_site/Classes/Controller/CatalogueModuleController.php
++++ b/packages/riverside_site/Classes/Controller/CatalogueModuleController.php
+@@ -13,7 +13,7 @@ use TYPO3\CMS\Core\Http\HtmlResponse;
+  */
+ final class CatalogueModuleController
+ {
+-    public function overviewAction(ServerRequestInterface $request): ResponseInterface
++    public function indexAction(ServerRequestInterface $request): ResponseInterface
+     {
+         return new HtmlResponse('<h1>Riverside catalogue</h1>');
+     }
+diff --git a/packages/riverside_site/Configuration/Backend/Modules.php b/packages/riverside_site/Configuration/Backend/Modules.php
+index 7b0836d..a57fffa 100644
+--- a/packages/riverside_site/Configuration/Backend/Modules.php
++++ b/packages/riverside_site/Configuration/Backend/Modules.php
+@@ -17,7 +17,7 @@ return [
+         ],
+         'routes' => [
+             '_default' => [
+-                'target' => CatalogueModuleController::class . '::overviewAction',
++                'target' => CatalogueModuleController::class . '::indexAction',
+             ],
+             'detail' => [
+                 'path' => '/detail',

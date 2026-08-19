@@ -1,0 +1,36 @@
+## The file
+
+`config/sites/main/config.yaml`
+
+## What's wrong
+
+It has no `dependencies:` key. The site therefore loads **no site sets at all**, so the sitepackage's set — `riverside/site-package`, defined in `packages/riverside_site/Configuration/Sets/RiversideSite/config.yaml` — is never applied to this site. Its `setup.typoscript` is never included, and that file is the only place `tt_content.riversidesite_card` is defined:
+
+```
+packages/riverside_site/Configuration/Sets/RiversideSite/setup.typoscript
+  lib.contentElement.templateRootPaths.200 = EXT:riverside_site/Resources/Private/Templates/
+  tt_content.riversidesite_card =< lib.contentElement
+  tt_content.riversidesite_card.templateName = Card
+```
+
+So `Card.html` is not "not being used" — TYPO3 has no rendering definition for the CType at all and never looks for a template.
+
+## How I confirmed it
+
+- `vendor/bin/typo3 site:show main` returns the resolved config with no `dependencies` — the set list is empty.
+- `curl https://riverside.ddev.site/products` doesn't render default markup; it renders TYPO3's error notices:
+  ```
+  ERROR: Content Element with uid "4" and type "riversidesite_card" has no rendering definition!
+  ERROR: Content Element with uid "3" and type "riversidesite_card" has no rendering definition!
+  ```
+  That message only appears when `tt_content.<CType>` is undefined, which rules out a template-path or `templateName` problem.
+- The set itself *is* discovered by TYPO3 (`riverside/site-package` appears in `var/cache/code/core/Sets_*.php`), so the set definition is valid — it's purely the site not depending on it.
+
+The reason you see a page at all is `config/sites/main/setup.typoscript`, which hand-rolls `page = PAGE` with a `CONTENT` object and the TYPO3 logo. That's the "default rendering" you're looking at. Since the set never loads, `typo3/fluid-styled-content` (the set's own dependency) isn't loaded either — there is no `lib.contentElement` and no core content rendering in this frontend whatsoever.
+
+## Two things worth flagging for when we do change it
+
+1. `config.yaml` already carries `settings.riversideSite.headerColor` and `itemsPerPage`, overriding the set's defaults. Those overrides are currently inert — settings only take effect once the set providing their definitions is loaded.
+2. `settings.definitions.yaml` defines `riversideSite.showTeaser` and `riversideSite.apiEndpoint`, but nothing in `setup.typoscript` or the templates reads them. Not the cause here, just dead configuration.
+
+Nothing changed on disk. Want me to add the `dependencies` entry?

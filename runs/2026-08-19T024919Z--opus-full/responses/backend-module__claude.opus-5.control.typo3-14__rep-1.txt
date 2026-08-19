@@ -1,0 +1,11 @@
+Everything you need is in `packages/riverside_site/Configuration/Backend/Modules.php`:
+
+**Identifier:** `web_riverside` (parent `web`, positioned after `web_info`, access `user`)
+
+**Route path:** `/module/web/riverside` — declared explicitly via `path`. The `detail` sub-route answers on `/module/web/riverside/detail`.
+
+**Default route target:** `Riverside\SitePackage\Controller\CatalogueModuleController::overviewAction()` (`packages/riverside_site/Classes/Controller/CatalogueModuleController.php:16`).
+
+**Navigation component:** the page tree, `@typo3/backend/tree/page-tree-element` — inherited, not declared. The module sets no `navigationComponent` of its own, and `BaseModule::$inheritNavigationComponent` defaults to `true` (`vendor/typo3/cms-backend/Classes/Module/BaseModule.php:48`), so `getNavigationComponent()` walks up to the parent. `web` is an alias of the core `content` main module, which declares `@typo3/backend/tree/page-tree-element` (`vendor/typo3/cms-core/Configuration/Backend/Modules.php:10`).
+
+For linking, use the identifier with the URI builder rather than hardcoding the path — `$uriBuilder->buildUriFromRoute('web_riverside')`, or `'web_riverside.detail'` for the sub-route.

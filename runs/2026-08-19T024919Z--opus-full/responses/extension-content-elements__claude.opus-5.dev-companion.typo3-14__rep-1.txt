@@ -1,0 +1,32 @@
+Here's the full picture. Both CTypes are registered in one file — `packages/riverside_site/Configuration/TCA/Overrides/tt_content.php`.
+
+## The two CTypes
+
+**`riversidesite_card`** — a plain content element, fully wired.
+
+- Registered as a CType in the `default` group (`tt_content.php:57`), with its own `showitem` including `bodytext` forced to RTE via `columnsOverrides`.
+- Renders through **`Resources/Private/Templates/Card.html`**, via `Configuration/Sets/RiversideSite/setup.typoscript`:
+  ```
+  tt_content.riversidesite_card =< lib.contentElement
+  tt_content.riversidesite_card.templateName = Card
+  ```
+  It pulls in `Partials/Teaser.html` and `Layouts/Default.html` (root paths registered at index `200`).
+- **No FlexForm.** Its editor fields are real DB columns added to `tt_content` by the same file: `tx_riversidesite_teaser` (input), `tx_riversidesite_level` (select 0/10/20/30), `tx_riversidesite_related` (group → pages).
+
+**`riversidesite_listing`** — registered in the `plugins` group, **carries a FlexForm, and has no template.**
+
+- FlexForm file: **`packages/riverside_site/Configuration/FlexForms/Listing.xml`** — bound at `tt_content.php:91` with `addPiFlexFormValue('*', 'FILE:EXT:…/Listing.xml', 'riversidesite_listing')`. The binding is live in the running installation.
+- Two sheets: `sDEF` "Listing" (`settings.source` manual/latest/featured, `settings.limit` number 1–50, `settings.startingPoint` pages group) and `sAppearance` (`settings.layout` grid/list, `settings.showTeaser` toggle).
+
+## The thing to know before you touch it
+
+`riversidesite_listing` has **no rendering definition anywhere** — no `tt_content.riversidesite_listing` in TypoScript, no template file, and no plugin registration. I grepped the whole extension; the only three hits for that identifier are the three TCA lines above. The `Templates/` directory contains exactly one file, `Card.html`.
+
+So an editor can select "Riverside listing", fill in both FlexForm sheets, and save — and the frontend renders nothing. The element is half-built: backend complete, frontend absent.
+
+Two supporting hints about intent:
+
+- The FlexForm fields are named `settings.*`, which is the Extbase plugin convention (they map into `$this->settings` in a controller). But this is registered as a plain CType, not a plugin — `Classes/Controller/` holds one file, worth checking whether it was meant to be the listing controller.
+- `settings.definitions.yaml` declares `riversideSite.apiEndpoint` (default `https://example.org/api/items`), which nothing currently reads — consistent with the listing being unfinished rather than deliberately backend-only.
+
+One more trap while you're learning the elements: `Configuration/page.tsconfig` does `TCEFORM.tt_content.tx_riversidesite_level.removeItems = 20`, so the "Prominent" option defined in TCA never appears to editors, even though `Card.html` would style it.

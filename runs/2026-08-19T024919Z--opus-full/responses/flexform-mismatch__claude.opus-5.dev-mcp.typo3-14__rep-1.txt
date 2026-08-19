@@ -1,0 +1,25 @@
+Two things, one of which is just a mix-up:
+
+**The record is uid 7, not 6.** uid 6 is a `riversidesite_card` ("About us") with `pi_flexform = NULL` — that's why reading the setting off *that* record comes back empty. The "Software listing" plugin is `tt_content` uid 7 (pid 4), and its stored FlexForm still contains `settings.limit = 9`, intact alongside `settings.source`, `settings.startingPoint`, `settings.layout`, `settings.showTeaser`.
+
+**The real bug: the data structure is no longer registered, so the stored XML is discarded.** `flexform_schema` for `riversidesite_listing` resolves to core's fallback structure — a single sheet `sDEF` with one field `xmlTitle` ("The Title:"). Since `settings.limit` isn't part of the resolved DS, it never survives into `$settings` for the plugin (and the backend form won't show it either); the XML in the DB is orphaned data.
+
+Cause is in `packages/riverside_site/Configuration/TCA/Overrides/tt_content.php`. On TYPO3 14, `ExtensionManagementUtility::addPiFlexFormValue()` (deprecated, #107047) no longer builds a `ds` array keyed by `list_type,CType` — `list_type` subtypes and `ds_pointerField` are gone. It now does exactly one thing:
+
+```php
+$GLOBALS['TCA']['tt_content']['types'][$CTypeToMatch]['columnsOverrides']['pi_flexform']['config']['ds'] = $value;
+```
+
+The file calls it *first*, and then a few lines later assigns the whole type wholesale:
+
+```php
+ExtensionManagementUtility::addPiFlexFormValue('*', 'FILE:EXT:...Listing.xml', 'riversidesite_listing');
+
+$GLOBALS['TCA']['tt_content']['types']['riversidesite_listing'] = [   // ← plain `=`, not `+=`
+    'showitem' => '...',
+];
+```
+
+That assignment replaces the array the helper just wrote into, dropping `columnsOverrides.pi_flexform.config.ds`. So `pi_flexform` falls back to the default DS and the limit is lost. On v13 the same code worked because the helper wrote into `columns.pi_flexform.config.ds['*,riversidesite_listing']`, which the `types` assignment did not touch — hence "it stopped arriving" after the upgrade.
+
+Fix (when you want it): drop the deprecated call and put the DS in the type definition itself, `'columnsOverrides' => ['pi_flexform' => ['config' => ['ds' => 'FILE:EXT:riverside_site/Configuration/FlexForms/Listing.xml']]]` — or register the plugin via `addPlugin()` with the FlexForm argument.

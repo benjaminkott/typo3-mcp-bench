@@ -1,0 +1,34 @@
+diff --git a/packages/riverside_site/Classes/EventListener/AfterTcaCompilationListener.php b/packages/riverside_site/Classes/EventListener/AfterTcaCompilationListener.php
+new file mode 100644
+index 0000000..df1a048
+--- /dev/null
++++ b/packages/riverside_site/Classes/EventListener/AfterTcaCompilationListener.php
+@@ -0,0 +1,28 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Riverside\SitePackage\EventListener;
++
++use TYPO3\CMS\Core\Attribute\AsEventListener;
++use TYPO3\CMS\Core\Configuration\Event\AfterTcaCompilationEvent;
++
++/**
++ * Runs once the core has finished compiling the TCA, with every
++ * Configuration/TCA file and override already merged in.
++ *
++ * Intended for late adjustments to the assembled TCA — field labels and the
++ * like — that need the final array rather than a single extension's slice.
++ */
++#[AsEventListener(identifier: 'riverside/after-tca-compilation')]
++final class AfterTcaCompilationListener
++{
++    public function __invoke(AfterTcaCompilationEvent $event): void
++    {
++        $tca = $event->getTca();
++
++        // Adjust $tca here, e.g. $tca['tt_content']['columns']['header']['label'] = '...';
++
++        $event->setTca($tca);
++    }
++}

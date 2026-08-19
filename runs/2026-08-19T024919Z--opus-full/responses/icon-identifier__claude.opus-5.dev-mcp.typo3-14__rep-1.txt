@@ -1,0 +1,23 @@
+**Identifier: `content-widget-list`**
+
+From the live module registration (`web_riverside`, defined in `packages/riverside_site/Configuration/Backend/Modules.php`):
+
+```
+iconIdentifier: content-widget-list
+```
+
+**It's real — no placeholder.** It comes from **typo3/cms-core**, not from the Riverside site package:
+
+- Declared in the bundled T3Icons manifest: `vendor/typo3/cms-core/Resources/Public/Icons/T3Icons/icons.json:4035`
+- SVG present at `vendor/typo3/cms-core/Resources/Public/Icons/T3Icons/svgs/content/content-widget-list.svg`
+- `IconRegistry` auto-registers every entry from that manifest (`$backendIconDeclaration = 'EXT:core/Resources/Public/Icons/T3Icons/icons.json'`, `IconRegistry.php:63`), and the core `$deprecatedIcons` array is empty, so it's not on a deprecation path.
+
+The only place your codebase mentions the identifier is that one Modules.php line — nothing in `packages/` registers or overrides it, so you're consuming a stock core icon.
+
+Reuse it anywhere by identifier, no registration needed:
+
+```html
+<core:icon identifier="content-widget-list" size="small" />
+```
+
+or in PHP via `IconFactory::getIcon('content-widget-list', IconSize::SMALL)`.

@@ -1,0 +1,40 @@
+## The file
+
+`config/sites/main/config.yaml`
+
+## What's wrong with it
+
+It has no `dependencies:` key. The site loads **zero site sets**:
+
+```yaml
+base: 'https://riverside.ddev.site'
+errorHandling: …
+rootPageId: 1
+routes: {  }
+settings:
+  riversideSite:
+    itemsPerPage: 24
+    headerColor: '#c0392b'
+```
+
+Confirmed live — `site_sets` for site `main` returns `requestedSets: []`, `resolvedSets: []`.
+
+Since TYPO3 v13 the site set *is* the TypoScript include mechanism, and there is no `sys_template` record anywhere in this installation (`SELECT … FROM sys_template WHERE deleted=0` → 0 rows). So `packages/riverside_site/Configuration/Sets/RiversideSite/setup.typoscript` is never compiled into the frontend. The compiled `tt_content` for page 2 contains only `default`, `form_formframework` and `felogin_login` — no `riversidesite_card`, and no `lib.contentElement` root paths.
+
+The result on `/products` is not "default card styling", it's core's no-rendering-definition fallback:
+
+```html
+<p style="background-color: yellow; …"><strong>ERROR:</strong> Content Element with uid "4" and type "riversidesite_card" has no rendering definition!</p>
+```
+
+## Why it looks like a template problem but isn't
+
+- The set itself is registered and healthy: `riverside/site-package`, label *Riverside*, `dependencies: [typo3/fluid-styled-content]`, 4 settings definitions.
+- `Card.html`, `Layouts/Default.html` and `Partials/Teaser.html` are all fine — layout `Default` exists, the `Teaser` partial exists, `templateName = Card` matches the filename. Nothing in them is reached.
+- The misleading part: the `settings.riversideSite.*` overrides in the site config *do* take effect (`effectiveSettings` shows `headerColor: #c0392b`, `itemsPerPage: 24`). Settings resolve independently of set inclusion, so the site config looks like it's wired up when the TypoScript half is missing entirely.
+
+## Scope beyond the cards
+
+`typo3/fluid-styled-content` is missing too (it's a dependency of the Riverside set). Every core content element on the site — text, images, everything — is hitting the same fallback, not just the two cards on `/products`.
+
+The fix is one `dependencies:` block in that file; say the word and I'll add it.

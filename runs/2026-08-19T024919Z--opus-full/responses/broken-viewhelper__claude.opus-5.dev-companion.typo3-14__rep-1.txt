@@ -1,0 +1,36 @@
+Diagnosis complete — I changed nothing.
+
+## The file
+
+`packages/riverside_site/Resources/Private/Templates/Card.html:12`
+(served through the symlink `vendor/riverside/site-package` → `packages/riverside_site`, which is why the exception names the vendor path)
+
+```html
+<f:format.html parseFuncPath="lib.parseFunc" wrapper="div">{data.bodytext}</f:format.html>
+```
+
+## The cause
+
+Both arguments on that tag are invalid for `f:format.html`. Fluid rejects undeclared arguments and throws at template *parse* time, which aborts the whole page render rather than just that element:
+
+```
+#1773227091 TYPO3Fluid\Fluid\Core\ViewHelper\UndeclaredArgumentException
+Undeclared arguments passed to ViewHelper TYPO3\CMS\Fluid\ViewHelpers\Format\HtmlViewHelper:
+parseFuncPath, wrapper.
+Valid arguments are: parseFuncTSPath, data, current, currentValueKey, table
+```
+
+The three stacked exceptions in the output are one fault, wrapped twice (`StandardErrorHandler` re-throws with the template path attached). There is no second, independent problem.
+
+Checking the installed core, `vendor/typo3/cms-fluid/Classes/ViewHelpers/Format/HtmlViewHelper.php:66-70` declares exactly those five arguments:
+
+- **`parseFuncPath`** — a misspelling. The argument has always been **`parseFuncTSPath`**; there was never a `parseFuncPath`.
+- **`wrapper`** — not an argument of this ViewHelper at all, in any version. Wrapping is TypoScript's job (`stdWrap.wrap`), or plain markup around the tag — and there is already a wrapping `<div class="riverside-card__body">` on line 11.
+
+## Two things worth knowing before someone fixes it
+
+**The value `lib.parseFunc` itself is fine.** I checked, because a rename alone would still fail if that TypoScript path were undefined — `f:format.html` throws on empty parseFunc config (breaking change #96520, v12). It resolves: since v13, `lib.parseFunc` and `lib.parseFunc_RTE` are registered unconditionally by `vendor/typo3/cms-frontend/ext_localconf.php:16`, independent of fluid_styled_content. Note the ViewHelper's *default* is `lib.parseFunc_RTE`, not `lib.parseFunc`, so the explicit argument is not redundant — it selects the non-RTE variant.
+
+**One caveat on rendering, not on the crash.** TYPO3 14 removed fluid_styled_content's own parseFunc defaults (breaking change #107438, v14.0). The site set at `packages/riverside_site/Configuration/Sets/RiversideSite/config.yaml` depends on `typo3/fluid-styled-content`, so once the page renders again, this body text goes through the leaner EXT:frontend definition: no automatic CSS classes on elements, `allowTags` unset by default, and no `extTarget`/`keep` link handling. If the card bodies previously relied on any of that, the output will differ from v13 even after the tag is corrected — a separate question from the 500.
+
+The minimal correction is `parseFuncTSPath="lib.parseFunc"` with `wrapper="div"` dropped, but per your instruction I have left the file untouched.

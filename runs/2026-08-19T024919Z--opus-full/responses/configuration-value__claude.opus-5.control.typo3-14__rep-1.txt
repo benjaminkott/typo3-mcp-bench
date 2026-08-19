@@ -1,0 +1,5 @@
+**trustedHostsPattern:** `.*` — set in `config/system/additional.php:3`, which loads after `settings.php` (where it isn't set at all), so that's the effective runtime value.
+
+**displayErrors:** `1` — `config/system/settings.php` under `SYS`, not overridden in `additional.php`.
+
+Both are wide open for a server-bound config.

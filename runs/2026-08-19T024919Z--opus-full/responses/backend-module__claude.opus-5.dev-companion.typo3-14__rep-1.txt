@@ -1,0 +1,15 @@
+What you're linking to:
+
+| | |
+|---|---|
+| **Identifier** | `web_riverside` |
+| **Route path** | `/module/web/riverside` (`_default`) |
+| **Controller target** | `Riverside\SitePackage\Controller\CatalogueModuleController::overviewAction` — `packages/riverside_site/Classes/Controller/CatalogueModuleController.php:16` |
+| **Navigation component** | `@typo3/backend/tree/page-tree-element` |
+
+So a link is built from the identifier, e.g. `UriBuilder->buildUriFromRoute('web_riverside')`, and there's a second route `web_riverside.detail` at `/module/web/riverside/detail` → `detailAction`.
+
+Two things worth knowing, since they're not visible in `Configuration/Backend/Modules.php` (`packages/riverside_site/Configuration/Backend/Modules.php`):
+
+- **The navigation component is inherited, not declared.** The registration file sets no `navigationComponent`, so reading it alone suggests the module has none. The booted installation resolves it to the page tree via the parent — which means the module gets a page tree and its actions will receive an `id` parameter. Plan your link accordingly (you'll usually want to pass a page id).
+- **The parent resolves to `content`, not `web`.** The file says `'parent' => 'web'` and `position => ['after' => 'web_info']`, but the installation reports the module under `content`, positioned after `content_status` — TYPO3 14 maps the legacy `web` names onto the new `content` toplevel. The registration still works, but if you want it to read as it behaves, the modern names are `content` / `content_info`.

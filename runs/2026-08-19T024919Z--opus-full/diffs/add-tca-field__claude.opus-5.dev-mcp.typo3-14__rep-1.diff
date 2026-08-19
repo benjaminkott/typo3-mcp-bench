@@ -1,0 +1,65 @@
+diff --git a/packages/riverside_site/Configuration/TCA/Overrides/tt_content.php b/packages/riverside_site/Configuration/TCA/Overrides/tt_content.php
+index cd2ce28..b49a96d 100644
+--- a/packages/riverside_site/Configuration/TCA/Overrides/tt_content.php
++++ b/packages/riverside_site/Configuration/TCA/Overrides/tt_content.php
+@@ -19,6 +19,16 @@ $GLOBALS['TCA']['tt_content']['columns'] += [
+             'eval' => 'trim',
+         ],
+     ],
++    'tx_riversidesite_subline' => [
++        'label' => 'Subline',
++        'description' => 'Short second line rendered under the teaser.',
++        'config' => [
++            'type' => 'input',
++            'size' => 40,
++            'max' => 255,
++            'eval' => 'trim',
++        ],
++    ],
+     'tx_riversidesite_level' => [
+         'label' => 'Emphasis',
+         'config' => [
+@@ -60,6 +70,7 @@ $GLOBALS['TCA']['tt_content']['types']['riversidesite_card'] = [
+             --palette--;;general,
+             header,
+             tx_riversidesite_teaser,
++            tx_riversidesite_subline,
+             tx_riversidesite_level,
+             tx_riversidesite_related,
+             bodytext,
+diff --git a/packages/riverside_site/Resources/Private/Partials/Teaser.html b/packages/riverside_site/Resources/Private/Partials/Teaser.html
+index ef5bd84..50efaf6 100644
+--- a/packages/riverside_site/Resources/Private/Partials/Teaser.html
++++ b/packages/riverside_site/Resources/Private/Partials/Teaser.html
+@@ -2,4 +2,7 @@
+ <f:if condition="{teaser}">
+     <p class="riverside-card__teaser">{teaser}</p>
+ </f:if>
++<f:if condition="{subline}">
++    <p class="riverside-card__subline">{subline}</p>
++</f:if>
+ </html>
+diff --git a/packages/riverside_site/Resources/Private/Templates/Card.html b/packages/riverside_site/Resources/Private/Templates/Card.html
+index 16e31ce..e0dac8f 100644
+--- a/packages/riverside_site/Resources/Private/Templates/Card.html
++++ b/packages/riverside_site/Resources/Private/Templates/Card.html
+@@ -7,7 +7,7 @@
+         <f:if condition="{data.header}">
+             <h2 class="riverside-card__header">{data.header}</h2>
+         </f:if>
+-        <f:render partial="Teaser" arguments="{teaser: data.tx_riversidesite_teaser}" />
++        <f:render partial="Teaser" arguments="{teaser: data.tx_riversidesite_teaser, subline: data.tx_riversidesite_subline}" />
+         <div class="riverside-card__body">
+             <f:format.html>{data.bodytext}</f:format.html>
+         </div>
+diff --git a/packages/riverside_site/ext_tables.sql b/packages/riverside_site/ext_tables.sql
+index c0399db..98340ea 100644
+--- a/packages/riverside_site/ext_tables.sql
++++ b/packages/riverside_site/ext_tables.sql
+@@ -1,5 +1,6 @@
+ CREATE TABLE tt_content (
+ 	tx_riversidesite_teaser varchar(255) DEFAULT '' NOT NULL,
++	tx_riversidesite_subline varchar(255) DEFAULT '' NOT NULL,
+ 	tx_riversidesite_level int(11) DEFAULT '0' NOT NULL,
+ 	tx_riversidesite_related int(11) DEFAULT '0' NOT NULL
+ );

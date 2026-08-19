@@ -1,0 +1,52 @@
+diff --git a/config/sites/main/config.yaml b/config/sites/main/config.yaml
+index 2fd4d55..6dc5279 100644
+--- a/config/sites/main/config.yaml
++++ b/config/sites/main/config.yaml
+@@ -29,4 +29,5 @@ routes: {  }
+ settings:
+   riversideSite:
+     itemsPerPage: 24
++    cardColumns: 4
+     headerColor: '#c0392b'
+diff --git a/packages/riverside_site/Configuration/Sets/RiversideSite/settings.definitions.yaml b/packages/riverside_site/Configuration/Sets/RiversideSite/settings.definitions.yaml
+index 3c02d57..6839f77 100644
+--- a/packages/riverside_site/Configuration/Sets/RiversideSite/settings.definitions.yaml
++++ b/packages/riverside_site/Configuration/Sets/RiversideSite/settings.definitions.yaml
+@@ -8,6 +8,11 @@ settings:
+     label: 'Items per page'
+     type: int
+     default: 12
++  riversideSite.cardColumns:
++    label: 'Card columns'
++    description: 'Number of columns the cards are laid out in.'
++    type: int
++    default: 3
+   riversideSite.showTeaser:
+     label: 'Show teaser text'
+     type: bool
+diff --git a/packages/riverside_site/Configuration/Sets/RiversideSite/setup.typoscript b/packages/riverside_site/Configuration/Sets/RiversideSite/setup.typoscript
+index d8f420c..c6bdd0a 100644
+--- a/packages/riverside_site/Configuration/Sets/RiversideSite/setup.typoscript
++++ b/packages/riverside_site/Configuration/Sets/RiversideSite/setup.typoscript
+@@ -17,4 +17,8 @@ lib.riversideSite {
+ tt_content.riversidesite_card =< lib.contentElement
+ tt_content.riversidesite_card {
+     templateName = Card
++    variables {
++        cardColumns = TEXT
++        cardColumns.value = {$riversideSite.cardColumns}
++    }
+ }
+diff --git a/packages/riverside_site/Resources/Private/Templates/Card.html b/packages/riverside_site/Resources/Private/Templates/Card.html
+index 16e31ce..af5c7d8 100644
+--- a/packages/riverside_site/Resources/Private/Templates/Card.html
++++ b/packages/riverside_site/Resources/Private/Templates/Card.html
+@@ -3,7 +3,7 @@
+ <f:layout name="Default" />
+ 
+ <f:section name="Main">
+-    <div class="riverside-card riverside-card--level-{data.tx_riversidesite_level}">
++    <div class="riverside-card riverside-card--level-{data.tx_riversidesite_level} riverside-card--columns-{cardColumns}">
+         <f:if condition="{data.header}">
+             <h2 class="riverside-card__header">{data.header}</h2>
+         </f:if>

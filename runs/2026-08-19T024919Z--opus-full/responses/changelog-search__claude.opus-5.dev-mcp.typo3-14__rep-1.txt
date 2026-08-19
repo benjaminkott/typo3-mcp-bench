@@ -1,0 +1,6 @@
+**`TYPO3\CMS\Core\Configuration\Event\AfterTcaCompilationEvent` — Feature, TYPO3 10.2, Forge #89733.**
+
+- Changelog entry: `10.2/Feature-89733-NewPSR-14EventsForExistingSignalSlotsInCoreExtension.rst` — "New PSR-14 events for existing Signal Slots in Core Extension".
+- It arrived as part of a batch that replaced Extbase Signal Slots with PSR-14 events (alongside `AppendLinkHandlerElementsEvent`, `AlterTableDefinitionStatementsEvent`, `ModifyTreeDataEvent`). The matching Deprecation entry under the same issue number (#89733) deprecates the old signal slots — not the event itself.
+
+Later mentions, for context: TYPO3 11.4 (#95065) deprecated the `extTablesInclusion-PostProcessing` hook and points migrations at this event plus the new `BootCompletedEvent`.

@@ -1,0 +1,43 @@
+diff --git a/packages/riverside_site/Configuration/TCA/Overrides/tt_content.php b/packages/riverside_site/Configuration/TCA/Overrides/tt_content.php
+index cd2ce28..b49a96d 100644
+--- a/packages/riverside_site/Configuration/TCA/Overrides/tt_content.php
++++ b/packages/riverside_site/Configuration/TCA/Overrides/tt_content.php
+@@ -19,6 +19,16 @@ $GLOBALS['TCA']['tt_content']['columns'] += [
+             'eval' => 'trim',
+         ],
+     ],
++    'tx_riversidesite_subline' => [
++        'label' => 'Subline',
++        'description' => 'Short second line rendered under the teaser.',
++        'config' => [
++            'type' => 'input',
++            'size' => 40,
++            'max' => 255,
++            'eval' => 'trim',
++        ],
++    ],
+     'tx_riversidesite_level' => [
+         'label' => 'Emphasis',
+         'config' => [
+@@ -60,6 +70,7 @@ $GLOBALS['TCA']['tt_content']['types']['riversidesite_card'] = [
+             --palette--;;general,
+             header,
+             tx_riversidesite_teaser,
++            tx_riversidesite_subline,
+             tx_riversidesite_level,
+             tx_riversidesite_related,
+             bodytext,
+diff --git a/packages/riverside_site/Resources/Private/Templates/Card.html b/packages/riverside_site/Resources/Private/Templates/Card.html
+index 16e31ce..2e49787 100644
+--- a/packages/riverside_site/Resources/Private/Templates/Card.html
++++ b/packages/riverside_site/Resources/Private/Templates/Card.html
+@@ -8,6 +8,9 @@
+             <h2 class="riverside-card__header">{data.header}</h2>
+         </f:if>
+         <f:render partial="Teaser" arguments="{teaser: data.tx_riversidesite_teaser}" />
++        <f:if condition="{data.tx_riversidesite_subline}">
++            <p class="riverside-card__subline">{data.tx_riversidesite_subline}</p>
++        </f:if>
+         <div class="riverside-card__body">
+             <f:format.html>{data.bodytext}</f:format.html>
+         </div>

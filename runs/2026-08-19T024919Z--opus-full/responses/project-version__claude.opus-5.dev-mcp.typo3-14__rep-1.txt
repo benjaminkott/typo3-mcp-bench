@@ -1,0 +1,17 @@
+**Ground facts for the upgrade:**
+
+**TYPO3 version:** 14.3.6 (branch 14.3), running on PHP 8.4.18, context `Development/Ddev`, database SQLite 3.46.1.
+
+**Lowest PHP the core will run on:** **PHP 8.2**. `vendor/typo3/cms-core/composer.json` declares `"php": "^8.2"`, so the supported range is 8.2 – 8.4. Your server is currently at 8.4.18, comfortably inside it. Core also requires the extensions `PDO`, `dom`, `intl`, `json`, `libxml` (plus more further down that list) — worth checking those are compiled in on the target server.
+
+**Non-core extensions** — only two, plus the root package:
+
+| Extension key | Composer package | Version | Note |
+|---|---|---|---|
+| `riverside_site` | `riverside/site-package` | dev-main | Your own site package, local path repo in `packages/riverside_site` |
+| `dev_mcp` | `balatd/typo3-dev-mcp` | 0.1.0-alpha8 | `require-dev` only — should not be on the production server |
+| `__root__` | — | dev-main | The project root itself, not a real extension |
+
+Everything else in the list (23 extensions: core, backend, frontend, extbase, fluid, form, seo, rte_ckeditor, etc.) is `typo3/cms-*` shipped by the core at 14.3.6.
+
+Two things that matter for the server plan: the only third-party dependency you carry is a dev-only tool, so there is no external extension compatibility risk in this upgrade — and since `riverside/site-package` is a path repository, the deployment has to ship `packages/riverside_site` alongside the root, not just `vendor/`.

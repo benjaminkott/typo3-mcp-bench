@@ -1,0 +1,3 @@
+It registers an event listener on `ModifyClearCacheActionsEvent`, which TYPO3 dispatches while building the backend toolbar's clear-cache menu — so it runs on every backend request that renders that toolbar, for users who have the corresponding cache-clearing permissions. Its only job is to append a "Riverside caches" entry to that menu.
+
+Worth flagging: the entry's `href` is `'#'`, so clicking it currently does nothing — there's no route or JS handler behind it, and it also declares no `requiredPermission`, so it shows for any user who sees the menu.

@@ -1,0 +1,38 @@
+## The file
+
+`config/sites/main/config.yaml` — and the problem is a missing key, not a broken template.
+
+## What's wrong
+
+The site never includes the site set that defines the card rendering. The config has `base`, `languages`, `rootPageId`, `routes`, `settings` — but no `dependencies:` block. In TYPO3 v13+/v14, a set's TypoScript is only loaded when the site declares it:
+
+```yaml
+dependencies:
+  - riverside/site-package
+```
+
+Everything on the extension side is actually fine:
+
+- `packages/riverside_site/Configuration/Sets/RiversideSite/config.yaml` correctly declares `name: riverside/site-package` and depends on `typo3/fluid-styled-content`.
+- `site:sets:list` finds it — the set is registered and discoverable:
+  ```
+  | riverside/site-package | Riverside | typo3/fluid-styled-content |
+  ```
+- `setup.typoscript` in that set contains the correct `tt_content.riversidesite_card =< lib.contentElement` with `templateName = Card` and the `*RootPaths.200` entries.
+- `Templates/Card.html`, `Layouts/Default.html`, `Partials/Teaser.html` all exist and are well-formed.
+- The records on page 2 really are `CType = riversidesite_card` (uids 3 and 4).
+
+Because the set is never pulled in, none of that TypoScript is ever parsed. The page output confirms it — it isn't even "default rendering", it's core's no-definition fallback:
+
+```html
+<p style="background-color: yellow; ..."><strong>ERROR:</strong> Content Element with uid "4" and type "riversidesite_card" has no rendering definition!</p>
+```
+
+`site:show main` prints no dependencies at all, which corroborates it.
+
+## Two knock-on symptoms from the same cause
+
+1. **Fluid Styled Content is dead too.** It's only reachable as a transitive dependency of the Riverside set. Nothing else in the site config includes `typo3/fluid-styled-content`, so *all* content types on this site currently have no rendering definition — the cards are just the ones you noticed.
+2. **The `settings:` block in the site config is inert.** `settings.riversideSite.itemsPerPage: 24` and `headerColor: '#c0392b'` are overrides for settings *defined by the set* (`settings.definitions.yaml`). With the set excluded, those definitions don't exist, so `{$riversideSite.headerColor}` in `lib.riversideSite` would never resolve either. Adding the dependency fixes those at the same time.
+
+No change made. The one-line fix is adding the `dependencies:` block above — say the word and I'll apply it and re-check the page.

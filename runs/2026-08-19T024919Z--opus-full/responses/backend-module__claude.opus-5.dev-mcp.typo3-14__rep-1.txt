@@ -1,0 +1,14 @@
+**Identifier:** `web_riverside` — unchanged despite the v14 module renaming; the identifier is the array key in `packages/riverside_site/Configuration/Backend/Modules.php:8`.
+
+**Route path:** `/module/web/riverside` (the `_default` route). The sub-route `detail` answers on `/module/web/riverside/detail`.
+
+**Default route target:** `Riverside\SitePackage\Controller\CatalogueModuleController::overviewAction`.
+
+**Navigation component:** `@typo3/backend/tree/page-tree-element` — the page tree.
+
+Two things worth knowing before you link, because the live registration differs from the file on disk:
+
+- The file registers `'parent' => 'web'`, but the module actually resolves under parent `content` — TYPO3 v14 restructured/renamed the backend main modules (Feature #107628), and `web` is mapped to `content`. Same for the position: `after: web_info` on disk resolves to `after: content_status`.
+- The navigation component is not declared in `Modules.php` at all; the module inherits the page tree from its parent. So it *is* page-tree-aware, meaning links should carry an `id` parameter for the selected page, or the module will open on whatever page the tree last had.
+
+For linking, use the identifier with `UriBuilder::buildUriFromRoute('web_riverside', ['id' => $pageId])` rather than hardcoding the path — the path prefix is the part most likely to move in a future core release, the identifier is not.
