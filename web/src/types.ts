@@ -37,8 +37,14 @@ export interface ArmSummary {
     cost_per_success: number | null
     median_turns: number
     median_duration_ms: number
+    median_context_tokens: number
     median_input_tokens: number
     median_output_tokens: number
+    total_turns: number
+    total_duration_ms: number
+    total_context_tokens: number
+    total_input_tokens: number
+    total_output_tokens: number
     mcp_calls: number
     tool_output_bytes: number
     families: Record<string, FamilyMetrics>
@@ -68,7 +74,13 @@ export interface FamilyMetrics {
     cost_per_success: number | null
     median_turns: number
     median_duration_ms: number
+    median_context_tokens: number
     median_input_tokens: number
+    total_turns: number
+    total_duration_ms: number
+    total_context_tokens: number
+    total_input_tokens: number
+    total_output_tokens: number
     mcp_calls?: number
 }
 
@@ -87,6 +99,7 @@ export interface Delta {
     hallucination_rate: number | null
     median_cost_usd: number | null
     median_turns: number | null
+    median_context_tokens: number | null
     median_input_tokens: number | null
     median_duration_ms: number | null
 }
@@ -110,6 +123,8 @@ export interface ToolSummary {
     failed_calls: number
     output_bytes: number
     mean_output_bytes: number
+    context_tokens: number
+    mean_context_tokens: number
     runs: number
     runs_passed: number
     success_rate_when_used: number | null

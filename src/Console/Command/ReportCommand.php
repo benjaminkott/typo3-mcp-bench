@@ -230,12 +230,13 @@ final class ReportCommand extends BenchCommand
                 sprintf('$%.2f', (float)$arm['total_cost_usd']),
                 sprintf('$%.4f', (float)$arm['median_cost_usd']),
                 $arm['cost_per_success'] === null ? '—' : sprintf('$%.4f', (float)$arm['cost_per_success']),
-                sprintf('%d', (int)$arm['median_turns']),
-                $this->duration((float)$arm['median_duration_ms']),
+                sprintf('%d', (int)$arm['total_turns']),
+                $this->duration((float)$arm['total_duration_ms']),
+                $this->tokens((int)$arm['total_context_tokens']),
                 sprintf(
                     '%s/%s',
-                    $this->tokens((int)$arm['median_input_tokens']),
-                    $this->tokens((int)$arm['median_output_tokens']),
+                    $this->tokens((int)$arm['total_input_tokens']),
+                    $this->tokens((int)$arm['total_output_tokens']),
                 ),
                 (string)(int)$arm['mcp_calls'],
             ];
@@ -244,7 +245,11 @@ final class ReportCommand extends BenchCommand
             // Each header names its unit: "cost" alone is three different
             // numbers, and a reader guessing which one is reading a number they
             // cannot use.
-            ['arm', 'verdicts', 'passed', 'success', 'Δ vs control', 'halluc.', '$ total', '$/case', '$/pass', 'turns', 'time', 'tok in/out', 'mcp'],
+            // Totals for what a run spends, because the question is what asking
+            // one arm the whole suite cost. `context` is what entered the
+            // conversation once each; `billed in` re-reads the whole prefix
+            // every turn and so tracks turn count more than reading.
+            ['arm', 'verdicts', 'passed', 'success', 'Δ vs control', 'halluc.', '$ total', '$/case', '$/pass', 'turns', 'time', 'context', 'billed in/out', 'mcp'],
             $rows,
         );
 

@@ -456,6 +456,23 @@ final readonly class Aggregator
             'cost_per_success' => $passed === 0 ? null : round($totalCost / $passed, 5),
             'median_turns' => Stats::median(array_map(static fn (array $r): float => (float)($r['turns'] ?? 0), $rows)),
             'median_duration_ms' => Stats::median(array_map(static fn (array $r): float => (float)($r['duration_ms'] ?? 0), $rows)),
+            // Totals beside the medians, because the two answer different
+            // questions and the claim table asks the first: what did asking
+            // this arm the whole suite cost. A median describes one typical
+            // case and hides an arm that is ordinary sixteen times and
+            // catastrophic once. Comparable only across arms that answered the
+            // same questions, which is what the verdicts column is there to
+            // show.
+            'total_turns' => (int)Stats::sum(array_map(static fn (array $r): float => (float)($r['turns'] ?? 0), $rows)),
+            'total_duration_ms' => (int)Stats::sum(array_map(static fn (array $r): float => (float)($r['duration_ms'] ?? 0), $rows)),
+            'total_context_tokens' => (int)Stats::sum(array_map(static fn (array $r): float => (float)($r['context_tokens'] ?? 0), $rows)),
+            'total_input_tokens' => (int)Stats::sum(array_map(static fn (array $r): float => (float)($r['total_input_tokens'] ?? 0), $rows)),
+            'total_output_tokens' => (int)Stats::sum(array_map(static fn (array $r): float => (float)($r['output_tokens'] ?? 0), $rows)),
+            // What the work actually put into the context, as against
+            // `median_input_tokens`, which is the billed sum and re-counts the
+            // whole prefix once per turn — it tracks how many turns an arm took
+            // far more closely than what it read.
+            'median_context_tokens' => Stats::median(array_map(static fn (array $r): float => (float)($r['context_tokens'] ?? 0), $rows)),
             'median_input_tokens' => Stats::median(array_map(static fn (array $r): float => (float)($r['total_input_tokens'] ?? 0), $rows)),
             'median_output_tokens' => Stats::median(array_map(static fn (array $r): float => (float)($r['output_tokens'] ?? 0), $rows)),
             'mcp_calls' => (int)Stats::sum(array_map(static fn (array $r): float => (float)($r['mcp_calls'] ?? 0), $rows)),
@@ -671,6 +688,7 @@ final readonly class Aggregator
             'hallucination_rate' => $diff('hallucination_rate'),
             'median_cost_usd' => $diff('median_cost_usd'),
             'median_turns' => $diff('median_turns'),
+            'median_context_tokens' => $diff('median_context_tokens'),
             'median_input_tokens' => $diff('median_input_tokens'),
             'median_duration_ms' => $diff('median_duration_ms'),
             // True when nothing produced both sides: the comparison spans

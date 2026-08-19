@@ -1,5 +1,5 @@
 import type { ArmSummary, CaseSummary } from '../types'
-import { duration, percent, usd } from '../format'
+import { duration, percent, tokens, usd } from '../format'
 
 /**
  * Where a provision helps, case by case.
@@ -106,8 +106,15 @@ export function CaseMatrix({
                                                 <span className="cell-verdict">
                                                     {metrics.passed}/{metrics.graded}
                                                 </span>
+                                                {/* What the work cost, in the two
+                                                    currencies a reader is deciding
+                                                    between: the context it consumed
+                                                    and the time it took. Turns says
+                                                    how much of both to expect. */}
                                                 <span className="cell-cost">
-                                                    {metrics.median_turns} turns · {duration(metrics.median_duration_ms)}
+                                                    {metrics.median_turns} turns ·{' '}
+                                                    {tokens(metrics.median_context_tokens)} ctx ·{' '}
+                                                    {duration(metrics.median_duration_ms)}
                                                 </span>
                                             </td>
                                         )

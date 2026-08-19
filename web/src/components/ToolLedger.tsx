@@ -1,5 +1,5 @@
 import type { RunSummary, ToolSummary } from '../types'
-import { bytes, percent } from '../format'
+import { percent, tokens } from '../format'
 
 /**
  * Which tools earn their place, one server at a time.
@@ -12,6 +12,11 @@ import { bytes, percent } from '../format'
  *
  * Tool names belong to whoever wrote the server and are shown as they came
  * back. Nothing here is a list this repository maintains.
+ *
+ * A tool's size is what it added to the context, not what it returned. Bytes
+ * are what crossed the wire; tokens are what the run paid, and the two come
+ * apart entirely for anything that reaches the context by another route — a
+ * call answering "done" in ten bytes can cost thousands.
  *
  * Skills get their own table and no byte columns. A harness starts every skill
  * through one generic tool and answers it with a short acknowledgement, putting
@@ -53,7 +58,7 @@ export function ToolLedger({ run }: { run: RunSummary }) {
                                     <th className="num">Runs</th>
                                     <th className="num">Arms</th>
                                     <th className="num">Success when used</th>
-                                    <th className="num">Bytes returned</th>
+                                    <th className="num">Context added</th>
                                     <th className="num">Per call</th>
                                 </tr>
                             </thead>
@@ -67,8 +72,8 @@ export function ToolLedger({ run }: { run: RunSummary }) {
                                             {tool.arms.length}
                                         </td>
                                         <td className="num">{percent(tool.success_rate_when_used)}</td>
-                                        <td className="num">{bytes(tool.output_bytes)}</td>
-                                        <td className="num muted">{bytes(tool.mean_output_bytes)}</td>
+                                        <td className="num">{tokens(tool.context_tokens)}</td>
+                                        <td className="num muted">{tokens(tool.mean_context_tokens)}</td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -95,6 +100,8 @@ export function ToolLedger({ run }: { run: RunSummary }) {
                                     <th className="num">Runs</th>
                                     <th className="num">Arms</th>
                                     <th className="num">Success when used</th>
+                                    <th className="num">Context added</th>
+                                    <th className="num">Per call</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -107,6 +114,8 @@ export function ToolLedger({ run }: { run: RunSummary }) {
                                             {skill.arms.length}
                                         </td>
                                         <td className="num">{percent(skill.success_rate_when_used)}</td>
+                                        <td className="num">{tokens(skill.context_tokens)}</td>
+                                        <td className="num muted">{tokens(skill.mean_context_tokens)}</td>
                                     </tr>
                                 ))}
                             </tbody>

@@ -14,12 +14,23 @@ import { deltaPercent, duration, money, percent, tokens, tone, usd } from '../fo
  * passing case cost — and a reader who has to guess which one they are looking
  * at is looking at a number they cannot use.
  *
- * Money is not the only price. Median time sits beside it because a tool that
- * leaves success unchanged and doubles how long an answer takes has not broken
- * even, and nothing else on the page would say so. Tokens are shown as both
- * halves for the same reason: a package that adds fifty thousand tokens of
- * schema and one that makes the model answer at three times the length are
- * different problems arriving on the same bill.
+ * Money is not the only price. Time sits beside it because a tool that leaves
+ * success unchanged and doubles how long an answer takes has not broken even,
+ * and nothing else on the page would say so. Tokens are shown as both halves
+ * for the same reason: a package that adds fifty thousand tokens of schema and
+ * one that makes the model answer at three times the length are different
+ * problems arriving on the same bill.
+ *
+ * Totals, not medians, for everything a run spends. The question this table
+ * answers is what asking one arm the whole suite cost, and a median describes
+ * one typical case while hiding the arm that is ordinary sixteen times and
+ * catastrophic once. They are comparable only across arms that answered the
+ * same questions, and the verdicts column is what says whether they did.
+ *
+ * Context is the token column that means something. Input counts what was
+ * billed, which re-reads the whole prefix once per turn and therefore tracks
+ * how many turns an arm took more than what it actually read; context counts
+ * what entered the conversation, once each.
  *
  * Coverage comes before any of it. A success rate divides by the verdicts that
  * came back, so an arm holding one verdict of seventeen questions reads as a
@@ -69,13 +80,16 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                             Cost<span className="th-sub">per pass</span>
                         </th>
                         <th className="num">
-                            Turns<span className="th-sub">median</span>
+                            Turns<span className="th-sub">total</span>
                         </th>
                         <th className="num">
-                            Time<span className="th-sub">median</span>
+                            Time<span className="th-sub">total</span>
                         </th>
                         <th className="num">
-                            Tokens<span className="th-sub">in / out</span>
+                            Context<span className="th-sub">total</span>
+                        </th>
+                        <th className="num">
+                            Tokens<span className="th-sub">billed in / out</span>
                         </th>
                         <th className="num">
                             MCP<span className="th-sub">calls</span>
@@ -145,10 +159,11 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                             <td className="num">{money(arm.total_cost_usd)}</td>
                             <td className="num">{usd(arm.median_cost_usd)}</td>
                             <td className="num">{usd(arm.cost_per_success)}</td>
-                            <td className="num">{arm.median_turns}</td>
-                            <td className="num">{duration(arm.median_duration_ms)}</td>
+                            <td className="num">{arm.total_turns}</td>
+                            <td className="num">{duration(arm.total_duration_ms)}</td>
+                            <td className="num">{tokens(arm.total_context_tokens)}</td>
                             <td className="num">
-                                {tokens(arm.median_input_tokens)}<span className="muted">/{tokens(arm.median_output_tokens)}</span>
+                                {tokens(arm.total_input_tokens)}<span className="muted">/{tokens(arm.total_output_tokens)}</span>
                             </td>
                             <td className="num">{arm.mcp_calls}</td>
                         </tr>
