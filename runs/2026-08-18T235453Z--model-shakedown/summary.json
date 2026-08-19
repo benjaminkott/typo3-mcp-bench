@@ -275,6 +275,7 @@
             "median_input_tokens": 8059,
             "median_output_tokens": 41,
             "mcp_calls": 0,
+            "skill_calls": 0,
             "tool_output_bytes": 0,
             "cases_expected": 1,
             "cases_graded": 1,
@@ -305,6 +306,7 @@
                     "median_input_tokens": 8059,
                     "median_output_tokens": 41,
                     "mcp_calls": 0,
+                    "skill_calls": 0,
                     "tool_output_bytes": 0
                 }
             },
@@ -343,6 +345,7 @@
             "median_input_tokens": 7963,
             "median_output_tokens": 4,
             "mcp_calls": 0,
+            "skill_calls": 0,
             "tool_output_bytes": 0,
             "cases_expected": 1,
             "cases_graded": 1,
@@ -373,6 +376,7 @@
                     "median_input_tokens": 7963,
                     "median_output_tokens": 4,
                     "mcp_calls": 0,
+                    "skill_calls": 0,
                     "tool_output_bytes": 0
                 }
             },
@@ -411,6 +415,7 @@
             "median_input_tokens": 7819,
             "median_output_tokens": 5,
             "mcp_calls": 0,
+            "skill_calls": 0,
             "tool_output_bytes": 0,
             "cases_expected": 1,
             "cases_graded": 1,
@@ -441,6 +446,7 @@
                     "median_input_tokens": 7819,
                     "median_output_tokens": 5,
                     "mcp_calls": 0,
+                    "skill_calls": 0,
                     "tool_output_bytes": 0
                 }
             },
@@ -479,6 +485,7 @@
             "median_input_tokens": 7744,
             "median_output_tokens": 3,
             "mcp_calls": 0,
+            "skill_calls": 0,
             "tool_output_bytes": 0,
             "cases_expected": 1,
             "cases_graded": 1,
@@ -509,6 +516,7 @@
                     "median_input_tokens": 7744,
                     "median_output_tokens": 3,
                     "mcp_calls": 0,
+                    "skill_calls": 0,
                     "tool_output_bytes": 0
                 }
             },
@@ -547,6 +555,7 @@
             "median_input_tokens": 8067,
             "median_output_tokens": 29,
             "mcp_calls": 0,
+            "skill_calls": 0,
             "tool_output_bytes": 0,
             "cases_expected": 1,
             "cases_graded": 1,
@@ -577,6 +586,7 @@
                     "median_input_tokens": 8067,
                     "median_output_tokens": 29,
                     "mcp_calls": 0,
+                    "skill_calls": 0,
                     "tool_output_bytes": 0
                 }
             },
@@ -615,6 +625,7 @@
             "median_input_tokens": 8228,
             "median_output_tokens": 4,
             "mcp_calls": 0,
+            "skill_calls": 0,
             "tool_output_bytes": 0,
             "cases_expected": 1,
             "cases_graded": 1,
@@ -645,6 +656,7 @@
                     "median_input_tokens": 8228,
                     "median_output_tokens": 4,
                     "mcp_calls": 0,
+                    "skill_calls": 0,
                     "tool_output_bytes": 0
                 }
             },
@@ -683,6 +695,7 @@
             "median_input_tokens": 8227,
             "median_output_tokens": 6,
             "mcp_calls": 0,
+            "skill_calls": 0,
             "tool_output_bytes": 0,
             "cases_expected": 1,
             "cases_graded": 1,
@@ -713,6 +726,7 @@
                     "median_input_tokens": 8227,
                     "median_output_tokens": 6,
                     "mcp_calls": 0,
+                    "skill_calls": 0,
                     "tool_output_bytes": 0
                 }
             },
@@ -748,6 +762,7 @@
                     "median_input_tokens": 8059,
                     "median_output_tokens": 41,
                     "mcp_calls": 0,
+                    "skill_calls": 0,
                     "tool_output_bytes": 0
                 },
                 "opencode.deepseek-free.control.smoke": {
@@ -770,6 +785,7 @@
                     "median_input_tokens": 7963,
                     "median_output_tokens": 4,
                     "mcp_calls": 0,
+                    "skill_calls": 0,
                     "tool_output_bytes": 0
                 },
                 "opencode.hy3-free.control.smoke": {
@@ -792,6 +808,7 @@
                     "median_input_tokens": 7819,
                     "median_output_tokens": 5,
                     "mcp_calls": 0,
+                    "skill_calls": 0,
                     "tool_output_bytes": 0
                 },
                 "opencode.laguna-free.control.smoke": {
@@ -814,6 +831,7 @@
                     "median_input_tokens": 7744,
                     "median_output_tokens": 3,
                     "mcp_calls": 0,
+                    "skill_calls": 0,
                     "tool_output_bytes": 0
                 },
                 "opencode.mimo-free.control.smoke": {
@@ -836,6 +854,7 @@
                     "median_input_tokens": 8067,
                     "median_output_tokens": 29,
                     "mcp_calls": 0,
+                    "skill_calls": 0,
                     "tool_output_bytes": 0
                 },
                 "opencode.nemotron-lightning-free.control.smoke": {
@@ -858,6 +877,7 @@
                     "median_input_tokens": 8228,
                     "median_output_tokens": 4,
                     "mcp_calls": 0,
+                    "skill_calls": 0,
                     "tool_output_bytes": 0
                 },
                 "opencode.nemotron-ultra-free.control.smoke": {
@@ -880,6 +900,7 @@
                     "median_input_tokens": 8227,
                     "median_output_tokens": 6,
                     "mcp_calls": 0,
+                    "skill_calls": 0,
                     "tool_output_bytes": 0
                 }
             }

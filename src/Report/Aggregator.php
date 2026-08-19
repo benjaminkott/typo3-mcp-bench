@@ -476,6 +476,11 @@ final readonly class Aggregator
             'median_input_tokens' => Stats::median(array_map(static fn (array $r): float => (float)($r['total_input_tokens'] ?? 0), $rows)),
             'median_output_tokens' => Stats::median(array_map(static fn (array $r): float => (float)($r['output_tokens'] ?? 0), $rows)),
             'mcp_calls' => (int)Stats::sum(array_map(static fn (array $r): float => (float)($r['mcp_calls'] ?? 0), $rows)),
+            // Reported even when it is zero, unlike the per-run log line. Zero
+            // skills loaded across a whole suite by a package that ships twelve
+            // is the finding, and a figure that vanishes when it is zero cannot
+            // state it.
+            'skill_calls' => (int)Stats::sum(array_map(static fn (array $r): float => (float)($r['skill_calls'] ?? 0), $rows)),
             'tool_output_bytes' => (int)Stats::sum(array_map(static fn (array $r): float => (float)($r['tool_output_bytes'] ?? 0), $rows)),
         ];
     }

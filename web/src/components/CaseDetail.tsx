@@ -195,10 +195,25 @@ function Attempt({ row, showRun }: { row: LedgerRow; showRun: boolean }) {
                 <span className={`verdict verdict-${verdict(row)}`}>{verdict(row)}</span>
             </header>
 
+            {/* Context is the token figure here, not billed input: it says what
+                this attempt put into the conversation, where billed input mostly
+                counts how many turns it took to do it. The billed pair is a
+                hover away rather than gone. */}
             <p className="muted attempt-cost">
                 {row.turns ?? 0} turns · {duration(row.duration_ms ?? 0)} · {usd(row.cost_usd ?? 0)} ·{' '}
-                {tokens(row.total_input_tokens ?? row.input_tokens ?? 0)} in /{' '}
-                {tokens(row.output_tokens ?? 0)} out · {row.mcp_calls ?? 0} MCP calls
+                <span
+                    title={`${tokens(row.total_input_tokens ?? row.input_tokens ?? 0)} billed in / ${tokens(row.output_tokens ?? 0)} out`}
+                >
+                    {tokens(row.context_tokens ?? 0)} context
+                </span>{' '}
+                · {row.mcp_calls ?? 0} MCP calls
+                {/* Named, not counted, and only when one fired. A package ships
+                    skills by the dozen and loads them almost never, so "0 skills"
+                    on every attempt would say nothing on the line where the one
+                    attempt that did load one has to stand out. */}
+                {(row.skills_used ?? []).length > 0 && (
+                    <> · skills: {(row.skills_used ?? []).join(', ')}</>
+                )}
             </p>
 
             {row.void && <p className="note">Void: {row.void_reason ?? 'no reason recorded'}. Excluded from every rate.</p>}

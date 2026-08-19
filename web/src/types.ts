@@ -46,6 +46,7 @@ export interface ArmSummary {
     total_input_tokens: number
     total_output_tokens: number
     mcp_calls: number
+    skill_calls: number
     tool_output_bytes: number
     families: Record<string, FamilyMetrics>
     delta_vs_control: Delta | null
@@ -241,6 +242,8 @@ export interface LedgerRow {
     }[]
     calls_file?: string | null
     context_tokens?: number
+    skill_calls?: number
+    skills_used?: string[]
     /** Workspace paths the agent itself changed. */
     workspace_changes?: string[]
     /** The patch of those changes, beside the answers in the run directory. */

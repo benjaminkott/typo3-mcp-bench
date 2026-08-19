@@ -86,7 +86,7 @@ export function ArmTable({ arms, pooled = false }: { arms: ArmSummary[]; pooled?
                             Context<span className="th-sub">tokens</span>
                         </th>
                         <th className="num">
-                            MCP<span className="th-sub">calls</span>
+                            Calls<span className="th-sub">mcp · skill</span>
                         </th>
                     </tr>
                 </thead>
@@ -178,7 +178,15 @@ export function ArmTable({ arms, pooled = false }: { arms: ArmSummary[]; pooled?
                                 <span className="num-sub">{tokens(arm.total_input_tokens)} billed in</span>
                                 <span className="num-sub">{tokens(arm.total_output_tokens)} out</span>
                             </td>
-                            <td className="num">{arm.mcp_calls}</td>
+                            {/* The skill count is shown at zero, where the log
+                                line stays quiet. A package that ships twelve
+                                skills and loads none over a whole suite is a
+                                result about that package, and a figure that
+                                disappears when it is zero cannot report it. */}
+                            <td className="num">
+                                {arm.mcp_calls}
+                                <span className="num-sub">{arm.skill_calls} skill</span>
+                            </td>
                         </tr>
                     ))}
                 </tbody>

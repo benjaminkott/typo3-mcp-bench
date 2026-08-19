@@ -418,6 +418,7 @@
             "median_input_tokens": 448446,
             "median_output_tokens": 2750,
             "mcp_calls": 46,
+            "skill_calls": 0,
             "tool_output_bytes": 199597,
             "cases_expected": 17,
             "cases_graded": 17,
@@ -448,6 +449,7 @@
                     "median_input_tokens": 479256,
                     "median_output_tokens": 3463,
                     "mcp_calls": 16,
+                    "skill_calls": 0,
                     "tool_output_bytes": 64128
                 },
                 "control": {
@@ -470,6 +472,7 @@
                     "median_input_tokens": 448446,
                     "median_output_tokens": 3306,
                     "mcp_calls": 1,
+                    "skill_calls": 0,
                     "tool_output_bytes": 19882
                 },
                 "diagnosis": {
@@ -492,6 +495,7 @@
                     "median_input_tokens": 453512,
                     "median_output_tokens": 2610,
                     "mcp_calls": 15,
+                    "skill_calls": 0,
                     "tool_output_bytes": 41717
                 },
                 "lookup": {
@@ -514,6 +518,7 @@
                     "median_input_tokens": 287390.5,
                     "median_output_tokens": 2251.5,
                     "mcp_calls": 14,
+                    "skill_calls": 0,
                     "tool_output_bytes": 73870
                 }
             },
@@ -547,6 +552,7 @@
                     "median_input_tokens": 448446,
                     "median_output_tokens": 3306,
                     "mcp_calls": 0,
+                    "skill_calls": 0,
                     "tool_output_bytes": 5584
                 }
             }
@@ -577,6 +583,7 @@
                     "median_input_tokens": 1111322,
                     "median_output_tokens": 6508,
                     "mcp_calls": 6,
+                    "skill_calls": 0,
                     "tool_output_bytes": 48765
                 }
             }
@@ -607,6 +614,7 @@
                     "median_input_tokens": 587313,
                     "median_output_tokens": 2750,
                     "mcp_calls": 0,
+                    "skill_calls": 0,
                     "tool_output_bytes": 13190
                 }
             }
@@ -637,6 +645,7 @@
                     "median_input_tokens": 453512,
                     "median_output_tokens": 2610,
                     "mcp_calls": 3,
+                    "skill_calls": 0,
                     "tool_output_bytes": 7579
                 }
             }
@@ -667,6 +676,7 @@
                     "median_input_tokens": 255521,
                     "median_output_tokens": 1801,
                     "mcp_calls": 1,
+                    "skill_calls": 0,
                     "tool_output_bytes": 8930
                 }
             }
@@ -697,6 +707,7 @@
                     "median_input_tokens": 102478,
                     "median_output_tokens": 581,
                     "mcp_calls": 3,
+                    "skill_calls": 0,
                     "tool_output_bytes": 1717
                 }
             }
@@ -727,6 +738,7 @@
                     "median_input_tokens": 446062,
                     "median_output_tokens": 2925,
                     "mcp_calls": 4,
+                    "skill_calls": 0,
                     "tool_output_bytes": 6299
                 }
             }
@@ -757,6 +769,7 @@
                     "median_input_tokens": 101712,
                     "median_output_tokens": 714,
                     "mcp_calls": 0,
+                    "skill_calls": 0,
                     "tool_output_bytes": 2960
                 }
             }
@@ -787,6 +800,7 @@
                     "median_input_tokens": 945447,
                     "median_output_tokens": 6902,
                     "mcp_calls": 7,
+                    "skill_calls": 0,
                     "tool_output_bytes": 31158
                 }
             }
@@ -817,6 +831,7 @@
                     "median_input_tokens": 352092,
                     "median_output_tokens": 2233,
                     "mcp_calls": 3,
+                    "skill_calls": 0,
                     "tool_output_bytes": 13305
                 }
             }
@@ -847,6 +862,7 @@
                     "median_input_tokens": 450526,
                     "median_output_tokens": 4244,
                     "mcp_calls": 2,
+                    "skill_calls": 0,
                     "tool_output_bytes": 8558
                 }
             }
@@ -877,6 +893,7 @@
                     "median_input_tokens": 319260,
                     "median_output_tokens": 2261,
                     "mcp_calls": 0,
+                    "skill_calls": 0,
                     "tool_output_bytes": 2277
                 }
             }
@@ -907,6 +924,7 @@
                     "median_input_tokens": 589633,
                     "median_output_tokens": 4613,
                     "mcp_calls": 9,
+                    "skill_calls": 0,
                     "tool_output_bytes": 20833
                 }
             }
@@ -937,6 +955,7 @@
                     "median_input_tokens": 206786,
                     "median_output_tokens": 1680,
                     "mcp_calls": 1,
+                    "skill_calls": 0,
                     "tool_output_bytes": 2100
                 }
             }
@@ -967,6 +986,7 @@
                     "median_input_tokens": 522922,
                     "median_output_tokens": 3953,
                     "mcp_calls": 1,
+                    "skill_calls": 0,
                     "tool_output_bytes": 11338
                 }
             }
@@ -997,6 +1017,7 @@
                     "median_input_tokens": 479256,
                     "median_output_tokens": 3463,
                     "mcp_calls": 6,
+                    "skill_calls": 0,
                     "tool_output_bytes": 9064
                 }
             }
@@ -1027,6 +1048,7 @@
                     "median_input_tokens": 179509,
                     "median_output_tokens": 2242,
                     "mcp_calls": 0,
+                    "skill_calls": 0,
                     "tool_output_bytes": 5940
                 }
             }

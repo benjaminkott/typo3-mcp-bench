@@ -291,6 +291,7 @@
             "median_input_tokens": 122572,
             "median_output_tokens": 657,
             "mcp_calls": 2,
+            "skill_calls": 0,
             "tool_output_bytes": 12588,
             "cases_expected": 1,
             "cases_graded": 1,
@@ -321,6 +322,7 @@
                     "median_input_tokens": 122572,
                     "median_output_tokens": 657,
                     "mcp_calls": 2,
+                    "skill_calls": 0,
                     "tool_output_bytes": 12588
                 }
             },
@@ -359,6 +361,7 @@
             "median_input_tokens": 121843,
             "median_output_tokens": 586,
             "mcp_calls": 3,
+            "skill_calls": 0,
             "tool_output_bytes": 16093,
             "cases_expected": 1,
             "cases_graded": 1,
@@ -389,6 +392,7 @@
                     "median_input_tokens": 121843,
                     "median_output_tokens": 586,
                     "mcp_calls": 3,
+                    "skill_calls": 0,
                     "tool_output_bytes": 16093
                 }
             },
@@ -427,6 +431,7 @@
             "median_input_tokens": 159876,
             "median_output_tokens": 475,
             "mcp_calls": 4,
+            "skill_calls": 0,
             "tool_output_bytes": 8594,
             "cases_expected": 1,
             "cases_graded": 1,
@@ -457,6 +462,7 @@
                     "median_input_tokens": 159876,
                     "median_output_tokens": 475,
                     "mcp_calls": 4,
+                    "skill_calls": 0,
                     "tool_output_bytes": 8594
                 }
             },
@@ -495,6 +501,7 @@
             "median_input_tokens": 158555,
             "median_output_tokens": 528,
             "mcp_calls": 4,
+            "skill_calls": 0,
             "tool_output_bytes": 8590,
             "cases_expected": 1,
             "cases_graded": 1,
@@ -525,6 +532,7 @@
                     "median_input_tokens": 158555,
                     "median_output_tokens": 528,
                     "mcp_calls": 4,
+                    "skill_calls": 0,
                     "tool_output_bytes": 8590
                 }
             },
@@ -563,6 +571,7 @@
             "median_input_tokens": 167921,
             "median_output_tokens": 730,
             "mcp_calls": 4,
+            "skill_calls": 0,
             "tool_output_bytes": 7598,
             "cases_expected": 1,
             "cases_graded": 1,
@@ -593,6 +602,7 @@
                     "median_input_tokens": 167921,
                     "median_output_tokens": 730,
                     "mcp_calls": 4,
+                    "skill_calls": 0,
                     "tool_output_bytes": 7598
                 }
             },
@@ -631,6 +641,7 @@
             "median_input_tokens": 205933,
             "median_output_tokens": 397,
             "mcp_calls": 3,
+            "skill_calls": 0,
             "tool_output_bytes": 13103,
             "cases_expected": 1,
             "cases_graded": 1,
@@ -661,6 +672,7 @@
                     "median_input_tokens": 205933,
                     "median_output_tokens": 397,
                     "mcp_calls": 3,
+                    "skill_calls": 0,
                     "tool_output_bytes": 13103
                 }
             },
@@ -699,6 +711,7 @@
             "median_input_tokens": 71921,
             "median_output_tokens": 229,
             "mcp_calls": 2,
+            "skill_calls": 0,
             "tool_output_bytes": 11252,
             "cases_expected": 1,
             "cases_graded": 1,
@@ -729,6 +742,7 @@
                     "median_input_tokens": 71921,
                     "median_output_tokens": 229,
                     "mcp_calls": 2,
+                    "skill_calls": 0,
                     "tool_output_bytes": 11252
                 }
             },
@@ -762,6 +776,7 @@
                     "median_input_tokens": 122572,
                     "median_output_tokens": 657,
                     "mcp_calls": 2,
+                    "skill_calls": 0,
                     "tool_output_bytes": 12588
                 },
                 "opencode.deepseek-free.dev-companion.typo3-14": {
@@ -784,6 +799,7 @@
                     "median_input_tokens": 121843,
                     "median_output_tokens": 586,
                     "mcp_calls": 3,
+                    "skill_calls": 0,
                     "tool_output_bytes": 16093
                 },
                 "opencode.hy3-free.dev-companion.typo3-14": {
@@ -806,6 +822,7 @@
                     "median_input_tokens": 159876,
                     "median_output_tokens": 475,
                     "mcp_calls": 4,
+                    "skill_calls": 0,
                     "tool_output_bytes": 8594
                 },
                 "opencode.laguna-free.dev-companion.typo3-14": {
@@ -828,6 +845,7 @@
                     "median_input_tokens": 158555,
                     "median_output_tokens": 528,
                     "mcp_calls": 4,
+                    "skill_calls": 0,
                     "tool_output_bytes": 8590
                 },
                 "opencode.mimo-free.dev-companion.typo3-14": {
@@ -850,6 +868,7 @@
                     "median_input_tokens": 167921,
                     "median_output_tokens": 730,
                     "mcp_calls": 4,
+                    "skill_calls": 0,
                     "tool_output_bytes": 7598
                 },
                 "opencode.nemotron-lightning-free.dev-companion.typo3-14": {
@@ -872,6 +891,7 @@
                     "median_input_tokens": 205933,
                     "median_output_tokens": 397,
                     "mcp_calls": 3,
+                    "skill_calls": 0,
                     "tool_output_bytes": 13103
                 },
                 "opencode.nemotron-ultra-free.dev-companion.typo3-14": {
@@ -894,6 +914,7 @@
                     "median_input_tokens": 71921,
                     "median_output_tokens": 229,
                     "mcp_calls": 2,
+                    "skill_calls": 0,
                     "tool_output_bytes": 11252
                 }
             }
