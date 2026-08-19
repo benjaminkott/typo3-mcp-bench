@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { loadIndex, loadRun, loadSuite } from './api'
+import { invalidate, loadIndex, loadRun, loadSuite } from './api'
 import type { RunIndex, RunSummary } from './types'
 import { ArmTable } from './components/ArmTable'
 import { CaseDetail } from './components/CaseDetail'
@@ -94,11 +94,29 @@ export function App() {
     const [suite, setSuite] = useState<RunSummary | null>(null)
     const [baseline, setBaseline] = useState<RunSummary | null>(null)
     const [error, setError] = useState<Failure | null>(null)
+    // Bumped to re-run every load. A sweep writes while the page is open, so a
+    // reader who looks away and back should see what is on disk, not what was.
+    const [generation, setGeneration] = useState(0)
 
     useEffect(() => {
         const onHashChange = () => setView(readHash())
         window.addEventListener('hashchange', onHashChange)
         return () => window.removeEventListener('hashchange', onHashChange)
+    }, [])
+
+    useEffect(() => {
+        const onVisible = () => {
+            if (document.visibilityState === 'visible') {
+                invalidate()
+                setGeneration((n) => n + 1)
+            }
+        }
+        document.addEventListener('visibilitychange', onVisible)
+        window.addEventListener('focus', onVisible)
+        return () => {
+            document.removeEventListener('visibilitychange', onVisible)
+            window.removeEventListener('focus', onVisible)
+        }
     }, [])
 
     useEffect(() => {
@@ -111,7 +129,7 @@ export function App() {
         return () => {
             cancelled = true
         }
-    }, [])
+    }, [generation])
 
     // Cancelled on navigation rather than merely ignored: clicking through
     // three runs quickly can otherwise land the first response last and show a
@@ -132,7 +150,7 @@ export function App() {
         return () => {
             cancelled = true
         }
-    }, [view])
+    }, [view, generation])
 
     // Depends on the index, because a suite is addressed by its digest and the
     // index is what maps that to a file.
@@ -165,7 +183,7 @@ export function App() {
         return () => {
             cancelled = true
         }
-    }, [view, index])
+    }, [view, index, generation])
 
     // The pinned baseline is loaded alongside, so a run can be read against the
     // reference point rather than only against its own control arm.
@@ -425,8 +443,11 @@ function SuiteView({
             <section className="run-header">
                 <h1>{suite.manifest.suite?.name ?? 'Suite'}</h1>
                 <p className="muted">
-                    {contributors.length} run{contributors.length === 1 ? '' : 's'} · fingerprint{' '}
+                    {contributors.length} submission{contributors.length === 1 ? '' : 's'} · fingerprint{' '}
                     <span className="mono">{digest}</span>
+                    {suite.manifest.suite?.description && (
+                        <span className="block">{suite.manifest.suite.description.trim()}</span>
+                    )}
                 </p>
                 <ul className="stats">
                     <li>
@@ -505,7 +526,7 @@ function Provisional({ run, planned }: { run: RunSummary; planned: number | null
     }
 
     return (
-        <p className="note">
+        <p className="caveat">
             <strong>Provisional.</strong>{' '}
             {missing > 0 && `${missing} of ${planned} planned rows have not run yet. `}
             {pending > 0 && (

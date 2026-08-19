@@ -25,6 +25,15 @@ export function usd(value: number | null | undefined): string {
     return value < 0.01 ? `$${value.toFixed(5)}` : `$${value.toFixed(3)}`
 }
 
+/** A total, where fractions of a cent are noise rather than precision. */
+export function money(value: number | null | undefined): string {
+    if (value === null || value === undefined) {
+        return '—'
+    }
+
+    return `$${value.toFixed(2)}`
+}
+
 export function tokens(value: number | null | undefined): string {
     if (value === null || value === undefined) {
         return '—'

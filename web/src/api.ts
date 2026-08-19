@@ -22,6 +22,19 @@ async function getJson<T>(path: string): Promise<T> {
     return data
 }
 
+/**
+ * Forget everything fetched so far.
+ *
+ * A sweep writes into the run directory while the page is open, so what is on
+ * screen goes out of date without anything on it changing. Clearing on refocus
+ * is the cheapest correct answer: the reader looks away, work happens, and
+ * looking back shows what is there rather than what was.
+ */
+export function invalidate(): void {
+    cache.clear()
+    textCache.clear()
+}
+
 export function loadIndex(): Promise<RunIndex> {
     // Never cached: a sweep finishing while the page is open should show up on
     // reload, and the index is small.

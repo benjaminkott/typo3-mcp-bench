@@ -467,6 +467,27 @@ tbody tr:last-child td {
  * eye reads one column instead of hunting across a gap.
  */
 
+/*
+ * A qualification of the table right below it, so it reads as part of that
+ * table rather than as a separate panel floating above one. Boxing it made two
+ * cards where there is one statement.
+ */
+.block {
+    display: block;
+    margin-top: 4px;
+    max-width: 70ch;
+}
+
+.caveat {
+    margin: -4px 0 10px;
+    font-size: 13px;
+    color: var(--down);
+}
+
+.caveat strong {
+    font-weight: 650;
+}
+
 /* A sentence under a section heading, not a boxed aside. */
 .section-lead {
     margin: -4px 0 14px;
@@ -615,11 +636,37 @@ tbody tr:last-child td {
 /* ------------------------------------------------------------- case detail */
 
 /*
- * Prompts, ground truth and answers are read, not scanned, so they get a
- * measure and a line height rather than the tabular treatment the rest of the
- * page uses. Preserved whitespace throughout: an answer's own formatting is
- * part of what is being judged.
+ * Two kinds of text, and they are not the same thing.
+ *
+ * Ground truth and a patch are data: fixed-width, because column alignment
+ * carries meaning in both. A prompt and an answer are prose written to be read,
+ * and setting them in a monospace block makes a paragraph look like a listing
+ * and costs the reader the sentence. Both preserve line breaks — an answer's
+ * own formatting is part of what is being judged.
  */
+.prose {
+    margin: 0;
+    padding: 14px 16px;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-width: 84ch;
+    line-height: 1.6;
+}
+
+/* A note qualifying a prose block keeps its measure, so the two do not step. */
+.prose + .note {
+    max-width: 84ch;
+}
+
+.hint {
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
 .transcript {
     margin: 0;
     padding: 14px 16px;
@@ -839,6 +886,56 @@ tbody tr:last-child td {
 .step-size {
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
+}
+
+/*
+ * A fold reads as a row you can open, not as a link: the triangle and the count
+ * are the whole affordance, and the count is there so the click is an informed
+ * one rather than a gamble on how much is behind it.
+ */
+.fold {
+    margin: 0 0 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.fold > summary {
+    cursor: pointer;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+}
+
+.fold > summary:hover {
+    color: var(--text);
+}
+
+.fold[open] > summary {
+    border-bottom: 1px solid var(--border);
+}
+
+.fold-count {
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.fold-body {
+    padding: 12px;
+}
+
+/* Inside a fold the content already has a frame around it. */
+.fold-body > .prose,
+.fold-body > .transcript {
+    border: 0;
+    background: none;
+    padding: 0;
 }
 
 .diff {

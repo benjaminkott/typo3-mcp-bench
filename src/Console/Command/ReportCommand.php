@@ -199,6 +199,7 @@ final class ReportCommand extends BenchCommand
                 $this->formatRate($arm['success_rate']),
                 $delta === null ? '—' : $this->formatDelta($delta['success_rate'] !== null ? $delta['success_rate'] * 100 : null, '%'),
                 $this->formatRate($arm['hallucination_rate']),
+                sprintf('$%.2f', (float)$arm['total_cost_usd']),
                 sprintf('$%.4f', (float)$arm['median_cost_usd']),
                 $arm['cost_per_success'] === null ? '—' : sprintf('$%.4f', (float)$arm['cost_per_success']),
                 sprintf('%d', (int)$arm['median_turns']),
@@ -212,7 +213,10 @@ final class ReportCommand extends BenchCommand
             ];
         }
         $this->io->table(
-            ['arm', 'passed', 'success', 'Δ vs control', 'halluc.', 'median cost', 'cost/success', 'turns', 'median time', 'median tok in/out', 'mcp calls'],
+            // Each header names its unit: "cost" alone is three different
+            // numbers, and a reader guessing which one is reading a number they
+            // cannot use.
+            ['arm', 'passed', 'success', 'Δ vs control', 'halluc.', '$ total', '$/case', '$/pass', 'turns', 'time', 'tok in/out', 'mcp'],
             $rows,
         );
 

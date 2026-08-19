@@ -48,6 +48,9 @@ export interface FamilyMetrics {
 
 export interface Delta {
     control_arm: string
+    /** True when the control it is measured against came from another submission. */
+    across_runs?: boolean
+    control_from?: string
     success_rate: number | null
     hallucination_rate: number | null
     median_cost_usd: number | null

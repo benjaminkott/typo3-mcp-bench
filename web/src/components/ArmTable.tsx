@@ -1,5 +1,5 @@
 import type { ArmSummary } from '../types'
-import { deltaPercent, duration, percent, tokens, tone, usd } from '../format'
+import { deltaPercent, duration, money, percent, tokens, tone, usd } from '../format'
 
 /**
  * The claim table: is this provision worth installing?
@@ -9,9 +9,10 @@ import { deltaPercent, duration, percent, tokens, tone, usd } from '../format'
  * isolates the provision rather than mixing in a model change. Cheap and wrong
  * is not a win, which is why cost-per-success sits in the same row.
  *
- * Every number after "success" is a median over the arm's rows. The headers are
- * clipped to keep the headline table inside the page: a claim table whose last
- * column is off the edge is one nobody reads to the end.
+ * Every column says its own unit under its name. "Cost" alone is three
+ * different numbers — what the arm spent in total, what one case cost, what one
+ * passing case cost — and a reader who has to guess which one they are looking
+ * at is looking at a number they cannot use.
  *
  * Money is not the only price. Median time sits beside it because a tool that
  * leaves success unchanged and doubles how long an answer takes has not broken
@@ -31,16 +32,39 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                 <thead>
                     <tr>
                         <th>Arm</th>
-                        <th className="num">Passed</th>
-                        <th className="num">Success</th>
-                        <th className="num">Δ ctrl</th>
-                        <th className="num">Halluc.</th>
-                        <th className="num">Cost</th>
-                        <th className="num">Cost/win</th>
-                        <th className="num">Turns</th>
-                        <th className="num">Time</th>
-                        <th className="num">Tok in/out</th>
-                        <th className="num">MCP</th>
+                        <th className="num">
+                            Passed<span className="th-sub">of graded</span>
+                        </th>
+                        <th className="num">
+                            Success<span className="th-sub">rate</span>
+                        </th>
+                        <th className="num">
+                            Δ control<span className="th-sub">points</span>
+                        </th>
+                        <th className="num">
+                            Halluc.<span className="th-sub">trap taken</span>
+                        </th>
+                        <th className="num">
+                            Cost<span className="th-sub">total</span>
+                        </th>
+                        <th className="num">
+                            Cost<span className="th-sub">per case</span>
+                        </th>
+                        <th className="num">
+                            Cost<span className="th-sub">per pass</span>
+                        </th>
+                        <th className="num">
+                            Turns<span className="th-sub">median</span>
+                        </th>
+                        <th className="num">
+                            Time<span className="th-sub">median</span>
+                        </th>
+                        <th className="num">
+                            Tokens<span className="th-sub">in / out</span>
+                        </th>
+                        <th className="num">
+                            MCP<span className="th-sub">calls</span>
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
@@ -51,6 +75,17 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                                 <div className="arm-meta">
                                     {arm.harness} · {arm.model} · {arm.target}
                                     {arm.is_control ? ' · control' : ''}
+                                    {/* Whose baseline this row is compared against. Same
+                                        fingerprint, so the comparison holds — but a different
+                                        machine on a different day, which is worth knowing
+                                        before reading six points as a finding. */}
+                                    {arm.delta_vs_control?.across_runs && (
+                                        <span
+                                            title={`Δ measured against the control in ${arm.delta_vs_control.control_from ?? 'another submission'} — same fingerprint, different machine and day`}
+                                        >
+                                            {' · '}Δ borrowed
+                                        </span>
+                                    )}
                                 </div>
                             </td>
                             <td className="num">
@@ -61,6 +96,7 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                                 {arm.delta_vs_control ? deltaPercent(arm.delta_vs_control.success_rate) : '—'}
                             </td>
                             <td className="num">{percent(arm.hallucination_rate)}</td>
+                            <td className="num">{money(arm.total_cost_usd)}</td>
                             <td className="num">{usd(arm.median_cost_usd)}</td>
                             <td className="num">{usd(arm.cost_per_success)}</td>
                             <td className="num">{arm.median_turns}</td>

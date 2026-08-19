@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { getText, loadLedger } from '../api'
 import type { LedgerRow, RunSummary } from '../types'
 import { bytes, duration, plain, tokens, usd } from '../format'
@@ -105,7 +105,7 @@ export function CaseDetail({
             <section>
                 <h2>The question</h2>
                 {manifestCase?.prompt ? (
-                    <pre className="transcript">{manifestCase.prompt.trim()}</pre>
+                    <p className="prose">{manifestCase.prompt.trim()}</p>
                 ) : (
                     <p className="empty">
                         This run was recorded before prompts were written into the manifest. The wording is in{' '}
@@ -121,14 +121,16 @@ export function CaseDetail({
                     <p className="section-lead">
                         Produced by the target itself before the agent ran, never by an assistant.
                     </p>
-                    <pre className="transcript">{oracle.trim()}</pre>
+                    <Fold label="What was true" count={`${oracle.trim().split('\n').length} lines`}>
+                        <pre className="transcript">{oracle.trim()}</pre>
+                    </Fold>
                 </section>
             )}
 
             {manifestCase?.judge_rubric && (
                 <section>
                     <h2>Rubric the judge applied</h2>
-                    <pre className="transcript">{manifestCase.judge_rubric.trim()}</pre>
+                    <p className="prose">{manifestCase.judge_rubric.trim()}</p>
                 </section>
             )}
 
@@ -194,7 +196,12 @@ function Attempt({ row, showRun }: { row: LedgerRow; showRun: boolean }) {
                 <ul className="checks">
                     {(row.checks ?? []).map((check, i) => (
                         <li key={i} className={check.passed ? 'check-pass' : 'check-fail'}>
-                            <span className="check-type">{check.type}</span>
+                            <span className="check-type">
+                                {check.type}
+                                {check.type === 'judge' && typeof row.judge_score === 'number'
+                                    ? ` ${row.judge_score.toFixed(2)}`
+                                    : ''}
+                            </span>
                             {check.detail && <pre>{plain(check.detail).trim()}</pre>}
                         </li>
                     ))}
@@ -216,8 +223,17 @@ function Attempt({ row, showRun }: { row: LedgerRow; showRun: boolean }) {
             )}
 
             {(row.tools ?? []).length > 0 && (
-                <div className="did">
-                    <h4>What it did</h4>
+                <Fold
+                    label="What it did"
+                    count={`${(row.tools ?? []).length} calls · ${(row.tools ?? []).filter((t) => t.server).length} to the tool under test`}
+                >
+                    {/* Older rows kept the call and not its arguments. Saying so
+                        beats a column of empty space the reader has to interpret. */}
+                    {(row.tools ?? []).every((tool) => !tool.input) && (
+                        <p className="hint">
+                            This run recorded which tools fired, not what they were called with.
+                        </p>
+                    )}
                     {/* In order. A response says what an agent claims to have done;
                         this is the sequence it actually ran, and for a case that
                         passed for the wrong reason it is the only place that shows. */}
@@ -235,21 +251,37 @@ function Attempt({ row, showRun }: { row: LedgerRow; showRun: boolean }) {
                             </li>
                         ))}
                     </ol>
-                </div>
+                </Fold>
             )}
 
-            {/* Only when a judge actually spoke. A deterministic failure composes
-                its reason out of the checks above, so showing it here printed the
-                same script output twice. */}
-            {typeof row.judge_score === 'number' && row.verdict_reason && (
-                <p className="note">
-                    Judge ({row.judge_score.toFixed(2)}): {plain(row.verdict_reason)}
-                </p>
+            {answer !== null && (
+                <Fold label="The answer" count={`${answer.trim().split(/\s+/).length} words`}>
+                    <p className="prose">{plain(answer).trim()}</p>
+                </Fold>
             )}
-
-            {answer !== null && <pre className="transcript">{answer.trim()}</pre>}
             {failed && <p className="empty">The answer file for this attempt is not in the run directory.</p>}
         </article>
+    )
+}
+
+/**
+ * A section the reader opens when they want it.
+ *
+ * The page has to hold three attempts at one case, each with its checks, its
+ * file list, twenty tool calls and a full answer. Open, that is a document
+ * nobody scrolls to the end of. The verdict and the reason for it are what a
+ * reader came for; everything explaining *how* is one click away, with a
+ * summary saying how much is behind it so the click is an informed one.
+ */
+function Fold({ label, count, children }: { label: string; count?: string; children: ReactNode }) {
+    return (
+        <details className="fold">
+            <summary>
+                {label}
+                {count !== undefined && <span className="fold-count">{count}</span>}
+            </summary>
+            <div className="fold-body">{children}</div>
+        </details>
     )
 }
 
