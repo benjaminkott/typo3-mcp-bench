@@ -76,7 +76,7 @@ final readonly class ConfigLoader
         $data = $this->interpolate($data, $vars);
 
         $root = Definition::of('bench', $data);
-        $root->rejectUnknownKeys(['version', 'imports', 'harnesses', 'models', 'mcp', 'skills', 'subjects', 'provisions', 'targets', 'matrix', 'run', 'judge']);
+        $root->rejectUnknownKeys(['version', 'imports', 'harnesses', 'models', 'mcp', 'skills', 'subjects', 'provisions', 'targets', 'suites', 'matrix', 'run', 'judge']);
 
         $harnesses = [];
         foreach ($root->children('harnesses') as $name => $def) {
@@ -175,6 +175,20 @@ final readonly class ConfigLoader
             $targets[$name] = TargetConfig::fromDefinition($name, $def);
         }
 
+        $suites = [];
+        foreach ($root->children('suites') as $name => $def) {
+            $suites[$name] = SuiteConfig::fromDefinition($name, $def);
+        }
+        // Guaranteed for the same reason the control subject is: a config that
+        // declares no suite still ran one, and a run whose manifest cannot name
+        // what it asked is a row nobody can place.
+        if (!isset($suites['full'])) {
+            $suites = [
+                'full' => new SuiteConfig('full', [], 'Every case defined in this repository.'),
+                ...$suites,
+            ];
+        }
+
         $config = new BenchConfig(
             harnesses: $harnesses,
             models: $models,
@@ -183,6 +197,7 @@ final readonly class ConfigLoader
             subjects: $subjects,
             provisions: $provisions,
             targets: $targets,
+            suites: $suites,
             matrix: MatrixConfig::fromDefinition($root->child('matrix')),
             run: RunSettings::fromDefinition($root->child('run')),
             judge: JudgeSettings::fromDefinition($root->child('judge')),

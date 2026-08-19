@@ -1,0 +1,42 @@
+# ---------------------------------------------------------------------- suites
+#
+# A suite is a named set of questions, and it is the thing that actually exists.
+# A run is one contributor's coverage of it: somebody measures the baseline and
+# one tool, somebody else measures a second tool a fortnight later, and their
+# rows belong in the same table because they answered the same suite.
+#
+# The name is a label and never an identity. Comparability is decided by hashing
+# the case files, the fixture and the target — so editing a suite's case list
+# keeps its name and produces a new fingerprint, which is correct, because the
+# questions changed. What the name buys is that "did you run the full suite" is
+# a question somebody can answer, and "is your digest 9995e9ba" is not.
+#
+# `cases:` accepts ids, families, tags and globs. Empty selects everything.
+
+suites:
+  full:
+    description: >
+      Every case. This is what a submitted result is expected to answer — a
+      partial suite still pools, but its rows cover fewer questions than the
+      table around them and the manifest says so.
+    cases: []
+
+  lookup:
+    description: >
+      The questions with a checkable right answer, and the cheapest way to see
+      whether a tool knows things the model does not. No case here changes the
+      target, so a sweep of it never waits on a reset.
+    cases: [lookup]
+
+  change:
+    description: >
+      The cases that ask for working code. Slow and the most expensive to run,
+      and the only ones where a wrong answer is graded against the running
+      install rather than against the text of a reply.
+    cases: [code-change]
+
+  smoke:
+    description: >
+      One trivial question, for proving the harness, the grading and the report
+      end to end before anyone waits on a TYPO3 build.
+    cases: [smoke]

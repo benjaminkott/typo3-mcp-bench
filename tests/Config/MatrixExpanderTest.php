@@ -15,6 +15,7 @@ use TYPO3\McpBench\Config\MatrixExpander;
 use TYPO3\McpBench\Config\ModelConfig;
 use TYPO3\McpBench\Config\ProvisionConfig;
 use TYPO3\McpBench\Config\RunSettings;
+use TYPO3\McpBench\Config\SuiteConfig;
 use TYPO3\McpBench\Config\TargetConfig;
 use TYPO3\McpBench\Support\BenchException;
 
@@ -161,6 +162,7 @@ final class MatrixExpanderTest extends TestCase
                 'full' => new ProvisionConfig('full', mcp: ['dev']),
             ],
             targets: ['t' => new TargetConfig('t', 'directory')],
+            suites: ['full' => new SuiteConfig('full')],
             matrix: $matrix,
             run: new RunSettings(),
             judge: new JudgeSettings(),

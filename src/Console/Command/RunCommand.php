@@ -38,6 +38,7 @@ final class RunCommand extends BenchCommand
             ->addOption('model', 'm', InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Restrict to these models')
             ->addOption('provision', 'p', InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Restrict to these provisions')
             ->addOption('target', 't', InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Restrict to these targets')
+            ->addOption('suite', null, InputOption::VALUE_REQUIRED, 'Named set of cases to ask; defaults to run.suite')
             ->addOption('reps', 'r', InputOption::VALUE_REQUIRED, 'Repetitions per case and arm')
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Print the plan and exit')
             ->addOption('skip-preflight', null, InputOption::VALUE_NONE, 'Run even if preflight reports problems')
@@ -71,9 +72,17 @@ final class RunCommand extends BenchCommand
         );
         $this->warnIfNoControl($arms);
 
-        $cases = $this->bench->cases()->load($this->values($input, 'case') ?: $config->run->cases);
+        // `--case` asks a one-off question; `--suite` picks a declared set. The
+        // suite is what a submitted result names, so it is recorded either way —
+        // a hand-picked selection is not the suite and must not claim to be.
+        $suite = $config->suite((string)($input->getOption('suite') ?? '') ?: $config->run->suite);
+        $selection = $this->values($input, 'case');
+        $cases = $this->bench->cases()->load($selection ?: $suite->cases);
         if ($cases === []) {
-            throw new BenchException('no cases matched — check --case, or add case files under cases/');
+            throw new BenchException(sprintf(
+                'no cases matched — check --case, or `bench suite:list` for what "%s" selects',
+                $suite->name,
+            ));
         }
 
         $reps = $input->getOption('reps') !== null ? (int)$input->getOption('reps') : $config->run->reps;
@@ -83,6 +92,8 @@ final class RunCommand extends BenchCommand
             reps: $reps,
             label: (string)$input->getOption('label'),
             targetConcurrency: $config->run->targetConcurrency,
+            suite: $suite->name,
+            partial: $selection !== [],
         );
 
         $this->io->title('Sweep');

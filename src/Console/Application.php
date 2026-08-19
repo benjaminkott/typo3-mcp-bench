@@ -22,6 +22,7 @@ use TYPO3\McpBench\Console\Command\ServeCommand;
 use TYPO3\McpBench\Console\Command\SubjectBuildCommand;
 use TYPO3\McpBench\Console\Command\SubjectInspectCommand;
 use TYPO3\McpBench\Console\Command\SubjectListCommand;
+use TYPO3\McpBench\Console\Command\SuiteListCommand;
 use TYPO3\McpBench\Console\Command\TargetResetCommand;
 use TYPO3\McpBench\Console\Command\TargetSetupCommand;
 use TYPO3\McpBench\Console\Command\TargetStatusCommand;
@@ -51,6 +52,7 @@ final class Application extends BaseApplication
             new FixtureCaptureCommand($bench),
 
             new SubjectListCommand($bench),
+            new SuiteListCommand($bench),
             new SubjectBuildCommand($bench),
             new SubjectInspectCommand($bench),
 

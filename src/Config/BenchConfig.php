@@ -23,6 +23,7 @@ final readonly class BenchConfig
      * @param array<string, SubjectConfig>   $subjects
      * @param array<string, ProvisionConfig> $provisions
      * @param array<string, TargetConfig>    $targets
+     * @param array<string, SuiteConfig>     $suites
      */
     public function __construct(
         public array $harnesses,
@@ -32,11 +33,17 @@ final readonly class BenchConfig
         public array $subjects,
         public array $provisions,
         public array $targets,
+        public array $suites,
         public MatrixConfig $matrix,
         public RunSettings $run,
         public JudgeSettings $judge,
         public string $sourceFile,
     ) {}
+
+    public function suite(string $name): SuiteConfig
+    {
+        return $this->suites[$name] ?? throw $this->unknown('suite', $name, array_keys($this->suites));
+    }
 
     public function harness(string $name): HarnessConfig
     {

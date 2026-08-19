@@ -26,6 +26,15 @@ final readonly class SweepPlan
         public int $reps,
         public string $label = '',
         public int $targetConcurrency = 1,
+        /**
+         * The suite these cases came from.
+         *
+         * Recorded even when `--case` narrowed the selection, together with the
+         * flag saying so: a hand-picked subset is not the suite, and a row that
+         * claimed to be one would pool against tables it never answered in full.
+         */
+        public string $suite = 'full',
+        public bool $partial = false,
     ) {}
 
     /** @return list<PlannedRun> */

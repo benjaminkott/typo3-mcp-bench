@@ -31,6 +31,7 @@ imports:
   - config/harnesses.yaml
   - config/models.yaml
   - config/subjects.yaml
+  - config/suites.yaml
   - config/targets.yaml
 
 # ---------------------------------------------------------------------- matrix
@@ -63,6 +64,9 @@ matrix:
 # ------------------------------------------------------------------------- run
 
 run:
+  # Which questions a plain `bench run` asks. Named rather than a glob, so a
+  # submitted result can say what it answered without anyone comparing digests.
+  suite: full
   # One run per arm is noise: agent runs have a long right tail, and a single
   # sample cannot tell a better tool from a luckier sampling seed.
   reps: 5

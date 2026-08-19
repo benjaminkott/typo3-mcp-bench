@@ -44,6 +44,14 @@ final readonly class ManifestBuilder
             'label' => $plan->label,
             'started_at' => $run->startedAt->format(\DateTimeInterface::ATOM),
             'config_file' => $this->config->sourceFile,
+            // The suite is what a reader compares tables by; the fingerprint is
+            // what decides whether they may be compared. Both, because a name
+            // without a digest is a claim and a digest without a name is a hash.
+            'suite' => [
+                'name' => $plan->suite,
+                'partial' => $plan->partial,
+                'description' => ($this->config->suites[$plan->suite] ?? null)?->description,
+            ],
             'reps' => $plan->reps,
             'planned_runs' => $plan->totalRuns(),
             'cases' => array_map(static fn ($c): array => $c->toArray(), $plan->cases),

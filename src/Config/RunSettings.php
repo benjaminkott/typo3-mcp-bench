@@ -20,11 +20,11 @@ namespace TYPO3\McpBench\Config;
  */
 final readonly class RunSettings
 {
-    /** @param list<string> $cases glob patterns; empty = every case */
     public function __construct(
         public int $reps = 5,
         public int $timeoutSeconds = 480,
-        public array $cases = [],
+        /** The suite a plain `bench run` asks. Named, so a manifest can say what it measured. */
+        public string $suite = 'full',
         public int $targetConcurrency = 1,
         public ?float $maxUsdPerRun = null,
         public int $retries = 1,
@@ -33,13 +33,13 @@ final readonly class RunSettings
 
     public static function fromDefinition(Definition $def): self
     {
-        $def->rejectUnknownKeys(['reps', 'timeout', 'cases', 'target_concurrency', 'max_usd_per_run', 'retries', 'idle_timeout']);
+        $def->rejectUnknownKeys(['reps', 'timeout', 'suite', 'target_concurrency', 'max_usd_per_run', 'retries', 'idle_timeout']);
         $maxUsd = $def->data['max_usd_per_run'] ?? null;
 
         return new self(
             reps: $def->int('reps', 5),
             timeoutSeconds: $def->int('timeout', 480),
-            cases: $def->stringList('cases'),
+            suite: $def->string('suite', 'full'),
             targetConcurrency: $def->int('target_concurrency', 1),
             maxUsdPerRun: \is_numeric($maxUsd) ? (float)$maxUsd : null,
             retries: $def->int('retries', 1),
