@@ -1,0 +1,8 @@
+Here's what you're linking to:
+
+- **Identifier:** `web_riverside`
+- **Route path:** `/module/web/riverside`
+- **Default route controller method:** `CatalogueModuleController::overviewAction`
+- **Navigation component:** `@typo3/backend/tree/page-tree-element` (inherited from its parent module `web`)
+
+The module is registered in `packages/riverside_site/Configuration/Backend/Modules.php:8`.

@@ -9,6 +9,7 @@ use TYPO3\McpBench\Config\BenchConfig;
 use TYPO3\McpBench\Config\SubjectVersions;
 use TYPO3\McpBench\Runner\SweepPlan;
 use TYPO3\McpBench\Sandbox\ProcessRunner;
+use TYPO3\McpBench\Support\BenchException;
 use TYPO3\McpBench\Support\Paths;
 use TYPO3\McpBench\Target\TargetFactory;
 
@@ -110,8 +111,15 @@ final readonly class ManifestBuilder
     {
         $cases = [];
         foreach ($plan->cases as $case) {
-            $file = $this->paths->cases() . '/' . ltrim($case->file, '/');
-            $cases[$case->id] = is_file($file) ? hash_file('sha256', $file) : null;
+            // `$case->file` is the full path; `toArray()` is what shortens it to
+            // a basename for the manifest. Rebuilding a path from the short form
+            // hits nothing, and a digest over a row of nulls changes only when a
+            // case id changes — which is a fingerprint that reports agreement
+            // between two different sets of questions.
+            if (!is_file($case->file)) {
+                throw new BenchException(sprintf('case %s has no readable file at %s', $case->id, $case->file));
+            }
+            $cases[$case->id] = hash_file('sha256', $case->file);
         }
 
         // Paths and git revisions are per machine even when the content is

@@ -1,0 +1,79 @@
+# ------------------------------------------------------------------------ models
+#
+# `harness:` is a constraint, not a preference: the matrix drops combinations a
+# model cannot run under, so widening the harness axis never produces arms that
+# cannot start.
+
+# Reasoning budget is a model property here, not a separate axis: `variant:`
+# under opencode, `effort:` under claude, both passed straight to the CLI. Two
+# budgets means two entries, and they must have two names — the arm id is
+# harness.model.provision.target, so rows merge on the model's *name* and a
+# budget hidden behind a shared name pools two experiments into one median.
+# `bench report --pool` refuses a pool where one name means two things.
+#
+# One hazard worth knowing before relying on it: an unsupported value is
+# silently accepted. `opencode run --variant definitely-not-a-variant` answers
+# normally and exits 0, so a typo produces a manifest that says "high" over a
+# run that used the default. The valid values are provider-specific and the CLI
+# does not enumerate them, so there is nothing to validate against — check that
+# a budget you configure actually moves turns or latency before reading a
+# result as being about it.
+
+models:
+  deepseek-free:
+    id: opencode/deepseek-v4-flash-free
+    harness: opencode
+    description: Default. Free tier, so a full sweep costs nothing but time.
+
+  # The same model with a raised reasoning budget is a different arm, and says
+  # so in its name. Uncomment when the question is what thinking buys.
+  # deepseek-thinking:
+  #   id: opencode/deepseek-v4-flash-free
+  #   harness: opencode
+  #   variant: high
+
+  # The rest of what the provider offers for free. Listed without a verdict on
+  # any of them: which one is worth sweeping with is a question this benchmark
+  # answers, not one it should take on trust.
+  #
+  # Two things decide it before quality does. A model that cannot drive tools
+  # reliably makes the equipped arm meaningless — it will be measured as "the
+  # server did not help" while never having called it. And the tool schemas run
+  # to 176 kB before a question is asked, so a short context window rules a
+  # model out regardless of how well it writes.
+  #
+  # `bench run -c smoke -m <name>` is the cheapest first question: does it answer
+  # at all, and does it follow a one-line instruction.
+  nemotron-lightning-free:
+    id: opencode/nemotron-3.5-lightning-free
+    harness: opencode
+
+  nemotron-ultra-free:
+    id: opencode/nemotron-3-ultra-free
+    harness: opencode
+
+  laguna-free:
+    id: opencode/laguna-s-2.1-free
+    harness: opencode
+
+  hy3-free:
+    id: opencode/hy3-free
+    harness: opencode
+
+  mimo-free:
+    id: opencode/mimo-v2.5-free
+    harness: opencode
+
+  big-pickle:
+    id: opencode/big-pickle
+    harness: opencode
+
+  # Uncomment as they become relevant — each one is another arm per provision.
+  # nemotron-free:
+  #   id: opencode/nemotron-3-ultra-free
+  #   harness: opencode
+  #
+  # sonnet:
+  #   id: claude-sonnet-5
+  #   harness: claude
+  #   effort: medium

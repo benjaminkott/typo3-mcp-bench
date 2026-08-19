@@ -1,0 +1,8 @@
+The module identifier is `web_riverside`, but note it's the extension `riverside_site` that declares it (composer `riverside/site-package`).
+
+- **Identifier:** `web_riverside`
+- **Route path:** `/module/web/riverside`, with a sub-route `web_riverside.detail` at `/module/web/riverside/detail`
+- **Default route target:** `Riverside\SitePackage\Controller\CatalogueModuleController::overviewAction` (via `_default` in `Configuration/Backend/Modules.php:19`); the sub-route ends in `detailAction`
+- **Navigation component:** `@typo3/backend/tree/page-tree-element` — inherited from the parent `content` module, not named in its own registration
+
+It's placed under Content (`web` → shown as `content > web_riverside`), access level `user`, icon `content-widget-list`.

@@ -1,0 +1,58 @@
+# -------------------------------------------------------------------- subjects
+#
+# The tools under test. One block per package: where its code comes from, and
+# which command switches it on. Nothing about what it *provides*.
+#
+# That omission is deliberate. We do not know in advance what a package ships,
+# it changes with every release, and a hand-written list of its servers and
+# skills stops measuring the package and starts measuring the transcription.
+# Since every run begins as an exact copy of a master, the benchmark reads the
+# answer back instead: whatever the install command changed in the workspace is
+# recorded per run as that arm's footprint.
+#
+# The work is split across two moments. Composer — `source` and `require` —
+# happens once per subject at `target:setup` and becomes that subject's master.
+# `install` writes agent configuration, depends on which harness the arm runs,
+# and therefore happens per run with `${harness}` bound. That split is why a
+# reset still costs a fifth of a second, and why the control arm starts from a
+# workspace where the package was never installed rather than merely disabled.
+#
+# There is deliberately no second way to equip an arm. Listing the servers and
+# skills by hand would allow a tools-without-skills arm that splits a gain into
+# its halves, at the price of a list that goes wrong with the next release — and
+# that split answers a question about one package's internals rather than the
+# question this benchmark asks: does installing this thing help, or not.
+#
+# `bench subject:list` shows what is defined; `bench subject:inspect <name>`
+# installs one and reports what it actually produced.
+
+subjects:
+  dev-companion:
+    description: TYPO3/dev-companion — knowledge and project-fact lookup
+    source:
+      # A checkout rather than a release: mounted read-only into the container
+      # and added as a Composer path repository. The commit is stamped into
+      # every run manifest, so a result belongs to a revision of the server
+      # rather than to the server in general.
+      path: ${DEV_COMPANION_REPO}
+    install: [vendor/bin/typo3-dev-companion, install, "--agent=${harness}"]
+
+  ai-mate:
+    description: konradmichalik/typo3-ai-mate — symfony/ai-mate wired up for TYPO3
+    source:
+      package: konradmichalik/typo3-ai-mate
+      # 0.3.0 is the newest release. Pinned to the minor rather than left open:
+      # a pre-1.0 package can change what it installs between minors, and a
+      # benchmark result that cannot name the version it measured is a rumour.
+      version: "^0.3"
+      dev: true
+    install: [vendor/bin/typo3, typo3-ai-mate:install]
+
+  dev-mcp:
+    description: balatd/typo3-dev-mcp
+    source:
+      package: balatd/typo3-dev-mcp
+      # Alpha releases only, so the stability flag is part of the constraint.
+      version: "^0.1@alpha"
+      dev: true
+    install: [vendor/bin/typo3, devmcp:install]

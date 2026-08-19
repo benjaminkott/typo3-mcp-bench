@@ -16,6 +16,12 @@ use TYPO3\McpBench\Support\Paths;
  * to be committed: it is deep-merged over the committed file, so a developer
  * can repoint one MCP checkout without forking the experiment definition.
  *
+ * `imports:` splits the catalogue — what can be run — from the experiment
+ * itself. An imported file is deep-merged in the order it is listed, and the
+ * importing file wins over all of them, so bench.yaml can still pin one value
+ * without copying the block it lives in. Imports are resolved before `vars:` is
+ * read, so an imported file may use any `${...}` the experiment defines.
+ *
  * Interpolation sources, in order: the `vars:` section, then the process
  * environment. An unresolved reference is an error rather than an empty string,
  * because an MCP command silently collapsing to `php /bin/...` would produce a
@@ -37,7 +43,7 @@ final readonly class ConfigLoader
             ));
         }
 
-        $data = $this->parse($file);
+        $data = $this->withImports($this->parse($file), $file);
         $local = $this->paths->localConfigFile();
         if (is_file($local)) {
             $data = $this->deepMerge($data, $this->parse($local));
@@ -70,7 +76,7 @@ final readonly class ConfigLoader
         $data = $this->interpolate($data, $vars);
 
         $root = Definition::of('bench', $data);
-        $root->rejectUnknownKeys(['version', 'harnesses', 'models', 'mcp', 'skills', 'subjects', 'provisions', 'targets', 'matrix', 'run', 'judge']);
+        $root->rejectUnknownKeys(['version', 'imports', 'harnesses', 'models', 'mcp', 'skills', 'subjects', 'provisions', 'targets', 'matrix', 'run', 'judge']);
 
         $harnesses = [];
         foreach ($root->children('harnesses') as $name => $def) {
@@ -157,6 +163,40 @@ final readonly class ConfigLoader
         $this->assertReferencesResolve($config);
 
         return $config;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private function withImports(array $data, string $file): array
+    {
+        $imports = $data['imports'] ?? [];
+        unset($data['imports']);
+        if (!\is_array($imports) || $imports === []) {
+            return $data;
+        }
+
+        $merged = [];
+        foreach ($imports as $import) {
+            if (!\is_string($import)) {
+                throw new BenchException(sprintf('%s: every entry under `imports:` must be a path', basename($file)));
+            }
+            $path = $this->paths->resolve('imports', $import);
+            if (!is_file($path)) {
+                throw new BenchException(sprintf(
+                    "%s imports %s, which does not exist.\n  Paths are relative to the repository root.",
+                    basename($file),
+                    $import,
+                ));
+            }
+            $merged = $this->deepMerge($merged, $this->withImports($this->parse($path), $path));
+        }
+
+        // The importing file last: it names the experiment, and a value it
+        // states itself is a deliberate override of the catalogue.
+        return $this->deepMerge($merged, $data);
     }
 
     /** @return array<string, mixed> */

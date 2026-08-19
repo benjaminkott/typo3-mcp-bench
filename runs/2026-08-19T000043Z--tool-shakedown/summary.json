@@ -1,0 +1,838 @@
+{
+    "run_id": "2026-08-19T000043Z--tool-shakedown",
+    "started_at": "2026-08-19T00:00:43+00:00",
+    "label": "tool-shakedown",
+    "manifest": {
+        "run_id": "2026-08-19T000043Z--tool-shakedown",
+        "label": "tool-shakedown",
+        "started_at": "2026-08-19T00:00:43+00:00",
+        "config_file": "/home/benji/projects/typo3-mcp-bench/bench.yaml",
+        "reps": 1,
+        "planned_runs": 7,
+        "cases": [
+            {
+                "id": "backend-module",
+                "title": "Backend module identity, route and inherited navigation component",
+                "family": "lookup",
+                "tags": [],
+                "mutates": false,
+                "deterministic": true,
+                "has_trap": true,
+                "file": "backend-module.yaml"
+            }
+        ],
+        "arms": [
+            {
+                "id": "opencode.nemotron-lightning-free.dev-companion.typo3-14",
+                "label": "dev-companion/nemotron-lightning-free",
+                "harness": "opencode",
+                "adapter": "opencode",
+                "model": "nemotron-lightning-free",
+                "model_id": "opencode/nemotron-3.5-lightning-free",
+                "provision": "dev-companion",
+                "target": "typo3-14"
+            },
+            {
+                "id": "opencode.nemotron-ultra-free.dev-companion.typo3-14",
+                "label": "dev-companion/nemotron-ultra-free",
+                "harness": "opencode",
+                "adapter": "opencode",
+                "model": "nemotron-ultra-free",
+                "model_id": "opencode/nemotron-3-ultra-free",
+                "provision": "dev-companion",
+                "target": "typo3-14"
+            },
+            {
+                "id": "opencode.laguna-free.dev-companion.typo3-14",
+                "label": "dev-companion/laguna-free",
+                "harness": "opencode",
+                "adapter": "opencode",
+                "model": "laguna-free",
+                "model_id": "opencode/laguna-s-2.1-free",
+                "provision": "dev-companion",
+                "target": "typo3-14"
+            },
+            {
+                "id": "opencode.hy3-free.dev-companion.typo3-14",
+                "label": "dev-companion/hy3-free",
+                "harness": "opencode",
+                "adapter": "opencode",
+                "model": "hy3-free",
+                "model_id": "opencode/hy3-free",
+                "provision": "dev-companion",
+                "target": "typo3-14"
+            },
+            {
+                "id": "opencode.mimo-free.dev-companion.typo3-14",
+                "label": "dev-companion/mimo-free",
+                "harness": "opencode",
+                "adapter": "opencode",
+                "model": "mimo-free",
+                "model_id": "opencode/mimo-v2.5-free",
+                "provision": "dev-companion",
+                "target": "typo3-14"
+            },
+            {
+                "id": "opencode.big-pickle.dev-companion.typo3-14",
+                "label": "dev-companion/big-pickle",
+                "harness": "opencode",
+                "adapter": "opencode",
+                "model": "big-pickle",
+                "model_id": "opencode/big-pickle",
+                "provision": "dev-companion",
+                "target": "typo3-14"
+            },
+            {
+                "id": "opencode.deepseek-free.dev-companion.typo3-14",
+                "label": "dev-companion/deepseek-free",
+                "harness": "opencode",
+                "adapter": "opencode",
+                "model": "deepseek-free",
+                "model_id": "opencode/deepseek-v4-flash-free",
+                "provision": "dev-companion",
+                "target": "typo3-14"
+            }
+        ],
+        "matrix": {
+            "harnesses": [
+                "opencode"
+            ],
+            "models": [
+                "nemotron-lightning-free",
+                "nemotron-ultra-free",
+                "laguna-free",
+                "hy3-free",
+                "mimo-free",
+                "big-pickle",
+                "deepseek-free"
+            ],
+            "provisions": [
+                "dev-companion"
+            ],
+            "targets": [
+                "typo3-14"
+            ]
+        },
+        "models": {
+            "nemotron-lightning-free": {
+                "id": "opencode/nemotron-3.5-lightning-free",
+                "variant": null,
+                "effort": null,
+                "harnesses": [
+                    "opencode"
+                ]
+            },
+            "nemotron-ultra-free": {
+                "id": "opencode/nemotron-3-ultra-free",
+                "variant": null,
+                "effort": null,
+                "harnesses": [
+                    "opencode"
+                ]
+            },
+            "laguna-free": {
+                "id": "opencode/laguna-s-2.1-free",
+                "variant": null,
+                "effort": null,
+                "harnesses": [
+                    "opencode"
+                ]
+            },
+            "hy3-free": {
+                "id": "opencode/hy3-free",
+                "variant": null,
+                "effort": null,
+                "harnesses": [
+                    "opencode"
+                ]
+            },
+            "mimo-free": {
+                "id": "opencode/mimo-v2.5-free",
+                "variant": null,
+                "effort": null,
+                "harnesses": [
+                    "opencode"
+                ]
+            },
+            "big-pickle": {
+                "id": "opencode/big-pickle",
+                "variant": null,
+                "effort": null,
+                "harnesses": [
+                    "opencode"
+                ]
+            },
+            "deepseek-free": {
+                "id": "opencode/deepseek-v4-flash-free",
+                "variant": null,
+                "effort": null,
+                "harnesses": [
+                    "opencode"
+                ]
+            }
+        },
+        "mcp_servers": [],
+        "skill_sets": [],
+        "provisions": {
+            "dev-companion": {
+                "mcp": [],
+                "skills": [],
+                "instructions": [],
+                "installer": null,
+                "is_control": false,
+                "description": "What installing the package gets you — the server, the skills it publishes, the agent configuration it writes, and any default we would not have chosen. Measured, not reconstructed.\n"
+            }
+        },
+        "subjects": {
+            "dev-companion": {
+                "source": "checkout",
+                "package": null,
+                "constraint": "*@dev",
+                "install": [
+                    "vendor/bin/typo3-dev-companion",
+                    "install",
+                    "--agent=${harness}"
+                ],
+                "version": "549c4e26c5950d215bc016699f19991d347314c6"
+            }
+        },
+        "targets": {
+            "typo3-14": {
+                "driver": "ddev-typo3",
+                "workspace": "/home/benji/projects/typo3-mcp-bench/targets/typo3-14",
+                "project_name": "riverside",
+                "site_url": "https://riverside.ddev.site",
+                "typo3_constraint": "^14",
+                "base_package": "typo3/cms-base-distribution",
+                "typo3_version": "TYPO3 CMS 14.3.6 (Application Context: Development/Ddev) - PHP 8.3.30",
+                "php_version": "8.3",
+                "revision": "f594559d937fb763a107d60c0bae99bd4809e001"
+            }
+        },
+        "harness_versions": {
+            "opencode": "1.18.18"
+        },
+        "harness_policy": {
+            "opencode": {
+                "config": {
+                    "tools": {
+                        "websearch": true,
+                        "webfetch": true
+                    }
+                },
+                "args": [],
+                "inherit_env": [
+                    "OPENCODE_*",
+                    "ANTHROPIC_API_KEY",
+                    "OPENAI_API_KEY",
+                    "OPENROUTER_API_KEY"
+                ],
+                "linked_credentials": [
+                    ".local/share/opencode/auth.json"
+                ]
+            }
+        },
+        "host": {
+            "php": "8.3.23",
+            "os": "Linux 6.18.33.2-microsoft-standard-WSL2",
+            "hostname": "BENJI-DESKTOP"
+        },
+        "fingerprint": {
+            "algorithm": "sha256",
+            "digest": "3eda9b2702481ff9",
+            "parts": {
+                "cases": "e0fdc72e6a5c8eaf",
+                "fixtures": "f5751293d6ffa104",
+                "targets": "136651b9a2528f29"
+            }
+        }
+    },
+    "totals": {
+        "rows": 7,
+        "measured": 7,
+        "void": 0,
+        "errored": 0,
+        "judge_pending": 0,
+        "cost_usd": 0
+    },
+    "arms": [
+        {
+            "id": "opencode.big-pickle.dev-companion.typo3-14",
+            "label": "dev-companion/big-pickle",
+            "harness": "opencode",
+            "model": "big-pickle",
+            "model_id": "opencode/big-pickle",
+            "provision": "dev-companion",
+            "target": "typo3-14",
+            "is_control": false,
+            "subject": "dev-companion",
+            "subject_version": "549c4e26c5950d215bc016699f19991d347314c6",
+            "runs_from": [
+                "2026-08-19T000043Z--tool-shakedown"
+            ],
+            "runs": 1,
+            "graded": 1,
+            "passed": 1,
+            "success_rate": 1,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0,
+            "total_cost_usd": 0,
+            "cost_per_success": 0,
+            "median_turns": 5,
+            "median_duration_ms": 36753,
+            "median_input_tokens": 122572,
+            "median_output_tokens": 657,
+            "mcp_calls": 2,
+            "tool_output_bytes": 12588,
+            "families": {
+                "lookup": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 5,
+                    "median_duration_ms": 36753,
+                    "median_input_tokens": 122572,
+                    "median_output_tokens": 657,
+                    "mcp_calls": 2,
+                    "tool_output_bytes": 12588
+                }
+            },
+            "delta_vs_control": null
+        },
+        {
+            "id": "opencode.deepseek-free.dev-companion.typo3-14",
+            "label": "dev-companion/deepseek-free",
+            "harness": "opencode",
+            "model": "deepseek-free",
+            "model_id": "opencode/deepseek-v4-flash-free",
+            "provision": "dev-companion",
+            "target": "typo3-14",
+            "is_control": false,
+            "subject": "dev-companion",
+            "subject_version": "549c4e26c5950d215bc016699f19991d347314c6",
+            "runs_from": [
+                "2026-08-19T000043Z--tool-shakedown"
+            ],
+            "runs": 1,
+            "graded": 1,
+            "passed": 1,
+            "success_rate": 1,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0,
+            "total_cost_usd": 0,
+            "cost_per_success": 0,
+            "median_turns": 5,
+            "median_duration_ms": 21272,
+            "median_input_tokens": 121843,
+            "median_output_tokens": 586,
+            "mcp_calls": 3,
+            "tool_output_bytes": 16093,
+            "families": {
+                "lookup": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 5,
+                    "median_duration_ms": 21272,
+                    "median_input_tokens": 121843,
+                    "median_output_tokens": 586,
+                    "mcp_calls": 3,
+                    "tool_output_bytes": 16093
+                }
+            },
+            "delta_vs_control": null
+        },
+        {
+            "id": "opencode.hy3-free.dev-companion.typo3-14",
+            "label": "dev-companion/hy3-free",
+            "harness": "opencode",
+            "model": "hy3-free",
+            "model_id": "opencode/hy3-free",
+            "provision": "dev-companion",
+            "target": "typo3-14",
+            "is_control": false,
+            "subject": "dev-companion",
+            "subject_version": "549c4e26c5950d215bc016699f19991d347314c6",
+            "runs_from": [
+                "2026-08-19T000043Z--tool-shakedown"
+            ],
+            "runs": 1,
+            "graded": 1,
+            "passed": 1,
+            "success_rate": 1,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0,
+            "total_cost_usd": 0,
+            "cost_per_success": 0,
+            "median_turns": 7,
+            "median_duration_ms": 31353,
+            "median_input_tokens": 159876,
+            "median_output_tokens": 475,
+            "mcp_calls": 4,
+            "tool_output_bytes": 8594,
+            "families": {
+                "lookup": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 7,
+                    "median_duration_ms": 31353,
+                    "median_input_tokens": 159876,
+                    "median_output_tokens": 475,
+                    "mcp_calls": 4,
+                    "tool_output_bytes": 8594
+                }
+            },
+            "delta_vs_control": null
+        },
+        {
+            "id": "opencode.laguna-free.dev-companion.typo3-14",
+            "label": "dev-companion/laguna-free",
+            "harness": "opencode",
+            "model": "laguna-free",
+            "model_id": "opencode/laguna-s-2.1-free",
+            "provision": "dev-companion",
+            "target": "typo3-14",
+            "is_control": false,
+            "subject": "dev-companion",
+            "subject_version": "549c4e26c5950d215bc016699f19991d347314c6",
+            "runs_from": [
+                "2026-08-19T000043Z--tool-shakedown"
+            ],
+            "runs": 1,
+            "graded": 1,
+            "passed": 1,
+            "success_rate": 1,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0,
+            "total_cost_usd": 0,
+            "cost_per_success": 0,
+            "median_turns": 7,
+            "median_duration_ms": 54734,
+            "median_input_tokens": 158555,
+            "median_output_tokens": 528,
+            "mcp_calls": 4,
+            "tool_output_bytes": 8590,
+            "families": {
+                "lookup": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 7,
+                    "median_duration_ms": 54734,
+                    "median_input_tokens": 158555,
+                    "median_output_tokens": 528,
+                    "mcp_calls": 4,
+                    "tool_output_bytes": 8590
+                }
+            },
+            "delta_vs_control": null
+        },
+        {
+            "id": "opencode.mimo-free.dev-companion.typo3-14",
+            "label": "dev-companion/mimo-free",
+            "harness": "opencode",
+            "model": "mimo-free",
+            "model_id": "opencode/mimo-v2.5-free",
+            "provision": "dev-companion",
+            "target": "typo3-14",
+            "is_control": false,
+            "subject": "dev-companion",
+            "subject_version": "549c4e26c5950d215bc016699f19991d347314c6",
+            "runs_from": [
+                "2026-08-19T000043Z--tool-shakedown"
+            ],
+            "runs": 1,
+            "graded": 1,
+            "passed": 1,
+            "success_rate": 1,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0,
+            "total_cost_usd": 0,
+            "cost_per_success": 0,
+            "median_turns": 7,
+            "median_duration_ms": 33390,
+            "median_input_tokens": 167921,
+            "median_output_tokens": 730,
+            "mcp_calls": 4,
+            "tool_output_bytes": 7598,
+            "families": {
+                "lookup": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 7,
+                    "median_duration_ms": 33390,
+                    "median_input_tokens": 167921,
+                    "median_output_tokens": 730,
+                    "mcp_calls": 4,
+                    "tool_output_bytes": 7598
+                }
+            },
+            "delta_vs_control": null
+        },
+        {
+            "id": "opencode.nemotron-lightning-free.dev-companion.typo3-14",
+            "label": "dev-companion/nemotron-lightning-free",
+            "harness": "opencode",
+            "model": "nemotron-lightning-free",
+            "model_id": "opencode/nemotron-3.5-lightning-free",
+            "provision": "dev-companion",
+            "target": "typo3-14",
+            "is_control": false,
+            "subject": "dev-companion",
+            "subject_version": "549c4e26c5950d215bc016699f19991d347314c6",
+            "runs_from": [
+                "2026-08-19T000043Z--tool-shakedown"
+            ],
+            "runs": 1,
+            "graded": 1,
+            "passed": 1,
+            "success_rate": 1,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0,
+            "total_cost_usd": 0,
+            "cost_per_success": 0,
+            "median_turns": 8,
+            "median_duration_ms": 42240,
+            "median_input_tokens": 205933,
+            "median_output_tokens": 397,
+            "mcp_calls": 3,
+            "tool_output_bytes": 13103,
+            "families": {
+                "lookup": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 8,
+                    "median_duration_ms": 42240,
+                    "median_input_tokens": 205933,
+                    "median_output_tokens": 397,
+                    "mcp_calls": 3,
+                    "tool_output_bytes": 13103
+                }
+            },
+            "delta_vs_control": null
+        },
+        {
+            "id": "opencode.nemotron-ultra-free.dev-companion.typo3-14",
+            "label": "dev-companion/nemotron-ultra-free",
+            "harness": "opencode",
+            "model": "nemotron-ultra-free",
+            "model_id": "opencode/nemotron-3-ultra-free",
+            "provision": "dev-companion",
+            "target": "typo3-14",
+            "is_control": false,
+            "subject": "dev-companion",
+            "subject_version": "549c4e26c5950d215bc016699f19991d347314c6",
+            "runs_from": [
+                "2026-08-19T000043Z--tool-shakedown"
+            ],
+            "runs": 1,
+            "graded": 1,
+            "passed": 0,
+            "success_rate": 0,
+            "hallucination_rate": 0,
+            "median_cost_usd": 0,
+            "total_cost_usd": 0,
+            "cost_per_success": null,
+            "median_turns": 3,
+            "median_duration_ms": 336956,
+            "median_input_tokens": 71921,
+            "median_output_tokens": 229,
+            "mcp_calls": 2,
+            "tool_output_bytes": 11252,
+            "families": {
+                "lookup": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 0,
+                    "success_rate": 0,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": null,
+                    "median_turns": 3,
+                    "median_duration_ms": 336956,
+                    "median_input_tokens": 71921,
+                    "median_output_tokens": 229,
+                    "mcp_calls": 2,
+                    "tool_output_bytes": 11252
+                }
+            },
+            "delta_vs_control": null
+        }
+    ],
+    "cases": [
+        {
+            "id": "backend-module",
+            "title": "Backend module identity, route and inherited navigation component",
+            "family": "lookup",
+            "tags": [],
+            "arms": {
+                "opencode.big-pickle.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 5,
+                    "median_duration_ms": 36753,
+                    "median_input_tokens": 122572,
+                    "median_output_tokens": 657,
+                    "mcp_calls": 2,
+                    "tool_output_bytes": 12588
+                },
+                "opencode.deepseek-free.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 5,
+                    "median_duration_ms": 21272,
+                    "median_input_tokens": 121843,
+                    "median_output_tokens": 586,
+                    "mcp_calls": 3,
+                    "tool_output_bytes": 16093
+                },
+                "opencode.hy3-free.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 7,
+                    "median_duration_ms": 31353,
+                    "median_input_tokens": 159876,
+                    "median_output_tokens": 475,
+                    "mcp_calls": 4,
+                    "tool_output_bytes": 8594
+                },
+                "opencode.laguna-free.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 7,
+                    "median_duration_ms": 54734,
+                    "median_input_tokens": 158555,
+                    "median_output_tokens": 528,
+                    "mcp_calls": 4,
+                    "tool_output_bytes": 8590
+                },
+                "opencode.mimo-free.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 7,
+                    "median_duration_ms": 33390,
+                    "median_input_tokens": 167921,
+                    "median_output_tokens": 730,
+                    "mcp_calls": 4,
+                    "tool_output_bytes": 7598
+                },
+                "opencode.nemotron-lightning-free.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 1,
+                    "success_rate": 1,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": 0,
+                    "median_turns": 8,
+                    "median_duration_ms": 42240,
+                    "median_input_tokens": 205933,
+                    "median_output_tokens": 397,
+                    "mcp_calls": 3,
+                    "tool_output_bytes": 13103
+                },
+                "opencode.nemotron-ultra-free.dev-companion.typo3-14": {
+                    "runs": 1,
+                    "graded": 1,
+                    "passed": 0,
+                    "success_rate": 0,
+                    "hallucination_rate": 0,
+                    "median_cost_usd": 0,
+                    "total_cost_usd": 0,
+                    "cost_per_success": null,
+                    "median_turns": 3,
+                    "median_duration_ms": 336956,
+                    "median_input_tokens": 71921,
+                    "median_output_tokens": 229,
+                    "mcp_calls": 2,
+                    "tool_output_bytes": 11252
+                }
+            }
+        }
+    ],
+    "tools": [
+        {
+            "name": "typo3-dev-companion_typo3_backend_module_lookup",
+            "short_name": "typo3_backend_module_lookup",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 15,
+            "failed_calls": 0,
+            "output_bytes": 47364,
+            "runs": 7,
+            "runs_passed": 6,
+            "arms": [
+                "opencode.nemotron-lightning-free.dev-companion.typo3-14",
+                "opencode.nemotron-ultra-free.dev-companion.typo3-14",
+                "opencode.laguna-free.dev-companion.typo3-14",
+                "opencode.hy3-free.dev-companion.typo3-14",
+                "opencode.mimo-free.dev-companion.typo3-14",
+                "opencode.big-pickle.dev-companion.typo3-14",
+                "opencode.deepseek-free.dev-companion.typo3-14"
+            ],
+            "success_rate_when_used": 0.8571,
+            "mean_output_bytes": 3158
+        },
+        {
+            "name": "read",
+            "short_name": "read",
+            "server": null,
+            "is_mcp": false,
+            "calls": 12,
+            "failed_calls": 3,
+            "output_bytes": 9597,
+            "runs": 6,
+            "runs_passed": 6,
+            "arms": [
+                "opencode.nemotron-lightning-free.dev-companion.typo3-14",
+                "opencode.laguna-free.dev-companion.typo3-14",
+                "opencode.hy3-free.dev-companion.typo3-14",
+                "opencode.mimo-free.dev-companion.typo3-14",
+                "opencode.big-pickle.dev-companion.typo3-14",
+                "opencode.deepseek-free.dev-companion.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 800
+        },
+        {
+            "name": "glob",
+            "short_name": "glob",
+            "server": null,
+            "is_mcp": false,
+            "calls": 10,
+            "failed_calls": 0,
+            "output_bytes": 1074,
+            "runs": 5,
+            "runs_passed": 5,
+            "arms": [
+                "opencode.nemotron-lightning-free.dev-companion.typo3-14",
+                "opencode.laguna-free.dev-companion.typo3-14",
+                "opencode.hy3-free.dev-companion.typo3-14",
+                "opencode.mimo-free.dev-companion.typo3-14",
+                "opencode.deepseek-free.dev-companion.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 107
+        },
+        {
+            "name": "typo3-dev-companion_typo3_project_describe",
+            "short_name": "typo3_project_describe",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 4,
+            "failed_calls": 0,
+            "output_bytes": 9572,
+            "runs": 4,
+            "runs_passed": 4,
+            "arms": [
+                "opencode.laguna-free.dev-companion.typo3-14",
+                "opencode.hy3-free.dev-companion.typo3-14",
+                "opencode.mimo-free.dev-companion.typo3-14",
+                "opencode.deepseek-free.dev-companion.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 2393
+        },
+        {
+            "name": "typo3-dev-companion_typo3_extension_describe",
+            "short_name": "typo3_extension_describe",
+            "server": "typo3-dev-companion",
+            "is_mcp": true,
+            "calls": 3,
+            "failed_calls": 0,
+            "output_bytes": 9828,
+            "runs": 3,
+            "runs_passed": 3,
+            "arms": [
+                "opencode.laguna-free.dev-companion.typo3-14",
+                "opencode.hy3-free.dev-companion.typo3-14",
+                "opencode.mimo-free.dev-companion.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 3276
+        },
+        {
+            "name": "grep",
+            "short_name": "grep",
+            "server": null,
+            "is_mcp": false,
+            "calls": 2,
+            "failed_calls": 0,
+            "output_bytes": 383,
+            "runs": 2,
+            "runs_passed": 2,
+            "arms": [
+                "opencode.nemotron-lightning-free.dev-companion.typo3-14",
+                "opencode.big-pickle.dev-companion.typo3-14"
+            ],
+            "success_rate_when_used": 1,
+            "mean_output_bytes": 192
+        }
+    ],
+    "void_runs": []
+}

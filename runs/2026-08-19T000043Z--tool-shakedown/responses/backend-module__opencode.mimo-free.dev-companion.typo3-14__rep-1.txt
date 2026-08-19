@@ -1,0 +1,12 @@
+Here's everything you need:
+
+| Question | Answer |
+|---|---|
+| **Identifier** | `web_riverside` |
+| **Route path** | `/module/web/riverside` |
+| **Default route controller method** | `CatalogueModuleController::overviewAction` |
+| **Navigation component** | `@typo3/backend/tree/page-tree-element` (page-tree navigated) |
+
+The registration is at `packages/riverside_site/Configuration/Backend/Modules.php:8`. The module sits under the `web` parent (positioned after `web_info`), so it inherits the page-tree component from there. There is also a second route `web_riverside.detail` at `/module/web/riverside/detail` pointing at `detailAction`.
+
+A link into it would look like: `/typo3/module/web/riverside` (with the backend host prefix).
