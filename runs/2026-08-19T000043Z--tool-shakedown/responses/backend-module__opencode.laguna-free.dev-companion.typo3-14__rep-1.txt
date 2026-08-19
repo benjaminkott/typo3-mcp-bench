@@ -1,0 +1,8 @@
+Here's what you need to know for linking into the `riverside_site` backend module:
+
+- **Identifier**: `web_riverside`
+- **Route path**: `/module/web/riverside` (the default route)
+- **Controller method the default route ends up in**: `CatalogueModuleController::overviewAction` (`Classes/Controller/CatalogueModuleController.php:16`)
+- **Navigation component**: `@typo3/backend/tree/page-tree-element` (inherited from its `web` parent — it's page-tree navigated)
+
+The module also registers a `detail` sub-route at `/module/web/riverside/detail` ending in `detailAction`, but the default link target is the overview action.

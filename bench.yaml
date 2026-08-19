@@ -89,11 +89,33 @@ harnesses:
 # model cannot run under, so widening the harness axis never produces arms that
 # cannot start.
 
+# Reasoning budget is a model property here, not a separate axis: `variant:`
+# under opencode, `effort:` under claude, both passed straight to the CLI. Two
+# budgets means two entries, and they must have two names — the arm id is
+# harness.model.provision.target, so rows merge on the model's *name* and a
+# budget hidden behind a shared name pools two experiments into one median.
+# `bench report --pool` refuses a pool where one name means two things.
+#
+# One hazard worth knowing before relying on it: an unsupported value is
+# silently accepted. `opencode run --variant definitely-not-a-variant` answers
+# normally and exits 0, so a typo produces a manifest that says "high" over a
+# run that used the default. The valid values are provider-specific and the CLI
+# does not enumerate them, so there is nothing to validate against — check that
+# a budget you configure actually moves turns or latency before reading a
+# result as being about it.
+
 models:
   deepseek-free:
     id: opencode/deepseek-v4-flash-free
     harness: opencode
     description: Default. Free tier, so a full sweep costs nothing but time.
+
+  # The same model with a raised reasoning budget is a different arm, and says
+  # so in its name. Uncomment when the question is what thinking buys.
+  # deepseek-thinking:
+  #   id: opencode/deepseek-v4-flash-free
+  #   harness: opencode
+  #   variant: high
 
   # The rest of what the provider offers for free. Listed without a verdict on
   # any of them: which one is worth sweeping with is a question this benchmark

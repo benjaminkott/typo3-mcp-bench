@@ -1,0 +1,8 @@
+The module exists as **`web_riverside`** (from extension `riverside/site-package`), not `riverside_site`. Here's what I found:
+
+**Identifier:** `web_riverside`  
+**Route path:** `/module/web/riverside`  
+**Navigation component:** `@typo3/backend/tree/page-tree-element` (inherited from parent `content` module)  
+**Sub-route:** `web_riverside.detail` → `/module/web/riverside/detail`
+
+The default route (`/module/web/riverside`) doesn't show its controller method in the module registry — that's defined in the extension's `Configuration/Backend/Modules.php` or `Routes.php`. You'll need to check `riverside/site-package`'s module configuration to see which controller/action the base route maps to.

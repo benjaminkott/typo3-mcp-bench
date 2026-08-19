@@ -133,7 +133,53 @@ final class ReportCommand extends BenchCommand
             $this->io->writeln(sprintf(' <comment>excluded %s — %s</comment>', $id, $why));
         }
 
+        $this->refuseDisagreeingModels($pool);
+
         return $pool;
+    }
+
+    /**
+     * The same model name must mean the same model everywhere in a pool.
+     *
+     * An arm id is harness.model.provision.target, so rows merge on the model's
+     * *name*. Its reasoning budget is not in that name: `--variant high` for
+     * opencode, `--effort` for claude. Two contributors can therefore both
+     * submit `deepseek-free` — one thinking hard, one not — and the rows pool
+     * into a single arm whose median is over two different experiments.
+     *
+     * The fingerprint cannot catch this: models are an axis, and contributors
+     * are supposed to differ on them. What is not allowed is differing while
+     * claiming the same name, and `bench.local.yaml` is deep-merged and not
+     * committed, so it is a single uncommitted line away.
+     *
+     * @param list<RunHandle> $pool
+     */
+    private function refuseDisagreeingModels(array $pool): void
+    {
+        $seen = [];
+        foreach ($pool as $run) {
+            foreach ((array)($run->manifest()['models'] ?? []) as $name => $definition) {
+                $identity = Fingerprint::digestOf((array)$definition);
+                $seen[(string)$name][$identity][] = $run->id;
+            }
+        }
+
+        foreach ($seen as $name => $identities) {
+            if (\count($identities) < 2) {
+                continue;
+            }
+            $where = [];
+            foreach ($identities as $digest => $runIds) {
+                $where[] = sprintf('%s in %s', $digest, implode(', ', $runIds));
+            }
+            throw new BenchException(sprintf(
+                "model \"%s\" is defined differently across the pool, so its rows are not one arm:\n  %s\n"
+                . '  Reasoning budget lives outside the arm id — check `variant`/`effort` and the model id,'
+                . ' and give the two settings two names.',
+                $name,
+                implode("\n  ", $where),
+            ));
+        }
     }
 
     /** @param array<string, mixed> $summary */
