@@ -9,17 +9,19 @@ import { deltaPercent, duration, money, percent, tokens, tone, usd } from '../fo
  * isolates the provision rather than mixing in a model change. Cheap and wrong
  * is not a win, which is why cost-per-success sits in the same row.
  *
- * Every column says its own unit under its name. "Cost" alone is three
- * different numbers — what the arm spent in total, what one case cost, what one
- * passing case cost — and a reader who has to guess which one they are looking
- * at is looking at a number they cannot use.
+ * Related figures share a column and stack, because a table with one number per
+ * column does not fit a screen and one that scrolls sideways is one nobody
+ * compares rows in. What they must not lose by sharing is which number they
+ * are: "cost" alone is three — what the suite cost, what one case costs, what
+ * one *passing* case costs — so each carries its own unit where it stands,
+ * rather than in a header the eye has left behind.
  *
- * Money is not the only price. Time sits beside it because a tool that leaves
- * success unchanged and doubles how long an answer takes has not broken even,
- * and nothing else on the page would say so. Tokens are shown as both halves
- * for the same reason: a package that adds fifty thousand tokens of schema and
- * one that makes the model answer at three times the length are different
- * problems arriving on the same bill.
+ * Money is not the only price. Time sits with the turns it took because a tool
+ * that leaves success unchanged and doubles how long an answer takes has not
+ * broken even, and nothing else on the page would say so. Tokens are shown as
+ * both halves for the same reason: a package that adds fifty thousand tokens of
+ * schema and one that makes the model answer at three times the length are
+ * different problems arriving on the same bill.
  *
  * Totals, not medians, for everything a run spends. The question this table
  * answers is what asking one arm the whole suite cost, and a median describes
@@ -71,25 +73,13 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                             Halluc.<span className="th-sub">trap taken</span>
                         </th>
                         <th className="num">
-                            Cost<span className="th-sub">total</span>
+                            Cost<span className="th-sub">total · per case · per pass</span>
                         </th>
                         <th className="num">
-                            Cost<span className="th-sub">per case</span>
+                            Work<span className="th-sub">turns · time</span>
                         </th>
                         <th className="num">
-                            Cost<span className="th-sub">per pass</span>
-                        </th>
-                        <th className="num">
-                            Turns<span className="th-sub">total</span>
-                        </th>
-                        <th className="num">
-                            Time<span className="th-sub">total</span>
-                        </th>
-                        <th className="num">
-                            Context<span className="th-sub">total</span>
-                        </th>
-                        <th className="num">
-                            Tokens<span className="th-sub">billed in / out</span>
+                            Context<span className="th-sub">total · billed in / out</span>
                         </th>
                         <th className="num">
                             MCP<span className="th-sub">calls</span>
@@ -156,14 +146,30 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                                 )}
                             </td>
                             <td className="num">{percent(arm.hallucination_rate)}</td>
-                            <td className="num">{money(arm.total_cost_usd)}</td>
-                            <td className="num">{usd(arm.median_cost_usd)}</td>
-                            <td className="num">{usd(arm.cost_per_success)}</td>
-                            <td className="num">{arm.total_turns}</td>
-                            <td className="num">{duration(arm.total_duration_ms)}</td>
-                            <td className="num">{tokens(arm.total_context_tokens)}</td>
+                            {/* Three prices in one column, and each says which it
+                                is: the total is what the suite cost, per case is
+                                what one question costs, per pass is what a right
+                                answer costs — and only the last of the three
+                                notices that cheap and wrong is not a win. */}
                             <td className="num">
-                                {tokens(arm.total_input_tokens)}<span className="muted">/{tokens(arm.total_output_tokens)}</span>
+                                {money(arm.total_cost_usd)}
+                                <span className="num-sub">
+                                    {usd(arm.median_cost_usd)}/case · {usd(arm.cost_per_success)}/pass
+                                </span>
+                            </td>
+                            <td className="num">
+                                {arm.total_turns}
+                                <span className="num-sub">{duration(arm.total_duration_ms)}</span>
+                            </td>
+                            {/* Context above, billed below, because the two are read
+                                in that order: what the work put into the conversation
+                                is the number, and what the provider charged for
+                                re-reading it every turn is the footnote. */}
+                            <td className="num">
+                                {tokens(arm.total_context_tokens)}
+                                <span className="num-sub">
+                                    {tokens(arm.total_input_tokens)} in · {tokens(arm.total_output_tokens)} out
+                                </span>
                             </td>
                             <td className="num">{arm.mcp_calls}</td>
                         </tr>

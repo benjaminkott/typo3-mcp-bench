@@ -14,10 +14,17 @@
     --bg: #ffffff;
     --bg-raised: #f7f7f8;
     --bg-sunken: #f0f0f2;
+    /* Two weights, because a border does two jobs. A hairline separates rows
+       inside one thing; an outline says where one thing ends and the next
+       begins, and at the outline's job the hairline disappears. */
     --border: #e0e0e4;
+    --border-strong: #c4c4ce;
     --text: #16161a;
-    --text-muted: #6b6b76;
+    --text-muted: #63636e;
     --accent: #f49700;
+    /* The accent as a label: on paper-white the fill colour reads at about
+       2:1, which is a highlight and not a word. */
+    --accent-text: #a25f00;
     --up: #1a7f47;
     --down: #c0392b;
     --radius: 8px;
@@ -29,9 +36,11 @@
         --bg: #121215;
         --bg-raised: #1a1a1f;
         --bg-sunken: #232329;
-        --border: #2e2e36;
+        --border: #34343e;
+        --border-strong: #4c4c58;
         --text: #ececf0;
-        --text-muted: #9a9aa6;
+        --text-muted: #a4a4b0;
+        --accent-text: #f9a825;
         --up: #4ade80;
         --down: #f87171;
     }
@@ -225,6 +234,18 @@ tbody tr:last-child td {
 
 .arm-name {
     font-weight: 600;
+}
+
+/* A second line under a figure, for the prices and sizes that belong with it
+   but must not each claim a column: fourteen columns of one number apiece do
+   not fit a screen, and a table that scrolls sideways is one nobody compares
+   rows in. */
+.num-sub {
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 400;
 }
 
 .arm-meta,
@@ -781,11 +802,18 @@ tbody tr:last-child td {
  * list had bullets, the patch had a bare triangle and two folds had borders,
  * which is four ways of saying "here is more about this run".
  */
+/*
+ * The card is raised and the blocks inside it are not, so a fold reads as
+ * something set into the attempt rather than as another card beside it. On the
+ * page background alone the nesting was carried by a hairline, which is not
+ * enough to say which box is inside which.
+ */
 .attempt {
-    border: 1px solid var(--border);
+    background: var(--bg-raised);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius);
-    padding: 16px;
-    margin-bottom: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
 }
 
 .attempt-head {
@@ -794,13 +822,32 @@ tbody tr:last-child td {
     justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
-    padding-bottom: 12px;
+    padding-bottom: 14px;
     border-bottom: 1px solid var(--border);
 }
 
+/* Which arm answered is the first thing read on the card, so it is set at
+   reading size rather than at the size of a cell in a table. */
+.attempt-head .arm-name {
+    font-size: 16px;
+    letter-spacing: -0.01em;
+}
+
+.attempt-head .arm-meta {
+    margin-top: 2px;
+}
+
 .attempt-cost {
-    margin: 12px 0;
-    font-size: 12px;
+    margin: 14px 0 16px;
+    font-size: 13px;
+}
+
+/* Both are panels written for the page background, and the card is that same
+   tone: on it they need to be the colour the card is not. */
+.attempt .note,
+.attempt .empty {
+    background: var(--bg);
+    border-color: var(--border-strong);
 }
 
 .block-open {
@@ -818,7 +865,7 @@ tbody tr:last-child td {
 }
 
 .verdict {
-    padding: 2px 10px;
+    padding: 3px 11px;
     border-radius: 99px;
     font-size: 12px;
     font-weight: 600;
@@ -826,18 +873,21 @@ tbody tr:last-child td {
 }
 
 .verdict-pass {
-    background: color-mix(in srgb, var(--up) 20%, transparent);
+    background: color-mix(in srgb, var(--up) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--up) 45%, transparent);
     color: var(--up);
 }
 
 .verdict-fail {
-    background: color-mix(in srgb, var(--down) 20%, transparent);
+    background: color-mix(in srgb, var(--down) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--down) 45%, transparent);
     color: var(--down);
 }
 
 .verdict-pending,
 .verdict-void {
     background: var(--bg-sunken);
+    border: 1px solid var(--border-strong);
     color: var(--text-muted);
 }
 
@@ -846,13 +896,13 @@ tbody tr:last-child td {
     margin: 0 0 12px;
     padding: 0;
     display: grid;
-    gap: 8px;
+    gap: 10px;
 }
 
 /* The verdict's reason, so it carries more weight than the blocks under it. */
 .checks li {
-    border-left: 3px solid var(--border);
-    padding: 2px 0 2px 12px;
+    border-left: 3px solid var(--border-strong);
+    padding: 3px 0 3px 14px;
 }
 
 .check-pass {
@@ -871,7 +921,7 @@ tbody tr:last-child td {
 }
 
 .checks pre {
-    margin: 3px 0 0;
+    margin: 4px 0 0;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     font-family: var(--mono);
@@ -941,15 +991,15 @@ tbody tr:last-child td {
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 12px;
+    font-size: 13px;
 }
 
 .steps li {
     display: grid;
     grid-template-columns: 1.6em minmax(0, max-content) minmax(0, 1fr) max-content;
-    gap: 0 10px;
+    gap: 0 14px;
     align-items: baseline;
-    padding: 5px 0;
+    padding: 8px 0;
     border-top: 1px solid var(--border);
 }
 
@@ -973,7 +1023,7 @@ tbody tr:last-child td {
    as the same thing, so it carries the same colour and says what it is in a
    tag — the skill's name alone does not reveal that it is one. */
 .step-name.is-mcp {
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .step-kind {
@@ -1013,8 +1063,12 @@ tbody tr:last-child td {
     content: ':';
 }
 
+/* Monospace at the same nominal size reads a size larger than the sans around
+   it; shrinking it to the 0.9em the page uses elsewhere puts an argument below
+   the size anything is read at. */
 .step-input code {
     font-family: var(--mono);
+    font-size: 0.95em;
     color: var(--text);
 }
 
@@ -1033,18 +1087,20 @@ tbody tr:last-child td {
 .step-out > summary {
     color: var(--text-muted);
     cursor: pointer;
-    font-size: 11px;
+    padding: 2px 0;
+    font-size: 12px;
 }
 
 .step-out > pre {
     margin: 6px 0 2px;
     max-height: 22em;
     overflow: auto;
-    padding: 8px 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
     border-radius: 4px;
-    background: var(--surface-sunken, rgb(0 0 0 / 0.18));
+    background: var(--bg-sunken);
     font-family: var(--mono);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.55;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -1056,26 +1112,33 @@ tbody tr:last-child td {
  * one rather than a gamble on how much is behind it.
  */
 .fold {
-    margin: 0 0 10px;
-    border: 1px solid var(--border);
+    margin: 0 0 12px;
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius);
+    /* The opened summary's rule is a straight line; without this it runs past
+       the rounded corner. */
+    overflow: hidden;
 }
 
+/* The label is what the reader is choosing between, so it is set in the text
+   colour and the count beside it stays quiet. Both muted, the whole row read
+   as a caption and nothing in it looked clickable. */
 .fold > summary {
     cursor: pointer;
-    padding: 8px 12px;
+    padding: 11px 14px;
     font-size: 12px;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--text-muted);
+    color: var(--text);
     display: flex;
     gap: 12px;
     align-items: baseline;
 }
 
 .fold > summary:hover {
-    color: var(--text);
+    background: var(--bg-raised);
 }
 
 .fold[open] > summary {
@@ -1083,13 +1146,14 @@ tbody tr:last-child td {
 }
 
 .fold-count {
+    color: var(--text-muted);
     font-weight: 400;
     text-transform: none;
     letter-spacing: 0;
 }
 
 .fold-body {
-    padding: 12px;
+    padding: 14px 16px;
 }
 
 /* Inside a fold the content already has a frame around it. */
@@ -1127,5 +1191,5 @@ tbody tr:last-child td {
 }
 
 .diff-hunk {
-    color: var(--accent);
+    color: var(--accent-text);
 }
