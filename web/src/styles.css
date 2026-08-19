@@ -969,9 +969,23 @@ tbody tr:last-child td {
 }
 
 /* The one distinction worth colour here: a call that went to the tool under
-   test rather than to the agent's own shell. */
+   test rather than to the agent's own shell. A skill the package ships counts
+   as the same thing, so it carries the same colour and says what it is in a
+   tag — the skill's name alone does not reveal that it is one. */
 .step-name.is-mcp {
     color: var(--accent);
+}
+
+.step-kind {
+    margin-right: 7px;
+    padding: 1px 5px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text-muted);
+    font-family: var(--sans, inherit);
+    font-size: 0.75em;
+    font-weight: 500;
+    letter-spacing: 0.02em;
 }
 
 .step-failed .step-name {

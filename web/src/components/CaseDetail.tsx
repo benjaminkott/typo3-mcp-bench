@@ -236,7 +236,13 @@ function Attempt({ row, showRun }: { row: LedgerRow; showRun: boolean }) {
             {(row.tools ?? []).length > 0 && (
                 <Fold
                     label="What it did"
-                    count={`${(row.tools ?? []).length} calls · ${(row.tools ?? []).filter((t) => t.server).length} to the tool under test`}
+                    count={`${(row.tools ?? []).length} calls · ${
+                        // A skill the package ships is the tool under test just
+                        // as much as its server is. Counting only the server
+                        // would report a run that leaned entirely on a skill as
+                        // never having touched the thing being measured.
+                        (row.tools ?? []).filter((t) => t.server || t.skill).length
+                    } to the tool under test`}
                 >
                     {/* Older rows kept the call and not its arguments. Saying so
                         beats a column of empty space the reader has to interpret. */}
@@ -252,13 +258,20 @@ function Attempt({ row, showRun }: { row: LedgerRow; showRun: boolean }) {
                         {(row.tools ?? []).map((tool, i) => (
                             <li key={i} className={tool.failed ? 'step-failed' : undefined}>
                                 <span className="step-n">{i + 1}</span>
-                                <span className={tool.server ? 'step-name is-mcp' : 'step-name'}>
+                                <span className={tool.server || tool.skill ? 'step-name is-mcp' : 'step-name'}>
+                                    {tool.skill && <span className="step-kind">skill</span>}
                                     {tool.short_name}
                                 </span>
                                 <span className="step-input">
                                     <Arguments input={tool.input} />
                                 </span>
-                                <span className="step-size">{bytes(tool.output_bytes ?? 0)}</span>
+                                {/* A skill answers with a short acknowledgement and puts
+                                    its own text into the context instead, so its returned
+                                    bytes are not what it cost and a number here would be
+                                    read as if they were. */}
+                                <span className="step-size">
+                                    {tool.skill ? '—' : bytes(tool.output_bytes ?? 0)}
+                                </span>
                             </li>
                         ))}
                     </ol>

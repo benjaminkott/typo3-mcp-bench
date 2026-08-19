@@ -214,7 +214,14 @@ export interface LedgerRow {
     verdict_reason?: string | null
     checks?: { type: string; passed: boolean; detail?: string }[]
     /** Ordered, as the agent made them. Absent in runs recorded before it was kept. */
-    tools?: { short_name: string; server: string | null; input?: string; output_bytes?: number; failed?: boolean }[]
+    tools?: {
+        short_name: string
+        server: string | null
+        skill?: string | null
+        input?: string
+        output_bytes?: number
+        failed?: boolean
+    }[]
     /** Workspace paths the agent itself changed. */
     workspace_changes?: string[]
     /** The patch of those changes, beside the answers in the run directory. */
