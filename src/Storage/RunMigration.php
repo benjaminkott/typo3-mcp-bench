@@ -7,6 +7,8 @@ namespace TYPO3\McpBench\Storage;
 use TYPO3\McpBench\Cases\BenchCase;
 use TYPO3\McpBench\Cases\CaseLoader;
 use TYPO3\McpBench\Config\BenchConfig;
+use TYPO3\McpBench\Harness\Adapter\ClaudeStreamParser;
+use TYPO3\McpBench\Support\Fs;
 use TYPO3\McpBench\Support\Json;
 
 /**
@@ -32,6 +34,10 @@ use TYPO3\McpBench\Support\Json;
  *     `--case`, and guessing which would be a provenance claim nobody checked.
  *   - Terminal escapes are stripped from check output. That is presentation,
  *     not measurement: the bytes a colouring check wrote are not a result.
+ *   - What a call cost and what it answered are read back out of the run's own
+ *     event stream, and only when that stream still describes the same run.
+ *     Nothing is recomputed from a model; the numbers were always in the
+ *     recording, the format simply had nowhere to put them.
  *
  * Everything it cannot establish is reported and left alone.
  */
@@ -82,6 +88,12 @@ final readonly class RunMigration
         if ($stripped > 0) {
             $done[] = sprintf('removed terminal escapes from %d check detail(s)', $stripped);
         }
+
+        [$calls, $callProblems] = $this->fillCalls($run, $apply);
+        if ($calls > 0) {
+            $done[] = sprintf('read what each call cost and answered back into %d row(s)', $calls);
+        }
+        $skipped = [...$skipped, ...$callProblems];
 
         if ($apply && $done !== []) {
             $run->writeManifest($manifest);
@@ -211,5 +223,148 @@ final readonly class RunMigration
         }
 
         return $changed;
+    }
+
+    /**
+     * @param list<\TYPO3\McpBench\Harness\ToolCall> $calls
+     *
+     * @return list<string>
+     */
+    private static function signature(array $calls): array
+    {
+        $out = array_map(static fn ($c): string => $c->name . ':' . $c->outputBytes, $calls);
+        sort($out);
+
+        return $out;
+    }
+
+    /**
+     * @param array<mixed> $tools
+     *
+     * @return list<string>
+     */
+    private static function signatureOfRows(array $tools): array
+    {
+        $out = [];
+        foreach ($tools as $tool) {
+            $tool = (array)$tool;
+            $out[] = (string)($tool['name'] ?? '') . ':' . (int)($tool['output_bytes'] ?? -1);
+        }
+        sort($out);
+
+        return $out;
+    }
+
+    /**
+     * What a row could not say about its own calls, read back from the stream.
+     *
+     * Every run keeps the agent's whole event stream, so what each step cost and
+     * what each tool answered were recorded all along — the row simply had
+     * nowhere to put them. Reading them back asks no model anything and moves no
+     * result.
+     *
+     * The stream is scratch and is not committed, so this fills in the runs made
+     * on this machine and says so about the rest. A re-read that disagrees with
+     * the row about how many calls there were, or about what one returned, means
+     * the two are not describing the same run; the row stands and the
+     * disagreement is reported, because a row rewritten from the wrong stream is
+     * the one failure this whole archive is built to avoid.
+     *
+     * @return array{int, list<string>}
+     */
+    private function fillCalls(RunHandle $run, bool $apply): array
+    {
+        $rows = $run->rows();
+        $filled = 0;
+        $missing = 0;
+        $mismatched = [];
+        $parser = new ClaudeStreamParser();
+
+        foreach ($rows as $i => $row) {
+            $tools = (array)($row['tools'] ?? []);
+            if ($tools === [] || \array_key_exists('context_tokens', (array)($tools[0] ?? []))) {
+                continue;
+            }
+            if (($row['harness'] ?? null) !== 'claude') {
+                continue;
+            }
+
+            $stream = $run->streamFile((string)$row['case'], (string)$row['arm'], (int)$row['rep']);
+            if (!is_file($stream)) {
+                ++$missing;
+                continue;
+            }
+
+            $servers = array_values(array_filter(
+                array_map(strval(...), (array)($row['attached_servers'] ?? [])),
+            ));
+            $parsed = $parser->parse($stream, $servers);
+            $reread = $parsed->toolCalls;
+            if (\count($reread) !== \count($tools)) {
+                $mismatched[] = sprintf(
+                    '%s %s rep %d: the stream holds %d call(s) against the row\'s %d — left alone',
+                    (string)$row['case'],
+                    (string)$row['arm'],
+                    (int)$row['rep'],
+                    \count($reread),
+                    \count($tools),
+                );
+                continue;
+            }
+
+            // Compared as a set, not position by position. Calls issued in one
+            // turn come back in whatever order they finish, and a row written
+            // from the results holds them in that order while a re-read holds
+            // them in the order the agent asked for — which is the order it
+            // decided on, and the one the step list claims to show. Same calls
+            // in a different arrangement is agreement; a different call is not.
+            if (self::signature($reread) !== self::signatureOfRows($tools)) {
+                $mismatched[] = sprintf(
+                    '%s %s rep %d: the stream and the row disagree about what a call returned — left alone',
+                    (string)$row['case'],
+                    (string)$row['arm'],
+                    (int)$row['rep'],
+                );
+                continue;
+            }
+
+            foreach ($reread as $n => $call) {
+                $rows[$i]['tools'][$n] = $call->toArray();
+            }
+            $rows[$i]['context_tokens'] = array_sum(
+                array_map(static fn ($c): int => $c->contextTokens ?? 0, $reread),
+            );
+            $rows[$i]['skill_calls'] ??= \count(array_filter($reread, static fn ($c): bool => $c->isSkill()));
+            $rows[$i]['skills_used'] ??= array_values(array_map(
+                static fn ($c): string => (string)$c->skill,
+                array_filter($reread, static fn ($c): bool => $c->isSkill()),
+            ));
+
+            if ($parsed->toolOutputs !== []) {
+                $file = basename((string)$row['response_file'], '.txt') . '.jsonl';
+                $rows[$i]['calls_file'] = $file;
+                if ($apply) {
+                    Fs::write($run->directory . '/calls/' . $file, implode('', array_map(
+                        static fn ($output): string => Json::encode($output->toArray()) . "\n",
+                        $parsed->toolOutputs,
+                    )));
+                }
+            }
+            ++$filled;
+        }
+
+        if ($apply && $filled > 0) {
+            $run->rewrite($rows);
+        }
+
+        $problems = $mismatched;
+        if ($missing > 0) {
+            $problems[] = sprintf(
+                '%d row(s) have no event stream on this machine — what their calls cost cannot be established here',
+                $missing,
+            );
+        }
+
+        return [$filled, $problems];
     }
 }

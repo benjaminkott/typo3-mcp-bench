@@ -905,241 +905,301 @@
             "name": "Bash",
             "short_name": "Bash",
             "server": null,
+            "skill": null,
             "is_mcp": false,
+            "is_skill": false,
             "calls": 124,
             "failed_calls": 5,
             "output_bytes": 109472,
+            "context_tokens": 84991,
             "runs": 16,
             "runs_passed": 14,
             "arms": [
                 "claude.opus-5.ai-mate.typo3-14"
             ],
             "success_rate_when_used": 0.875,
-            "mean_output_bytes": 883
+            "mean_output_bytes": 883,
+            "mean_context_tokens": 685
         },
         {
             "name": "ToolSearch",
             "short_name": "ToolSearch",
             "server": null,
+            "skill": null,
             "is_mcp": false,
+            "is_skill": false,
             "calls": 20,
             "failed_calls": 0,
             "output_bytes": 3439,
+            "context_tokens": 21006,
             "runs": 13,
             "runs_passed": 11,
             "arms": [
                 "claude.opus-5.ai-mate.typo3-14"
             ],
             "success_rate_when_used": 0.8462,
-            "mean_output_bytes": 172
+            "mean_output_bytes": 172,
+            "mean_context_tokens": 1050
         },
         {
             "name": "mcp__typo3-ai-mate__typo3-info",
             "short_name": "typo3-info",
             "server": "typo3-ai-mate",
+            "skill": null,
             "is_mcp": true,
+            "is_skill": false,
             "calls": 11,
             "failed_calls": 0,
             "output_bytes": 16544,
+            "context_tokens": 8794,
             "runs": 11,
             "runs_passed": 10,
             "arms": [
                 "claude.opus-5.ai-mate.typo3-14"
             ],
             "success_rate_when_used": 0.9091,
-            "mean_output_bytes": 1504
+            "mean_output_bytes": 1504,
+            "mean_context_tokens": 799
         },
         {
             "name": "mcp__typo3-ai-mate__typo3-typoscript",
             "short_name": "typo3-typoscript",
             "server": "typo3-ai-mate",
+            "skill": null,
             "is_mcp": true,
+            "is_skill": false,
             "calls": 9,
             "failed_calls": 0,
             "output_bytes": 4861,
+            "context_tokens": 5269,
             "runs": 3,
             "runs_passed": 3,
             "arms": [
                 "claude.opus-5.ai-mate.typo3-14"
             ],
             "success_rate_when_used": 1,
-            "mean_output_bytes": 540
+            "mean_output_bytes": 540,
+            "mean_context_tokens": 585
         },
         {
             "name": "mcp__typo3-ai-mate__typo3-records",
             "short_name": "typo3-records",
             "server": "typo3-ai-mate",
+            "skill": null,
             "is_mcp": true,
+            "is_skill": false,
             "calls": 5,
             "failed_calls": 0,
             "output_bytes": 9502,
+            "context_tokens": 5128,
             "runs": 4,
             "runs_passed": 3,
             "arms": [
                 "claude.opus-5.ai-mate.typo3-14"
             ],
             "success_rate_when_used": 0.75,
-            "mean_output_bytes": 1900
+            "mean_output_bytes": 1900,
+            "mean_context_tokens": 1026
         },
         {
             "name": "mcp__typo3-ai-mate__typo3-render-page",
             "short_name": "typo3-render-page",
             "server": "typo3-ai-mate",
+            "skill": null,
             "is_mcp": true,
+            "is_skill": false,
             "calls": 5,
             "failed_calls": 0,
             "output_bytes": 2975,
+            "context_tokens": 2078,
             "runs": 4,
             "runs_passed": 4,
             "arms": [
                 "claude.opus-5.ai-mate.typo3-14"
             ],
             "success_rate_when_used": 1,
-            "mean_output_bytes": 595
+            "mean_output_bytes": 595,
+            "mean_context_tokens": 416
         },
         {
             "name": "mcp__typo3-ai-mate__typo3-tca",
             "short_name": "typo3-tca",
             "server": "typo3-ai-mate",
+            "skill": null,
             "is_mcp": true,
+            "is_skill": false,
             "calls": 3,
             "failed_calls": 0,
             "output_bytes": 46318,
+            "context_tokens": 20367,
             "runs": 2,
             "runs_passed": 2,
             "arms": [
                 "claude.opus-5.ai-mate.typo3-14"
             ],
             "success_rate_when_used": 1,
-            "mean_output_bytes": 15439
+            "mean_output_bytes": 15439,
+            "mean_context_tokens": 6789
         },
         {
             "name": "mcp__typo3-ai-mate__typo3-config",
             "short_name": "typo3-config",
             "server": "typo3-ai-mate",
+            "skill": null,
             "is_mcp": true,
+            "is_skill": false,
             "calls": 3,
             "failed_calls": 0,
             "output_bytes": 776,
+            "context_tokens": 1327,
             "runs": 2,
             "runs_passed": 2,
             "arms": [
                 "claude.opus-5.ai-mate.typo3-14"
             ],
             "success_rate_when_used": 1,
-            "mean_output_bytes": 259
+            "mean_output_bytes": 259,
+            "mean_context_tokens": 442
         },
         {
             "name": "mcp__typo3-ai-mate__typo3-events",
             "short_name": "typo3-events",
             "server": "typo3-ai-mate",
+            "skill": null,
             "is_mcp": true,
+            "is_skill": false,
             "calls": 3,
             "failed_calls": 0,
             "output_bytes": 360,
+            "context_tokens": 1050,
             "runs": 1,
             "runs_passed": 1,
             "arms": [
                 "claude.opus-5.ai-mate.typo3-14"
             ],
             "success_rate_when_used": 1,
-            "mean_output_bytes": 120
+            "mean_output_bytes": 120,
+            "mean_context_tokens": 350
         },
         {
             "name": "mcp__typo3-ai-mate__typo3-changelog-search",
             "short_name": "typo3-changelog-search",
             "server": "typo3-ai-mate",
+            "skill": null,
             "is_mcp": true,
+            "is_skill": false,
             "calls": 2,
             "failed_calls": 0,
             "output_bytes": 528,
+            "context_tokens": 428,
             "runs": 2,
             "runs_passed": 2,
             "arms": [
                 "claude.opus-5.ai-mate.typo3-14"
             ],
             "success_rate_when_used": 1,
-            "mean_output_bytes": 264
+            "mean_output_bytes": 264,
+            "mean_context_tokens": 214
         },
         {
             "name": "mcp__typo3-ai-mate__typo3-fluid-resolve",
             "short_name": "typo3-fluid-resolve",
             "server": "typo3-ai-mate",
+            "skill": null,
             "is_mcp": true,
+            "is_skill": false,
             "calls": 2,
             "failed_calls": 0,
             "output_bytes": 317,
+            "context_tokens": 612,
             "runs": 1,
             "runs_passed": 1,
             "arms": [
                 "claude.opus-5.ai-mate.typo3-14"
             ],
             "success_rate_when_used": 1,
-            "mean_output_bytes": 159
+            "mean_output_bytes": 159,
+            "mean_context_tokens": 306
         },
         {
             "name": "mcp__typo3-ai-mate__typo3-page",
             "short_name": "typo3-page",
             "server": "typo3-ai-mate",
+            "skill": null,
             "is_mcp": true,
+            "is_skill": false,
             "calls": 2,
             "failed_calls": 0,
             "output_bytes": 445,
+            "context_tokens": 900,
             "runs": 1,
             "runs_passed": 1,
             "arms": [
                 "claude.opus-5.ai-mate.typo3-14"
             ],
             "success_rate_when_used": 1,
-            "mean_output_bytes": 223
+            "mean_output_bytes": 223,
+            "mean_context_tokens": 450
         },
         {
             "name": "Read",
             "short_name": "Read",
             "server": null,
+            "skill": null,
             "is_mcp": false,
+            "is_skill": false,
             "calls": 1,
             "failed_calls": 0,
             "output_bytes": 733,
+            "context_tokens": 552,
             "runs": 1,
             "runs_passed": 1,
             "arms": [
                 "claude.opus-5.ai-mate.typo3-14"
             ],
             "success_rate_when_used": 1,
-            "mean_output_bytes": 733
+            "mean_output_bytes": 733,
+            "mean_context_tokens": 552
         },
         {
             "name": "Edit",
             "short_name": "Edit",
             "server": null,
+            "skill": null,
             "is_mcp": false,
+            "is_skill": false,
             "calls": 1,
             "failed_calls": 0,
             "output_bytes": 220,
+            "context_tokens": 627,
             "runs": 1,
             "runs_passed": 1,
             "arms": [
                 "claude.opus-5.ai-mate.typo3-14"
             ],
             "success_rate_when_used": 1,
-            "mean_output_bytes": 220
+            "mean_output_bytes": 220,
+            "mean_context_tokens": 627
         },
         {
             "name": "mcp__typo3-ai-mate__typo3-db-schema",
             "short_name": "typo3-db-schema",
             "server": "typo3-ai-mate",
+            "skill": null,
             "is_mcp": true,
+            "is_skill": false,
             "calls": 1,
             "failed_calls": 0,
             "output_bytes": 3107,
+            "context_tokens": 1541,
             "runs": 1,
             "runs_passed": 1,
             "arms": [
                 "claude.opus-5.ai-mate.typo3-14"
             ],
             "success_rate_when_used": 1,
-            "mean_output_bytes": 3107
+            "mean_output_bytes": 3107,
+            "mean_context_tokens": 1541
         }
     ],
     "void_runs": []
