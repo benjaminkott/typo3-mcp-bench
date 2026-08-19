@@ -26,11 +26,21 @@ use TYPO3\McpBench\Support\Json;
  *
  * The control arm is given an explicitly empty MCP config rather than no flag
  * at all — "zero servers, asserted" instead of "zero servers, hopefully".
+ *
+ * A subject's own `.mcp.json` is named alongside it when the installer wrote
+ * one. Strictness is about where a server may come from, not about refusing the
+ * configuration the package under test just produced: `--strict-mcp-config`
+ * alone would discard it and the arm would be measured as an agent that never
+ * reached the server it was equipped with. Naming the file explicitly also
+ * skips the trust prompt a project-level config would otherwise raise, which a
+ * non-interactive run cannot answer.
  */
 final readonly class ClaudeAdapter implements HarnessAdapter
 {
     private const SKILLS_DIR = '.claude/skills';
     private const MCP_CONFIG = '.bench-mcp.json';
+    /** Claude Code's own project-level MCP config, which a subject's installer may write. */
+    private const PROJECT_MCP_CONFIG = '.mcp.json';
 
     public function __construct(
         private ProcessRunner $runner = new ProcessRunner(),
@@ -50,7 +60,7 @@ final readonly class ClaudeAdapter implements HarnessAdapter
 
     public function artefactPaths(): array
     {
-        return [self::MCP_CONFIG, '.mcp.json', '.claude', 'CLAUDE.md'];
+        return [self::MCP_CONFIG, self::PROJECT_MCP_CONFIG, '.claude', 'CLAUDE.md'];
     }
 
     public function provision(ProvisionPlan $plan, HarnessConfig $harness, string $workspace): array
@@ -101,7 +111,7 @@ final readonly class ClaudeAdapter implements HarnessAdapter
             '--output-format', 'stream-json',
             '--verbose',
             '--permission-mode', 'bypassPermissions',
-            '--mcp-config', self::MCP_CONFIG,
+            '--mcp-config', ...$this->mcpConfigFiles($request->workspace),
             '--strict-mcp-config',
             '--setting-sources', 'project',
             '--no-session-persistence',
@@ -171,12 +181,32 @@ final readonly class ClaudeAdapter implements HarnessAdapter
 
     public function attachedMcpServers(string $workspace, Sandbox $sandbox, HarnessConfig $harness): array
     {
-        $file = $workspace . '/' . self::MCP_CONFIG;
-        if (!is_file($file)) {
-            return [];
+        $names = [];
+        foreach ($this->mcpConfigFiles($workspace) as $file) {
+            foreach (array_keys((array)(Json::readFile($workspace . '/' . $file)['mcpServers'] ?? [])) as $name) {
+                $names[] = (string)$name;
+            }
         }
 
-        return array_map(strval(...), array_keys((array)(Json::readFile($file)['mcpServers'] ?? [])));
+        return array_values(array_unique($names));
+    }
+
+    /**
+     * The MCP configs this arm runs with, in the order Claude Code is given
+     * them.
+     *
+     * @return list<string>
+     */
+    private function mcpConfigFiles(string $workspace): array
+    {
+        $files = [];
+        foreach ([self::MCP_CONFIG, self::PROJECT_MCP_CONFIG] as $file) {
+            if (is_file($workspace . '/' . $file)) {
+                $files[] = $file;
+            }
+        }
+
+        return $files;
     }
 
     /** @return array<string, mixed> */
