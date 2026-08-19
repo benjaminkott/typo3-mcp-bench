@@ -29,7 +29,7 @@ final readonly class ClaudeStreamParser
             return new ParsedStream('', [], new Usage(), 0, error: 'no stream file');
         }
 
-        /** @var array<string, array{name: string, input_bytes: int}> $pendingCalls */
+        /** @var array<string, array{name: string, input_bytes: int, input: string}> $pendingCalls */
         $pendingCalls = [];
         /** @var list<ToolCall> $toolCalls */
         $toolCalls = [];
@@ -67,6 +67,7 @@ final readonly class ClaudeStreamParser
                             $pendingCalls[(string)($block['id'] ?? '')] = [
                                 'name' => (string)($block['name'] ?? ''),
                                 'input_bytes' => \strlen(json_encode($block['input'] ?? []) ?: ''),
+                                'input' => ToolCall::preview($block['input'] ?? null),
                             ];
                         }
                     }
@@ -90,6 +91,7 @@ final readonly class ClaudeStreamParser
                             inputBytes: $call['input_bytes'],
                             outputBytes: \strlen(self::flatten($block['content'] ?? '')),
                             failed: (bool)($block['is_error'] ?? false),
+                            input: $call['input'],
                         );
                     }
                     break;
@@ -116,6 +118,7 @@ final readonly class ClaudeStreamParser
                 inputBytes: $call['input_bytes'],
                 outputBytes: 0,
                 failed: true,
+                input: $call['input'],
             );
         }
 

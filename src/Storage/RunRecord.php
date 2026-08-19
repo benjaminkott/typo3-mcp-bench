@@ -46,6 +46,20 @@ final readonly class RunRecord
          * of anecdotes.
          */
         public ?string $subjectVersion = null,
+        /**
+         * Every workspace path the agent itself changed.
+         *
+         * Measured as the difference between two dry runs — one taken after
+         * provisioning and case setup, one after the agent stopped — so what is
+         * left is the agent's work and not the harness configuration or the
+         * fixture seeding that preceded it.
+         *
+         * A response says what an agent claims to have done. This says what it
+         * did, which for a code-change case is the only version that counts.
+         *
+         * @var list<string>
+         */
+        public array $workspaceChanges = [],
     ) {}
 
     /** @return array<string, mixed> */
@@ -98,6 +112,8 @@ final readonly class RunRecord
             'provision_valid' => $this->provision->isValid(),
             'provision_problems' => $this->provision->problems,
             'attached_servers' => $this->provision->attachedServers,
+
+            'workspace_changes' => $this->workspaceChanges,
 
             'response_file' => basename($this->responseFile),
             'stream_file' => $this->streamFile !== null ? basename($this->streamFile) : null,

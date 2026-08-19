@@ -174,8 +174,15 @@ export interface LedgerRow {
     judge_score?: number | null
     verdict_reason?: string | null
     checks?: { type: string; passed: boolean; detail?: string }[]
+    /** Ordered, as the agent made them. Absent in runs recorded before it was kept. */
+    tools?: { short_name: string; server: string | null; input?: string; output_bytes?: number; failed?: boolean }[]
+    /** Workspace paths the agent itself changed. */
+    workspace_changes?: string[]
     turns?: number
     duration_ms?: number
+    input_tokens?: number
+    output_tokens?: number
+    total_input_tokens?: number
     cost_usd?: number
     mcp_calls?: number
     response_file?: string | null

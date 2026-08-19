@@ -191,13 +191,18 @@ final class ReportCommand extends BenchCommand
                 $this->formatRate($arm['hallucination_rate']),
                 sprintf('$%.4f', (float)$arm['median_cost_usd']),
                 $arm['cost_per_success'] === null ? '—' : sprintf('$%.4f', (float)$arm['cost_per_success']),
+                sprintf('%d', (int)$arm['median_turns']),
                 $this->duration((float)$arm['median_duration_ms']),
-                (string)(int)$arm['median_input_tokens'],
+                sprintf(
+                    '%s/%s',
+                    $this->tokens((int)$arm['median_input_tokens']),
+                    $this->tokens((int)$arm['median_output_tokens']),
+                ),
                 (string)(int)$arm['mcp_calls'],
             ];
         }
         $this->io->table(
-            ['arm', 'passed', 'success', 'Δ vs control', 'halluc.', 'median cost', 'cost/success', 'median time', 'median in-tok', 'mcp calls'],
+            ['arm', 'passed', 'success', 'Δ vs control', 'halluc.', 'median cost', 'cost/success', 'turns', 'median time', 'median tok in/out', 'mcp calls'],
             $rows,
         );
 
@@ -230,9 +235,10 @@ final class ReportCommand extends BenchCommand
                 $row[] = $metrics === null
                     ? '—'
                     : sprintf(
-                        '%d/%d  %s',
+                        '%d/%d  %dt %s',
                         (int)$metrics['passed'],
                         (int)$metrics['graded'],
+                        (int)($metrics['median_turns'] ?? 0),
                         $this->duration((float)($metrics['median_duration_ms'] ?? 0)),
                     );
             }
@@ -336,6 +342,19 @@ final class ReportCommand extends BenchCommand
         return $seconds < 60
             ? sprintf('%.1f s', $seconds)
             : sprintf('%dm %02ds', (int)($seconds / 60), (int)round(fmod($seconds, 60)));
+    }
+
+    /**
+     * Both halves of what a request costs in context.
+     *
+     * Input is what the provisioning and the conversation carry; output is what
+     * the model wrote. A tool that adds fifty thousand tokens of schema and one
+     * that makes the model answer at three times the length are different
+     * problems with the same bill, and one number cannot tell them apart.
+     */
+    private function tokens(int $count): string
+    {
+        return $count >= 1000 ? sprintf('%.1fk', $count / 1000) : (string)$count;
     }
 
     private function bytes(int $bytes): string

@@ -1,6 +1,5 @@
-import { useState } from 'react'
-import type { ArmSummary, CaseSummary, FamilyMetrics } from '../types'
-import { duration, percent, tokens, usd } from '../format'
+import type { ArmSummary, CaseSummary } from '../types'
+import { duration, percent, usd } from '../format'
 
 /**
  * Where a provision helps, case by case.
@@ -13,21 +12,12 @@ import { duration, percent, tokens, usd } from '../format'
  * An empty cell means the arm never ran that case. A cell awaiting the judge
  * says so — it is a verdict that has not arrived, not a hole in the matrix.
  *
- * What a cell *says* is switchable, because "does it help" and "what does it
- * cost here" are different questions about the same grid: a tool can lift one
- * case from failing to passing and triple the time on five others, and only the
- * second view shows that. The shading stays tied to success throughout, so
- * changing the number never changes what the colour means.
+ * A cell carries the verdict and what it took together, on two lines. "Does it
+ * help" and "what did it cost here" are the same question asked of one case: a
+ * tool that lifts one case from failing to passing while tripling the turns on
+ * five others is a win in the first half and a loss in the second, and putting
+ * them behind a switch means nobody sees both.
  */
-
-type Metric = 'success' | 'time' | 'cost' | 'turns'
-
-const METRICS: { key: Metric; label: string; of: (m: FamilyMetrics) => string }[] = [
-    { key: 'success', label: 'Passed', of: (m) => `${m.passed}/${m.graded}` },
-    { key: 'time', label: 'Median time', of: (m) => duration(m.median_duration_ms) },
-    { key: 'cost', label: 'Median cost', of: (m) => usd(m.median_cost_usd) },
-    { key: 'turns', label: 'Median turns', of: (m) => tokens(m.median_turns) },
-]
 export function CaseMatrix({
     cases,
     arms,
@@ -37,9 +27,6 @@ export function CaseMatrix({
     arms: ArmSummary[]
     onSelect?: (caseId: string) => void
 }) {
-    const [shown, setShown] = useState<Metric>('success')
-    const metric = METRICS.find((entry) => entry.key === shown) ?? METRICS[0]
-
     if (cases.length === 0) {
         return <p className="empty">No cases recorded.</p>
     }
@@ -47,19 +34,6 @@ export function CaseMatrix({
     const families = [...new Set(cases.map((c) => c.family))].sort()
 
     return (
-        <>
-        <div className="metric-switch" role="group" aria-label="What each cell shows">
-            {METRICS.map((metric) => (
-                <button
-                    key={metric.key}
-                    type="button"
-                    className={metric.key === shown ? 'is-selected' : undefined}
-                    onClick={() => setShown(metric.key)}
-                >
-                    {metric.label}
-                </button>
-            ))}
-        </div>
         <div className="scroll">
             <table className="matrix">
                 <thead>
@@ -127,9 +101,14 @@ export function CaseMatrix({
                                                 key={arm.id}
                                                 className="num cell"
                                                 style={{ '--rate': rate } as React.CSSProperties}
-                                                title={`${metrics.passed}/${metrics.graded} passed · ${percent(rate)} · ${duration(metrics.median_duration_ms)} · ${usd(metrics.median_cost_usd)}`}
+                                                title={`${percent(rate)} · median ${usd(metrics.median_cost_usd)}`}
                                             >
-                                                {metric.of(metrics)}
+                                                <span className="cell-verdict">
+                                                    {metrics.passed}/{metrics.graded}
+                                                </span>
+                                                <span className="cell-cost">
+                                                    {metrics.median_turns} turns · {duration(metrics.median_duration_ms)}
+                                                </span>
                                             </td>
                                         )
                                     })}
@@ -139,6 +118,5 @@ export function CaseMatrix({
                 ))}
             </table>
         </div>
-        </>
     )
 }

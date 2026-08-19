@@ -716,27 +716,16 @@ tbody tr:last-child td {
 
 /* ------------------------------------------------- matrix + ledger controls */
 
-.metric-switch {
-    display: flex;
-    gap: 4px;
-    margin-bottom: 12px;
-}
-
-.metric-switch button {
-    font: inherit;
-    font-size: 12px;
-    padding: 4px 12px;
-    border: 1px solid var(--border);
-    border-radius: 99px;
-    background: var(--bg);
-    color: var(--text-muted);
-    cursor: pointer;
-}
-
-.metric-switch button.is-selected {
-    background: var(--bg-sunken);
-    color: var(--text);
+.cell-verdict {
+    display: block;
     font-weight: 600;
+}
+
+.cell-cost {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 400;
 }
 
 .ledger-group {
@@ -752,4 +741,63 @@ tbody tr:last-child td {
 /* A prompt is followed by its note; without this they share a border. */
 .transcript + .note {
     margin-top: 12px;
+}
+
+/* ------------------------------------------------------ what the agent did */
+
+.did {
+    margin-bottom: 12px;
+}
+
+.did h4 {
+    margin: 0 0 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+}
+
+.changed {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13px;
+}
+
+.steps {
+    margin: 0;
+    padding-left: 22px;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.steps li {
+    display: list-item;
+}
+
+.step-name {
+    font-family: var(--mono);
+    font-weight: 600;
+}
+
+/* The one distinction worth colour here: a call that went to the tool under
+   test rather than to the agent's own shell. */
+.step-name.is-mcp {
+    color: var(--accent);
+}
+
+.step-failed .step-name {
+    color: var(--down);
+}
+
+.step-input {
+    font-family: var(--mono);
+    color: var(--text-muted);
+    margin-left: 8px;
+    overflow-wrap: anywhere;
+}
+
+.step-size {
+    margin-left: 8px;
+    color: var(--text-muted);
 }

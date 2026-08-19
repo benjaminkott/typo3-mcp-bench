@@ -97,6 +97,7 @@ final readonly class OpencodeStreamParser
                         inputBytes: $input === null ? 0 : \strlen(json_encode($input) ?: ''),
                         outputBytes: \strlen($output),
                         failed: ($state['status'] ?? '') === 'error',
+                        input: ToolCall::preview($input),
                     );
                     break;
             }

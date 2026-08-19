@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getText, loadLedger } from '../api'
 import type { LedgerRow, RunSummary } from '../types'
-import { duration, usd } from '../format'
+import { bytes, duration, tokens, usd } from '../format'
 
 /**
  * One case, as it actually went: what was asked, what was true, what came back.
@@ -145,7 +145,8 @@ function Attempt({ row, runId }: { row: LedgerRow; runId: string }) {
 
             <p className="muted attempt-cost">
                 {row.turns ?? 0} turns · {duration(row.duration_ms ?? 0)} · {usd(row.cost_usd ?? 0)} ·{' '}
-                {row.mcp_calls ?? 0} MCP calls
+                {tokens(row.total_input_tokens ?? row.input_tokens ?? 0)} in /{' '}
+                {tokens(row.output_tokens ?? 0)} out · {row.mcp_calls ?? 0} MCP calls
             </p>
 
             {row.void && <p className="note">Void: {row.void_reason ?? 'no reason recorded'}. Excluded from every rate.</p>}
@@ -160,6 +161,39 @@ function Attempt({ row, runId }: { row: LedgerRow; runId: string }) {
                         </li>
                     ))}
                 </ul>
+            )}
+
+            {(row.workspace_changes ?? []).length > 0 && (
+                <div className="did">
+                    <h4>What it changed</h4>
+                    <ul className="changed">
+                        {(row.workspace_changes ?? []).map((path) => (
+                            <li key={path} className="mono">
+                                {path}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+
+            {(row.tools ?? []).length > 0 && (
+                <div className="did">
+                    <h4>What it did</h4>
+                    {/* In order. A response says what an agent claims to have done;
+                        this is the sequence it actually ran, and for a case that
+                        passed for the wrong reason it is the only place that shows. */}
+                    <ol className="steps">
+                        {(row.tools ?? []).map((tool, i) => (
+                            <li key={i} className={tool.failed ? 'step-failed' : undefined}>
+                                <span className={tool.server ? 'step-name is-mcp' : 'step-name'}>
+                                    {tool.short_name}
+                                </span>
+                                {tool.input && <code className="step-input">{tool.input}</code>}
+                                <span className="step-size">{bytes(tool.output_bytes ?? 0)}</span>
+                            </li>
+                        ))}
+                    </ol>
+                </div>
             )}
 
             {row.verdict_reason && (

@@ -15,7 +15,10 @@ import { deltaPercent, duration, percent, tokens, tone, usd } from '../format'
  *
  * Money is not the only price. Median time sits beside it because a tool that
  * leaves success unchanged and doubles how long an answer takes has not broken
- * even, and nothing else on the page would say so.
+ * even, and nothing else on the page would say so. Tokens are shown as both
+ * halves for the same reason: a package that adds fifty thousand tokens of
+ * schema and one that makes the model answer at three times the length are
+ * different problems arriving on the same bill.
  */
 export function ArmTable({ arms }: { arms: ArmSummary[] }) {
     if (arms.length === 0) {
@@ -34,8 +37,9 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                         <th className="num">Halluc.</th>
                         <th className="num">Cost</th>
                         <th className="num">Cost/win</th>
+                        <th className="num">Turns</th>
                         <th className="num">Time</th>
-                        <th className="num">In-tok</th>
+                        <th className="num">Tok in/out</th>
                         <th className="num">MCP</th>
                     </tr>
                 </thead>
@@ -59,8 +63,11 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                             <td className="num">{percent(arm.hallucination_rate)}</td>
                             <td className="num">{usd(arm.median_cost_usd)}</td>
                             <td className="num">{usd(arm.cost_per_success)}</td>
+                            <td className="num">{arm.median_turns}</td>
                             <td className="num">{duration(arm.median_duration_ms)}</td>
-                            <td className="num">{tokens(arm.median_input_tokens)}</td>
+                            <td className="num">
+                                {tokens(arm.median_input_tokens)}<span className="muted">/{tokens(arm.median_output_tokens)}</span>
+                            </td>
                             <td className="num">{arm.mcp_calls}</td>
                         </tr>
                     ))}
