@@ -48,15 +48,6 @@ export function tokens(value: number | null | undefined): string {
     return value >= 1000 ? `${(value / 1000).toFixed(1)}k` : String(Math.round(value))
 }
 
-export function bytes(value: number): string {
-    if (value >= 1_000_000) {
-        return `${(value / 1_000_000).toFixed(1)} MB`
-    }
-    if (value >= 1000) {
-        return `${(value / 1000).toFixed(1)} kB`
-    }
-    return `${value} B`
-}
 
 export function duration(ms: number): string {
     if (ms < 1000) {
