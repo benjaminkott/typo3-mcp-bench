@@ -178,6 +178,8 @@ export interface LedgerRow {
     tools?: { short_name: string; server: string | null; input?: string; output_bytes?: number; failed?: boolean }[]
     /** Workspace paths the agent itself changed. */
     workspace_changes?: string[]
+    /** The patch of those changes, beside the answers in the run directory. */
+    diff_file?: string | null
     turns?: number
     duration_ms?: number
     input_tokens?: number

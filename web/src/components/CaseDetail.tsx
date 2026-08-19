@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getText, loadLedger } from '../api'
 import type { LedgerRow, RunSummary } from '../types'
-import { bytes, duration, tokens, usd } from '../format'
+import { bytes, duration, plain, tokens, usd } from '../format'
 
 /**
  * One case, as it actually went: what was asked, what was true, what came back.
@@ -157,7 +157,7 @@ function Attempt({ row, runId }: { row: LedgerRow; runId: string }) {
                     {(row.checks ?? []).map((check, i) => (
                         <li key={i} className={check.passed ? 'check-pass' : 'check-fail'}>
                             <span className="check-type">{check.type}</span>
-                            {check.detail && <pre>{check.detail.trim()}</pre>}
+                            {check.detail && <pre>{plain(check.detail).trim()}</pre>}
                         </li>
                     ))}
                 </ul>
@@ -173,6 +173,7 @@ function Attempt({ row, runId }: { row: LedgerRow; runId: string }) {
                             </li>
                         ))}
                     </ul>
+                    {row.diff_file && <Diff runId={runId} file={row.diff_file} />}
                 </div>
             )}
 
@@ -185,10 +186,13 @@ function Attempt({ row, runId }: { row: LedgerRow; runId: string }) {
                     <ol className="steps">
                         {(row.tools ?? []).map((tool, i) => (
                             <li key={i} className={tool.failed ? 'step-failed' : undefined}>
+                                <span className="step-n">{i + 1}</span>
                                 <span className={tool.server ? 'step-name is-mcp' : 'step-name'}>
                                     {tool.short_name}
                                 </span>
-                                {tool.input && <code className="step-input">{tool.input}</code>}
+                                <span className="step-input">
+                                    <Arguments input={tool.input} />
+                                </span>
                                 <span className="step-size">{bytes(tool.output_bytes ?? 0)}</span>
                             </li>
                         ))}
@@ -196,16 +200,122 @@ function Attempt({ row, runId }: { row: LedgerRow; runId: string }) {
                 </div>
             )}
 
-            {row.verdict_reason && (
+            {/* Only when a judge actually spoke. A deterministic failure composes
+                its reason out of the checks above, so showing it here printed the
+                same script output twice. */}
+            {typeof row.judge_score === 'number' && row.verdict_reason && (
                 <p className="note">
-                    Judge{typeof row.judge_score === 'number' ? ` (${row.judge_score.toFixed(2)})` : ''}:{' '}
-                    {row.verdict_reason}
+                    Judge ({row.judge_score.toFixed(2)}): {plain(row.verdict_reason)}
                 </p>
             )}
 
             {answer !== null && <pre className="transcript">{answer.trim()}</pre>}
             {failed && <p className="empty">The answer file for this attempt is not in the run directory.</p>}
         </article>
+    )
+}
+
+/**
+ * The patch itself, folded away.
+ *
+ * The list of paths answers "did it touch the right files"; only the patch
+ * answers "was the change right", and that is the question a code-change case
+ * exists to ask. Fetched on opening rather than with the page, because most
+ * readers want the verdict and a few want the diff.
+ */
+function Diff({ runId, file }: { runId: string; file: string }) {
+    const [patch, setPatch] = useState<string | null>(null)
+    const [open, setOpen] = useState(false)
+
+    useEffect(() => {
+        if (!open || patch !== null) {
+            return
+        }
+        let cancelled = false
+        getText(`${runId}/diffs/${file}`).then(
+            (text) => !cancelled && setPatch(text),
+            () => !cancelled && setPatch('The patch is not in this run directory.'),
+        )
+
+        return () => {
+            cancelled = true
+        }
+    }, [open, patch, runId, file])
+
+    return (
+        <details className="diff" onToggle={(event) => setOpen(event.currentTarget.open)}>
+            <summary>The patch</summary>
+            <pre>
+                {patch === null
+                    ? 'Reading…'
+                    : patch.split('\n').map((line, i) => (
+                          <span key={i} className={lineClass(line)}>
+                              {line}
+                              {'\n'}
+                          </span>
+                      ))}
+            </pre>
+        </details>
+    )
+}
+
+/**
+ * Which kind of line this is, from its first character.
+ *
+ * A patch already states that; re-deriving it by parsing hunks would be one
+ * more thing to get wrong. `+++`/`---` are file headers rather than content,
+ * so they are checked first.
+ */
+function lineClass(line: string): string | undefined {
+    if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff ') || line.startsWith('index ')) {
+        return 'diff-head'
+    }
+    if (line.startsWith('@@')) {
+        return 'diff-hunk'
+    }
+    if (line.startsWith('+')) {
+        return 'diff-add'
+    }
+    if (line.startsWith('-')) {
+        return 'diff-del'
+    }
+
+    return undefined
+}
+
+/**
+ * A call's arguments, as fields rather than a JSON blob.
+ *
+ * The record keeps the encoded form because it is faithful to what the harness
+ * reported; what a reader wants is the command, not the envelope around it.
+ * Which key holds the interesting value is not knowable without knowing the
+ * tool, so every field is shown and the keys are made quiet instead.
+ */
+function Arguments({ input }: { input?: string }) {
+    if (!input) {
+        return null
+    }
+
+    let parsed: unknown
+    try {
+        parsed = JSON.parse(input)
+    } catch {
+        return <code>{input}</code>
+    }
+
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+        return <code>{String(parsed)}</code>
+    }
+
+    return (
+        <>
+            {Object.entries(parsed as Record<string, unknown>).map(([key, value]) => (
+                <span key={key} className="arg">
+                    <span className="arg-key">{key}</span>
+                    <code>{typeof value === 'string' ? value : JSON.stringify(value)}</code>
+                </span>
+            ))}
+        </>
     )
 }
 

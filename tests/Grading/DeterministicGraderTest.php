@@ -119,7 +119,14 @@ final class DeterministicGraderTest extends TestCase
                 return [];
             }
 
-            public function reset(?string $subject = null): void {}
+            public function markState(): void {}
+
+    public function diffSinceMark(): ?string
+    {
+        return null;
+    }
+
+    public function reset(?string $subject = null): void {}
 
             public function exec(string $shell, array $env = [], int $timeoutSeconds = 120): ProcessResult
             {

@@ -75,3 +75,18 @@ export function tone(value: number | null | undefined, higherIsBetter: boolean):
     const positive = value > 0
     return positive === higherIsBetter ? 'up' : 'down'
 }
+
+/**
+ * Terminal colour, removed on the way to the screen.
+ *
+ * New rows are stripped when the ledger is written, but a run directory is a
+ * committed record that is read years later — including ones written before
+ * that was true. The browser renders an escape sequence as a box, so the page
+ * cleans what it is given rather than trusting its age.
+ */
+// eslint-disable-next-line no-control-regex
+const ANSI = /\u001b\[[0-9;]*[A-Za-z]/g
+
+export function plain(text: string): string {
+    return text.replace(ANSI, '')
+}

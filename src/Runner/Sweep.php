@@ -272,6 +272,7 @@ final class Sweep
         // measured afterwards is the agent's work alone rather than the
         // harness configuration and the fixture seeding that preceded it.
         $before = $target->changesSinceReset($arm->provision->subject);
+        $target->markState();
 
         // Retries are for infrastructure only: a hung or crashed invocation is
         // noise from the provider, and one retry recovers a data point that
@@ -317,6 +318,12 @@ final class Sweep
         // Before grading: a check may write a scratch file into the workspace,
         // and that is the benchmark's doing rather than the agent's.
         $changed = array_values(array_diff($target->changesSinceReset($arm->provision->subject), $before));
+        $diff = $target->diffSinceMark();
+        $diffFile = null;
+        if ($diff !== null) {
+            $diffFile = $run->directory . '/diffs/' . basename($responseFile, '.txt') . '.diff';
+            Fs::write($diffFile, $diff);
+        }
 
         [$void, $voidReason] = $this->hygiene($arm, $result);
 
@@ -347,6 +354,7 @@ final class Sweep
 
         return new RunRecord(
             workspaceChanges: $changed,
+            diffFile: $diffFile,
             subjectVersion: $this->subjectVersion($arm),
             runId: $run->id,
             startedAt: $startedAt,

@@ -31,26 +31,55 @@ final readonly class ToolCall
     ) {}
 
     /**
-     * A one-line preview of a call's arguments, short enough to keep in a
-     * committed ledger.
+     * A call's arguments, small enough to keep in a committed ledger.
      *
-     * The cap is the whole design: the full arguments are in the raw stream,
-     * which is scratch and is not submitted, while this travels with the run
-     * and has to stay small across a hundred and eighty rows.
+     * Each value is clipped on its own and the result is re-encoded, so what
+     * comes out is still valid JSON. Clipping the encoded string instead — the
+     * obvious way — produces a fragment nothing can parse, and a reader is back
+     * to squinting at a truncated blob.
+     *
+     * Two caps, because the arguments of a single call are unbounded in both
+     * directions: one long value and one tool that passes forty of them. What
+     * is dropped is dropped from the end, since the first argument is almost
+     * always the one that says what the call did.
+     *
+     * The full arguments are in the raw stream, which is scratch and is not
+     * submitted. This travels with the run and has to stay small across a
+     * hundred and eighty rows.
      */
-    public static function preview(mixed $input, int $limit = 160): string
+    public static function preview(mixed $input, int $perValue = 160, int $total = 400): string
     {
         if ($input === null || $input === [] || $input === '') {
             return '';
         }
-        // Unescaped: the preview is read by a person, and `2>\/dev\/null` is
-        // noise that costs characters the cap cannot spare.
-        $text = \is_string($input)
-            ? $input
-            : (json_encode($input, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE) ?: '');
+        if (!\is_array($input)) {
+            return self::clip(\is_string($input) ? $input : (self::encode($input)), $perValue);
+        }
+
+        $out = [];
+        foreach ($input as $key => $value) {
+            $text = \is_string($value) ? $value : self::encode($value);
+            $candidate = [...$out, (string)$key => self::clip($text, $perValue)];
+            if ($out !== [] && \strlen(self::encode($candidate)) > $total) {
+                break;
+            }
+            $out = $candidate;
+        }
+
+        return self::encode($out);
+    }
+
+    private static function clip(string $text, int $limit): string
+    {
         $text = trim((string)preg_replace('/\s+/u', ' ', $text));
 
         return mb_strlen($text) > $limit ? mb_substr($text, 0, $limit - 1) . '…' : $text;
+    }
+
+    /** Unescaped: the preview is read by a person, and `2>\/dev\/null` costs characters for nothing. */
+    private static function encode(mixed $value): string
+    {
+        return json_encode($value, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE) ?: '';
     }
 
     public function isMcp(): bool

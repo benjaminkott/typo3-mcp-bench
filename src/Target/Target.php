@@ -87,6 +87,26 @@ interface Target
     public function changesSinceReset(?string $subject = null): array;
 
     /**
+     * Marks the current state as the one an agent is about to be shown, and
+     * returns the patch of everything changed since that mark.
+     *
+     * Called twice around an invocation: once to set the mark, once to read the
+     * result. A list of changed paths says a file was touched; only the patch
+     * says whether the change was right, which is the whole question for a
+     * code-change case.
+     *
+     * Setting the mark is also the honest state to hand an agent. Provisioning
+     * writes agent configuration into the workspace, and leaving it uncommitted
+     * puts the benchmark's own files in front of anything that runs
+     * `git status`.
+     *
+     * Returns null when the target keeps no history to diff against.
+     */
+    public function markState(): void;
+
+    public function diffSinceMark(): ?string;
+
+    /**
      * Facts worth stamping into a run manifest — versions, revisions, anything
      * that would otherwise make two runs look comparable when they are not.
      *

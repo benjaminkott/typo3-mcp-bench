@@ -60,6 +60,15 @@ final readonly class RunRecord
          * @var list<string>
          */
         public array $workspaceChanges = [],
+        /**
+         * The patch of what the agent changed, written beside the answers.
+         *
+         * A list of paths says a file was touched; the patch says whether the
+         * change was right, which for a code-change case is the whole question.
+         * It sits in its own file rather than in the ledger because a ledger is
+         * read line by line and a patch is not.
+         */
+        public ?string $diffFile = null,
     ) {}
 
     /** @return array<string, mixed> */
@@ -114,6 +123,7 @@ final readonly class RunRecord
             'attached_servers' => $this->provision->attachedServers,
 
             'workspace_changes' => $this->workspaceChanges,
+            'diff_file' => $this->diffFile !== null ? basename($this->diffFile) : null,
 
             'response_file' => basename($this->responseFile),
             'stream_file' => $this->streamFile !== null ? basename($this->streamFile) : null,

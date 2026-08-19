@@ -101,6 +101,14 @@ final readonly class DirectoryTarget implements Target
         return [];
     }
 
+    /** No history worth keeping: this target exists to prove the pipeline, not to hold a project. */
+    public function markState(): void {}
+
+    public function diffSinceMark(): ?string
+    {
+        return null;
+    }
+
     public function reset(?string $subject = null): void
     {
         // `reset --hard` rather than `checkout -- .`: it restores the index

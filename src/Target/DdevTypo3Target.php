@@ -878,6 +878,56 @@ final readonly class DdevTypo3Target implements Target
     }
 
     /**
+     * The state the agent is about to be shown, committed.
+     *
+     * The message is ordinary project bookkeeping on purpose: it is in
+     * `git log` where an agent can read it, and "before the run" would say what
+     * this repository spends everything else concealing.
+     */
+    public function markState(): void
+    {
+        $this->commitAll('Sync working state');
+    }
+
+    /**
+     * Everything the agent changed, as a patch.
+     *
+     * Untracked files are staged first so a new file shows as an addition
+     * rather than as nothing at all — an agent that creates a class and never
+     * edits one would otherwise produce an empty diff. The index is left staged
+     * because the next reset restores the workspace wholesale anyway.
+     *
+     * Capped: a patch is a record that gets committed, and an agent that
+     * rewrites a generated file can produce megabytes of it. What survives the
+     * cap is the beginning, which is where the interesting change usually is,
+     * and the truncation says so in the file.
+     */
+    public function diffSinceMark(): ?string
+    {
+        $this->runner->run(['git', 'add', '-A'], $this->workspace, $this->hostEnv(), 300);
+        $result = $this->runner->run(
+            ['git', '--no-pager', 'diff', '--cached', '--no-color'],
+            $this->workspace,
+            $this->hostEnv(),
+            300,
+        );
+        if (!$result->isSuccessful()) {
+            return null;
+        }
+
+        $diff = $result->stdout;
+        if ($diff === '') {
+            return null;
+        }
+
+        $limit = 128 * 1024;
+
+        return \strlen($diff) > $limit
+            ? substr($diff, 0, $limit) . "\n... patch truncated at 128 kB\n"
+            : $diff;
+    }
+
+    /**
      * A commit per state, so a subject master looks like a project where
      * someone installed a package — not like one with an uncommitted diff an
      * agent can read the experiment out of.

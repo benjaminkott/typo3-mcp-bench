@@ -764,15 +764,35 @@ tbody tr:last-child td {
     font-size: 13px;
 }
 
+/*
+ * A grid rather than a wrapping line: the tool name, its arguments and the
+ * bytes it returned each belong in their own column, so the eye can run down
+ * the sequence of calls without re-finding where each one starts.
+ */
 .steps {
     margin: 0;
-    padding-left: 22px;
+    padding: 0;
+    list-style: none;
     font-size: 12px;
-    line-height: 1.7;
 }
 
 .steps li {
-    display: list-item;
+    display: grid;
+    grid-template-columns: 1.6em minmax(0, max-content) minmax(0, 1fr) max-content;
+    gap: 0 10px;
+    align-items: baseline;
+    padding: 5px 0;
+    border-top: 1px solid var(--border);
+}
+
+.steps li:first-child {
+    border-top: 0;
+}
+
+.step-n {
+    color: var(--text-muted);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 
 .step-name {
@@ -791,13 +811,74 @@ tbody tr:last-child td {
 }
 
 .step-input {
-    font-family: var(--mono);
-    color: var(--text-muted);
-    margin-left: 8px;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+}
+
+.arg {
+    min-width: 0;
     overflow-wrap: anywhere;
 }
 
-.step-size {
-    margin-left: 8px;
+.arg-key {
     color: var(--text-muted);
+    margin-right: 5px;
+}
+
+.arg-key::after {
+    content: ':';
+}
+
+.step-input code {
+    font-family: var(--mono);
+    color: var(--text);
+}
+
+.step-size {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.diff {
+    margin-top: 10px;
+    font-size: 12px;
+}
+
+.diff summary {
+    cursor: pointer;
+    color: var(--text-muted);
+}
+
+.diff pre {
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    background: var(--bg-sunken);
+    border-radius: 6px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.5;
+    max-height: 460px;
+    overflow-y: auto;
+}
+
+/* Coloured by the leading character: a patch already says which line is which,
+   and re-deriving it by parsing hunks is one more thing to get wrong. */
+.diff-add {
+    color: var(--up);
+}
+
+.diff-del {
+    color: var(--down);
+}
+
+.diff-head {
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.diff-hunk {
+    color: var(--accent);
 }
