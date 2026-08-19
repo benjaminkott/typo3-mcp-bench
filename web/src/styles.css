@@ -179,6 +179,27 @@ tbody tr:last-child td {
     cursor: pointer;
 }
 
+/* A control that inherits the cell's typography: the row is the affordance, the
+   button is what a keyboard and a screen reader can find. */
+.row-link {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    text-align: left;
+}
+
+.row-link:hover {
+    text-decoration: underline;
+}
+
+:focus-visible {
+    outline: 2px solid var(--up);
+    outline-offset: 2px;
+}
+
 .clickable:hover td {
     background: var(--bg-raised);
 }

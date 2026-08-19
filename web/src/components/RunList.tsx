@@ -29,7 +29,19 @@ export function RunList({ index, onSelect }: { index: RunIndex; onSelect: (runId
                         <tr key={run.run_id} onClick={() => onSelect(run.run_id)} className="clickable">
                             <td>
                                 <div className="arm-name">
-                                    {run.label || run.run_id}
+                                    {/* The whole row stays clickable for the mouse, but the
+                                        name is a real control so the table can be reached by
+                                        keyboard and announced as a list of links. */}
+                                    <button
+                                        type="button"
+                                        className="row-link"
+                                        onClick={(event) => {
+                                            event.stopPropagation()
+                                            onSelect(run.run_id)
+                                        }}
+                                    >
+                                        {run.label || run.run_id}
+                                    </button>
                                     {index.baseline?.run_id === run.run_id && <span className="pill">baseline</span>}
                                 </div>
                                 <div className="arm-meta">{timestamp(run.started_at)}</div>

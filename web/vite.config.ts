@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { resolve } from 'node:path'
+import { resolve, sep } from 'node:path'
 
 /**
  * The app is static files over static JSON: the CLI writes `runs/`, the app
@@ -21,7 +21,11 @@ export default defineConfig({
                 server.middlewares.use('/data', (req, res, next) => {
                     const url = decodeURIComponent((req.url ?? '/').split('?')[0])
                     const file = resolve(runsDir, '.' + url)
-                    if (!file.startsWith(runsDir)) {
+                    // The separator is load-bearing: a bare prefix test also
+                    // accepts a sibling whose name starts with the same
+                    // characters, so `…/runs-elsewhere/secret` would pass a
+                    // check for `…/runs`.
+                    if (file !== runsDir && !file.startsWith(runsDir + sep)) {
                         res.statusCode = 403
                         res.end('forbidden')
                         return

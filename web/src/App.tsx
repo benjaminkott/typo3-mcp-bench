@@ -11,6 +11,23 @@ import { percent, timestamp, usd } from './format'
 
 type View = { kind: 'overview' } | { kind: 'run'; runId: string }
 
+/**
+ * An empty runs directory is the normal first state, not a fault, and the
+ * status code is the only thing that distinguishes it from a real failure.
+ * Saying which command produces the file saves the reader a trip to the README.
+ */
+function explainIndexFailure(error: Error): string {
+    return error.message.includes('404')
+        ? 'No results index yet. Run a sweep, then `bench web:export` — or `bench serve`, which writes it first.'
+        : `Could not load the run index: ${error.message}`
+}
+
+function explainRunFailure(runId: string, error: Error): string {
+    return error.message.includes('404')
+        ? `No summary for ${runId}. It may predate the summary format — \`bench web:export --rebuild\` regenerates them.`
+        : `Could not load ${runId}: ${error.message}`
+}
+
 function readHash(): View {
     const hash = window.location.hash.replace(/^#\/?/, '')
     return hash.startsWith('run/') ? { kind: 'run', runId: decodeURIComponent(hash.slice(4)) } : { kind: 'overview' }
@@ -30,16 +47,36 @@ export function App() {
     }, [])
 
     useEffect(() => {
-        loadIndex().then(setIndex).catch((e: Error) => setError(e.message))
+        let cancelled = false
+        setError(null)
+        loadIndex().then(
+            (loaded) => !cancelled && setIndex(loaded),
+            (e: Error) => !cancelled && setError(explainIndexFailure(e)),
+        )
+        return () => {
+            cancelled = true
+        }
     }, [])
 
+    // Cancelled on navigation rather than merely ignored: clicking through
+    // three runs quickly can otherwise land the first response last and show a
+    // run the address bar does not name.
     useEffect(() => {
         if (view.kind !== 'run') {
             setRun(null)
+            setError(null)
             return
         }
+        let cancelled = false
         setRun(null)
-        loadRun(view.runId).then(setRun).catch((e: Error) => setError(e.message))
+        setError(null)
+        loadRun(view.runId).then(
+            (loaded) => !cancelled && setRun(loaded),
+            (e: Error) => !cancelled && setError(explainRunFailure(view.runId, e)),
+        )
+        return () => {
+            cancelled = true
+        }
     }, [view])
 
     // The pinned baseline is loaded alongside, so a run can be read against the
@@ -73,7 +110,7 @@ export function App() {
                 </nav>
             </header>
 
-            {error && <div className="error">Could not load results: {error}</div>}
+            {error && <div className="error">{error}</div>}
 
             {view.kind === 'overview' && index && <Overview index={index} onSelect={navigate} />}
             {view.kind === 'run' && run && <RunView run={run} baseline={baseline} />}
