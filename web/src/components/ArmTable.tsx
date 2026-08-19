@@ -25,14 +25,13 @@ import { deltaPercent, duration, money, percent, tokens, tone, usd } from '../fo
  * an arm that answered one question of seventeen and got it right reads as a
  * perfect score — the most flattering number on the page produced by the least
  * evidence. The answered column and the partial marker are what stop that being
- * read as a result.
+ * read as a result, row by row; what it means for the table as a whole is said
+ * once above it, in the provisional caveat, rather than a second time here.
  */
 export function ArmTable({ arms }: { arms: ArmSummary[] }) {
     if (arms.length === 0) {
         return <p className="empty">No arms recorded.</p>
     }
-
-    const partial = arms.filter((arm) => !arm.complete)
 
     return (
         <div className="scroll">
@@ -151,14 +150,6 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                     ))}
                 </tbody>
             </table>
-            {partial.length > 0 && (
-                <p className="note note-warn">
-                    {partial.length === arms.length ? 'Every arm' : `${partial.length} of ${arms.length} arms`} answered
-                    less than the suite asks. A success rate divides by what came back, so those rates are progress
-                    reports rather than results — and the Δ column compares each arm to its control only on the cases
-                    both of them answered.
-                </p>
-            )}
         </div>
     )
 }

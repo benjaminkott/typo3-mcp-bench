@@ -690,10 +690,6 @@ tbody tr:last-child td {
     color: var(--down);
 }
 
-.note-warn {
-    border-color: var(--down);
-    color: var(--text);
-}
 
 /* ------------------------------------------------------------- case detail */
 

@@ -518,11 +518,17 @@ function SuiteView({
  * of the work — and neither says so anywhere. An arm that looks worse than
  * another because its rows have not been graded yet is the kind of wrong number
  * that gets acted on.
+ *
+ * Every reason the table is not final is said here, in one place. The rows carry
+ * their own marks, but the reader deciding whether to believe the page needs the
+ * whole caveat at once rather than a warning above the table and another below
+ * it, saying the same thing twice.
  */
 function Provisional({ run, planned }: { run: RunSummary; planned: number | null }) {
     const missing = planned !== null ? planned - run.totals.rows : 0
     const pending = run.totals.judge_pending
-    if (missing <= 0 && pending <= 0) {
+    const partial = run.arms.filter((arm) => !arm.complete).length
+    if (missing <= 0 && pending <= 0 && partial <= 0) {
         return null
     }
 
@@ -532,8 +538,16 @@ function Provisional({ run, planned }: { run: RunSummary; planned: number | null
             {missing > 0 && `${missing} of ${planned} planned rows have not run yet. `}
             {pending > 0 && (
                 <>
-                    {pending} recorded {pending === 1 ? 'row is' : 'rows are'} still awaiting the judge and
-                    left out of every rate below — <code>bench judge</code> grades them.
+                    {pending} recorded {pending === 1 ? 'row is' : 'rows are'} still awaiting the judge —{' '}
+                    <code>bench judge</code> grades {pending === 1 ? 'it' : 'them'}.{' '}
+                </>
+            )}
+            {partial > 0 && (
+                <>
+                    {partial === run.arms.length ? 'Every arm' : `${partial} of ${run.arms.length} arms`} answered
+                    less than the suite asks, so {partial === 1 ? 'that rate is' : 'those rates are'} a progress report
+                    rather than a result — and each Δ is taken only over the cases the arm and its control both
+                    answered.
                 </>
             )}
         </p>
