@@ -135,8 +135,25 @@ final readonly class ConfigLoader
                 artefacts: $subject->artefacts,
                 versionRef: $subject->versionRef !== null ? $this->paths->external($subject->versionRef) : null,
                 description: $subject->description,
+                control: $subject->control,
             );
         }
+        // Guaranteed rather than required. A config that forgets it would lose
+        // its baseline quietly: arm pairing looks for a control and finds none,
+        // and a sweep runs to the end measuring against nothing. Declaring it
+        // among the subjects is still worth doing — it is what puts it in
+        // `subject:list` with a description — but forgetting is not a trap.
+        if (!isset($subjects['control'])) {
+            $subjects = [
+                'control' => new SubjectConfig(
+                    name: 'control',
+                    description: 'Nothing installed. The floor every other arm is measured against.',
+                    control: true,
+                ),
+                ...$subjects,
+            ];
+        }
+
         $provisions = [];
         foreach ($root->children('provisions') as $name => $def) {
             $provisions[$name] = ProvisionConfig::fromDefinition($name, $def);
@@ -167,22 +184,21 @@ final readonly class ConfigLoader
     }
 
     /**
-     * A provision per subject, and the control, without anyone writing them.
+     * A provision per subject, without anyone writing them.
      *
-     * A provision is what an arm is equipped with, and a subject is a tool. In
-     * practice one is the other: every entry would read `subject: <its own
-     * name>`, which is a block of configuration that carries no decision. So
-     * the catalogue derives them, and `subjects:` is the only place a tool is
-     * declared.
+     * A provision is what an arm is equipped with, and a subject is a tool.
+     * They are the same thing said twice: every entry would read `subject: <its
+     * own name>`, which is configuration carrying no decision.
      *
-     * The concept stays because two things still need it. `control` is a
-     * provision and not a subject — the arm defined by having nothing. And a
-     * provision can still be written out by hand to name MCP servers, skill
-     * sets or instruction files directly, which is how an arm gets assembled
-     * from parts rather than from a package. Neither is worth making everyone
-     * restate for the ordinary case.
+     * That includes the control, which is the subject with no `source:` and
+     * therefore nothing to install. It is not the absence of a subject — it is
+     * the arm whose tool is nothing, and it belongs in the same list as the
+     * others so there is one place that says what can be run.
      *
-     * An explicitly written provision always wins over a derived one.
+     * The concept survives because a provision can still be written by hand to
+     * name MCP servers, skill sets or instruction files directly, which is how
+     * an arm gets assembled from parts rather than from a package. A written
+     * provision always wins over a derived one.
      *
      * @param array<string, ProvisionConfig> $provisions
      * @param array<string, SubjectConfig>   $subjects
@@ -191,28 +207,18 @@ final readonly class ConfigLoader
      */
     private function withDerivedProvisions(array $provisions, array $subjects): array
     {
-        // Keyed on the name, not on `isControl()`. Any hand-written provision
-        // that happens to be empty answers true to that — and would then
-        // silently suppress the control arm, leaving the matrix referring to a
-        // name nothing defines.
-        if (!isset($provisions['control'])) {
-            $provisions = [
-                'control' => new ProvisionConfig(
-                    name: 'control',
-                    description: 'No tool installed. The floor every other arm is measured against.',
-                ),
-                ...$provisions,
-            ];
-        }
-
         foreach ($subjects as $name => $subject) {
-            if (!isset($provisions[$name])) {
-                $provisions[$name] = new ProvisionConfig(
-                    name: $name,
-                    subject: $name,
-                    description: $subject->description,
-                );
+            if (isset($provisions[$name])) {
+                continue;
             }
+            $provisions[$name] = new ProvisionConfig(
+                name: $name,
+                // The control's provision names no subject, because "nothing
+                // to install" and "no subject" are the same statement. It is
+                // what lets the control arm need no special case in the runner.
+                subject: $subject->isControl() ? null : $name,
+                description: $subject->description,
+            );
         }
 
         return $provisions;

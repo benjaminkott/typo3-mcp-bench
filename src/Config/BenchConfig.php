@@ -80,7 +80,14 @@ final readonly class BenchConfig
             }
         }
 
-        return array_map($this->subject(...), array_keys($names));
+        // A subject with nothing to install needs no master: the base the
+        // target was built as already is the state where it was never
+        // installed. Building one would be a byte-identical copy under a
+        // second name.
+        return array_values(array_filter(
+            array_map($this->subject(...), array_keys($names)),
+            static fn (SubjectConfig $s): bool => !$s->isControl(),
+        ));
     }
 
     public function provision(string $name): ProvisionConfig

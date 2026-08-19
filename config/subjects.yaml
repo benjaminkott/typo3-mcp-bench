@@ -41,6 +41,13 @@
 # installs one and reports what it actually produced.
 
 subjects:
+  # The arm whose tool is nothing. It has no source and no install step, which
+  # is the whole of its definition — and it is a subject rather than the absence
+  # of one, so that one list says what can be run.
+  control:
+    control: true
+    description: Nothing installed. The floor every other arm is measured against.
+
   dev-companion:
     description: TYPO3/dev-companion — knowledge and project-fact lookup
     source:

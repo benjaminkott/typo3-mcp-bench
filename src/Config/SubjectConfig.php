@@ -48,11 +48,12 @@ final readonly class SubjectConfig
         public array $artefacts = [],
         public ?string $versionRef = null,
         public ?string $description = null,
+        public bool $control = false,
     ) {}
 
     public static function fromDefinition(string $name, Definition $def): self
     {
-        $def->rejectUnknownKeys(['source', 'require', 'install', 'install_env', 'artefacts', 'version_ref', 'description']);
+        $def->rejectUnknownKeys(['source', 'control', 'require', 'install', 'install_env', 'artefacts', 'version_ref', 'description']);
 
         $source = $def->child('source');
         $source->rejectUnknownKeys(['path', 'package', 'version', 'dev']);
@@ -60,9 +61,30 @@ final readonly class SubjectConfig
         $path = $source->stringOrNull('path');
         $package = $source->stringOrNull('package');
 
-        if ($path === null && $package === null) {
+        // `control: true` says outright what an empty source would otherwise
+        // only imply. Both spellings are accepted and they must agree: a
+        // subject with something to install is not the arm defined by having
+        // nothing, whatever it calls itself.
+        $control = $def->bool('control', $path === null && $package === null);
+
+        if ($control && ($path !== null || $package !== null)) {
             throw new BenchException(sprintf(
-                'subject "%s": source needs either `path:` (a checkout) or `package:` (a published package).',
+                'subject "%s" is marked `control: true` but has a source to install.'
+                . ' The control is the arm with nothing installed; an arm that installs a package'
+                . ' and leaves it unconfigured is a different thing and needs a different name.',
+                $name,
+            ));
+        }
+        if (!$control && $path === null && $package === null) {
+            throw new BenchException(sprintf(
+                'subject "%s" has no `source:`. Give it `path:` or `package:`,'
+                . ' or mark it `control: true` if it is meant to install nothing.',
+                $name,
+            ));
+        }
+        if ($control && $def->stringList('install') !== []) {
+            throw new BenchException(sprintf(
+                'subject "%s" is the control but carries an `install:` command. There is nothing to install.',
                 $name,
             ));
         }
@@ -88,7 +110,25 @@ final readonly class SubjectConfig
             // into every manifest without having to say so twice.
             versionRef: $def->stringOrNull('version_ref') ?? $path,
             description: $def->stringOrNull('description'),
+            control: $control,
         );
+    }
+
+    /**
+     * The subject with nothing to install: the arm every other one is measured
+     * against.
+     *
+     * Declared with `control: true`, and inferred from an absent source when
+     * that is left out. The two are checked against each other at load time, so
+     * there is no way to end up with a subject whose flag and whose source
+     * disagree about what it is.
+     *
+     * It needs no master of its own: the base the target was built as already
+     * is the state where nothing was installed.
+     */
+    public function isControl(): bool
+    {
+        return $this->control;
     }
 
     /** Where DDEV mounts the checkout, so the container can see a path repository. */

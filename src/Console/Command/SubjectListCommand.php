@@ -35,8 +35,12 @@ final class SubjectListCommand extends BenchCommand
 
         $used = [];
         foreach ($config->provisions as $provision) {
-            if ($provision->subject !== null) {
-                $used[$provision->subject][] = $provision->name;
+            // The control's provision stores no subject, because "nothing to
+            // install" and "no subject" are the same statement — so it is
+            // matched by name instead.
+            $subject = $provision->subject ?? ($provision->isControl() ? $provision->name : null);
+            if ($subject !== null) {
+                $used[$subject][] = $provision->name;
             }
         }
 
@@ -68,6 +72,9 @@ final class SubjectListCommand extends BenchCommand
 
     private function source(SubjectConfig $subject): string
     {
+        if ($subject->isControl()) {
+            return '<comment>nothing — the control</comment>';
+        }
         if ($subject->path !== null) {
             $short = str_replace($this->bench->paths->root . '/', '', $subject->path);
 
@@ -80,6 +87,9 @@ final class SubjectListCommand extends BenchCommand
     /** Which targets already hold a master for this subject — i.e. can run it today. */
     private function masters(SubjectConfig $subject): string
     {
+        if ($subject->isControl()) {
+            return 'n/a';
+        }
         $ready = [];
         $missing = [];
         foreach ($this->bench->config()->targets as $targetName => $_) {
