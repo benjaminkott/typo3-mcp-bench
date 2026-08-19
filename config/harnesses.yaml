@@ -58,6 +58,17 @@ harnesses:
   claude:
     adapter: claude
     bin: claude
+    config:
+      # The same policy opencode is given above, written in this harness's own
+      # terms. Claude Code already allows both under `--permission-mode
+      # bypassPermissions`, so this changes no behaviour — it states the policy
+      # where the manifest records it, in `harness_policy`. A result whose
+      # harness section is silent about the web reads as though the question
+      # had never been settled.
+      permissions:
+        allow:
+          - WebSearch
+          - WebFetch
     sandbox:
       inherit_env:
         - ANTHROPIC_API_KEY

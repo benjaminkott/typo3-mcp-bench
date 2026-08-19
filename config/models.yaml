@@ -68,6 +68,24 @@ models:
     id: opencode/big-pickle
     harness: opencode
 
+  # A paid frontier model, and the reason the free tier is not the whole
+  # picture: a server that only makes up for what a weak model does not know
+  # would score well below and still be worth nothing to someone running this.
+  #
+  # The full name rather than the `opus` alias. An alias means "the newest
+  # Opus", which is a moving target — two contributors a month apart would
+  # submit rows under one arm id for two different models, and neither could
+  # tell afterwards.
+  opus-5:
+    id: claude-opus-5
+    harness: claude
+    # Stated rather than left to the CLI. The default is not part of this
+    # repository, it differs between releases, and a reasoning budget that
+    # follows it would silently change what an arm means between two runs of
+    # the same configuration.
+    effort: medium
+    description: Claude Opus 5 under Claude Code, at the reasoning budget ordinary use gets.
+
   # Uncomment as they become relevant — each one is another arm per provision.
   # nemotron-free:
   #   id: opencode/nemotron-3-ultra-free

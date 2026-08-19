@@ -40,8 +40,16 @@ imports:
 # narrowing once the question is sharp.
 
 matrix:
-  harness: [opencode]
-  model: [deepseek-free]
+  # Both, because `harness` on a model is a constraint rather than a preference:
+  # the expander drops the pairs that cannot run, so this is four arms and not
+  # eight. deepseek-free runs under opencode, opus-5 under claude.
+  harness: [opencode, claude]
+  # A free model and a paid frontier one, because they answer different halves
+  # of the question. A server that only makes up for what a weak model does not
+  # know would show a large gain on the first and none on the second — and it is
+  # the second that says whether installing it is worth anything to someone
+  # already paying for the best model available.
+  model: [deepseek-free, opus-5]
   # What installing the package gets you, against the same agent without it.
   #
   # A subject arm rather than a reconstruction: it runs the real install command,
