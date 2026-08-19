@@ -70,8 +70,22 @@ harnesses:
           - WebSearch
           - WebFetch
     sandbox:
+      # Named one by one rather than as `CLAUDE_CODE_*`. A running Claude Code
+      # session exports its own state under that prefix — a session id, a child
+      # session marker, a socket and token back to the parent, the entrypoint it
+      # was started from. A sweep launched from inside such a session would hand
+      # every arm those variables and run it as a child of the operator's own
+      # agent, while the same sweep from a plain shell would not. Two
+      # contributors would submit rows under one arm id for two different
+      # agents, decided by which terminal they happened to use.
+      #
+      # What is left is the credentials question and nothing else: an API key,
+      # or the flags that say the key lives at a different provider.
       inherit_env:
         - ANTHROPIC_API_KEY
-        - CLAUDE_CODE_*
+        - ANTHROPIC_AUTH_TOKEN
+        - ANTHROPIC_BASE_URL
+        - CLAUDE_CODE_USE_BEDROCK
+        - CLAUDE_CODE_USE_VERTEX
       link:
         .claude/.credentials.json: ~/.claude/.credentials.json
