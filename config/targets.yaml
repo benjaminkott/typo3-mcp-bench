@@ -28,7 +28,11 @@ targets:
       project_name: riverside
       project_title: Riverside
       typo3: "^14"
-      php_version: "8.3"
+      # The version TYPO3 14 is developed against, so the target is the install
+      # a user on a current stack actually has. Measuring on the older PHP would
+      # measure a configuration fewer people run, and would hide the
+      # deprecations a tool is most likely to be asked about.
+      php_version: "8.4"
       # No subject is named here. A target that requires one package carries it
       # into every arm including the control, which would then hold the very
       # thing it exists to be measured without — and it would have to be rebuilt

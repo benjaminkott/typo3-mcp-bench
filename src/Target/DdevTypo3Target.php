@@ -102,7 +102,7 @@ final readonly class DdevTypo3Target implements Target
         // file costs milliseconds. Set `database: mysql` to check a result
         // against the DBMS production actually runs.
         $this->database = $options->string('database', 'sqlite');
-        $this->phpVersion = $options->string('php_version', '8.3');
+        $this->phpVersion = $options->string('php_version', '8.4');
         $this->docroot = $options->string('docroot', 'public');
         $this->adminPassword = $options->string('admin_password', 'Local-Dev-1!');
         $this->mounts = $options->stringMap('mounts');
