@@ -17,7 +17,9 @@ use TYPO3\McpBench\Support\Paths;
  * both contaminate the measurement — a globally installed MCP server would
  * quietly equip the control arm — and mutate the machine that runs it. So every
  * invocation gets HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_CACHE_HOME,
- * XDG_STATE_HOME and TMPDIR pointed at a directory inside `var/`.
+ * XDG_STATE_HOME and TMPDIR pointed at a private directory, which sits beside
+ * the targets rather than in `var/` because `$HOME` is legible to the agent and
+ * every path inside this repository names the benchmark.
  *
  * The environment handed to the child is built from nothing, not filtered from
  * the parent: only PATH and a short list of locale variables are carried over
@@ -37,7 +39,7 @@ final readonly class Sandbox
 
     public static function create(Paths $paths, string $runId, string $slot, ?SandboxConfig $config): self
     {
-        $base = $paths->var('sandbox', Fs::slug($runId), Fs::slug($slot));
+        $base = $paths->session(Fs::slug($runId), Fs::slug($slot));
         // The directory is named after the arm so a failed run can be found by
         // hand; HOME points one level deeper at a name that carries none of it,
         // because $HOME is legible to the agent and "…/shipped.typo3-14/" would

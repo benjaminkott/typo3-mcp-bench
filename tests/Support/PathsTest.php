@@ -51,6 +51,25 @@ final class PathsTest extends TestCase
     }
 
     #[Test]
+    public function a_target_path_resolves_beside_the_repository(): void
+    {
+        self::assertSame(
+            \dirname($this->paths->root) . '/riverside/typo3-14',
+            $this->paths->targetPath('target', 'typo3-14'),
+        );
+    }
+
+    #[Test]
+    public function a_target_inside_the_repository_is_refused(): void
+    {
+        // The inversion is the point: the agent reads its own working directory,
+        // and every path in this checkout names the experiment.
+        $this->expectException(BenchException::class);
+        $this->expectExceptionMessageMatches('/inside the benchmark repository/');
+        $this->paths->targetPath('target', $this->paths->root . '/targets/typo3-14');
+    }
+
+    #[Test]
     public function missing_components_resolve_lexically(): void
     {
         self::assertSame(

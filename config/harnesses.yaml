@@ -5,10 +5,10 @@
 # endpoints and model options reach the harness without this file having to
 # model them.
 #
-# Every harness runs with HOME, XDG_* and TMPDIR inside var/sandbox, so the
-# machine's own agent configuration can neither influence a measurement nor be
-# changed by one. `sandbox.inherit_env` and `sandbox.link` are the two narrow
-# doors left open, and they exist for credentials only.
+# Every harness runs with HOME, XDG_* and TMPDIR inside a private per-run
+# directory, so the machine's own agent configuration can neither influence a
+# measurement nor be changed by one. `sandbox.inherit_env` and `sandbox.link`
+# are the two narrow doors left open, and they exist for credentials only.
 #
 # The distinction that matters: the agent may reach the internet, and may not
 # reach *you*. Your memory files, your global instructions, your session

@@ -30,9 +30,9 @@ final readonly class DirectoryTarget implements Target
         private ProcessRunner $runner,
     ) {
         $options->rejectUnknownKeys(['path', 'seed']);
-        $this->workspace = $paths->resolve(
+        $this->workspace = $paths->targetPath(
             sprintf('targets.%s.options.path', $name),
-            $options->string('path', 'targets/' . $name),
+            $options->string('path', $name),
         );
     }
 

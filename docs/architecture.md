@@ -158,9 +158,10 @@ spends anything.
 ### The host cannot influence a measurement, and cannot be changed by one
 
 Every agent process gets `HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`,
-`XDG_CACHE_HOME`, `XDG_STATE_HOME` and `TMPDIR` inside `var/sandbox/<run>/<arm>/`
-— `HOME` one level deeper still, at a directory called `home/dev`, for the reason
-in *The agent cannot tell it is being measured*.
+`XDG_CACHE_HOME`, `XDG_STATE_HOME` and `TMPDIR` inside
+`../riverside/.sessions/<run>/<arm>/` — beside the targets rather than in `var/`,
+and `HOME` one level deeper still at a directory called `home/dev`, both for the
+reason in *The agent cannot tell it is being measured*.
 The environment is built from nothing rather than filtered from the parent: only
 `PATH` and a few locale variables carry over by default, plus whatever a harness
 explicitly declares in `sandbox.inherit_env` and `sandbox.link`.
@@ -194,7 +195,7 @@ mode a search-free run could not produce and a real user meets constantly. And
 a number is never read as though the web were unavailable.
 
 What the agent must *not* reach is the person running it. `HOME`, every `XDG_*`
-directory and `TMPDIR` point inside `var/sandbox`, so memory files, global
+directory and `TMPDIR` point inside a private per-run directory, so memory files, global
 instructions, session history, installed MCP servers and CLI plugins are all
 out of reach; only named credential files are symlinked in. That is not about
 fairness. Those things differ per machine, and rows from different machines are
@@ -221,7 +222,8 @@ applies to every surface it can reach:
 | site URL, TYPO3 project name | `https://riverside.ddev.site`, `Riverside` |
 | `git log` | `Initial project state` by `Riverside` |
 | the environment | no `BENCH_*` variable of any kind |
-| `$HOME` | `…/home/dev` — nothing of the run or the arm |
+| `$HOME` | `…/riverside/.sessions/…/home/dev` — nothing of the run or the arm |
+| the working directory | `…/riverside/typo3-14` — a project checkout, never a path inside this one |
 | staged build helpers | `.t3-import.sh`, `.t3-import`, `.t3-settings.php` |
 
 The `$HOME` entry is the one worth dwelling on. An arm name contains the
@@ -229,19 +231,24 @@ provision, so an agent that could read its own home directory would learn not
 merely that it is in an experiment but *which side of it* — the one leak that
 biases the two arms against each other rather than both in the same direction.
 
-Two exposures remain, both deliberate:
+The last two rows are why targets and sandbox homes are built beside this
+repository rather than inside it. An agent reads `pwd` and `$HOME` for free, and
+every path within this checkout says `typo3-mcp-bench` — no rename of a fixture
+reaches an address. `Paths::targetPath()` therefore inverts the containment rule
+that governs every other configured path: a target resolves against
+`../riverside` and a path that lands back inside the repository is refused.
 
-- **The workspace path.** The agent's working directory is the checkout's own —
-  `…/typo3-mcp-bench/targets/typo3-14`. No rename inside the repository reaches
-  it. Point `targets.<name>.options.path` at a neutrally named absolute
-  directory and set `BENCH_ALLOW_OUTSIDE=1` if this matters for a given sweep;
-  the default keeps the benchmark self-contained, which is the other thing worth
-  protecting.
-- **`typo3/dev-companion` in the target's `composer.json`.** It is required at
-  build time so the `shipped` installer has something to run, which means the
-  control arm can see the package it is being measured without. Moving the
-  requirement into provisioning would cost a Composer install per run; for now it
-  is a known asymmetry rather than a fixed one.
+The same move settles a second problem. Claude Code collects `CLAUDE.md` from
+the working directory upwards to the filesystem root, across git boundaries, so
+a target below this checkout would receive this repository's conventions — a
+description of the experiment being run on it — as project instructions. The
+sweep still refuses to start when an instruction file sits above a target under
+such a harness, because an ancestor outside this repository is not something the
+benchmark controls.
+
+Nothing in the base master names a subject either: each tool is installed into a
+master of its own, so the control arm's workspace is a TYPO3 site that has never
+heard of the package it is being measured without.
 
 `BENCH_*` variables still exist — but only during `target:setup`, where the
 benchmark talks to its own seed script and no agent is running.

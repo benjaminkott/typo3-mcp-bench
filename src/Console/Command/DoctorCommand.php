@@ -32,6 +32,7 @@ final class DoctorCommand extends BenchCommand
             ['cases' => $this->bench->paths->cases()],
             ['runs' => $this->bench->paths->runs()],
             ['targets' => $this->bench->paths->targets()],
+            ['sandbox homes' => $this->bench->paths->session()],
             ['scratch (var/)' => $this->bench->paths->var()],
         );
 
@@ -105,7 +106,7 @@ final class DoctorCommand extends BenchCommand
         $this->io->section('Containment');
         $this->io->writeln(sprintf(
             ' Agent processes run with HOME, XDG_* and TMPDIR inside %s.',
-            $this->bench->paths->var('sandbox'),
+            $this->bench->paths->session(),
         ));
         foreach ($config->harnesses as $harness) {
             $sandbox = $harness->sandbox;

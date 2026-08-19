@@ -6,10 +6,6 @@
 # regenerate it in one step.
 /runs/index.json
 
-# Built TYPO3/DDEV projects. Rebuilt with `bench target:setup`.
-/targets/*
-!/targets/.gitkeep
-
 /vendor/
 /web/node_modules/
 /web/dist/

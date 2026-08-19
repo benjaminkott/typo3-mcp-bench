@@ -3,6 +3,13 @@
 # The system under test. The docroot is a normal host directory on purpose:
 # agent CLIs run on the host, so a container-only target would leave the control
 # arm unable to read a single file and inflate every other arm's result.
+#
+# Each target is built in a sibling of this repository — `../riverside/<name>`
+# unless `options.path` says otherwise, and a path back inside the repository is
+# refused. The agent reads its own working directory, and a target below this
+# checkout would hand it a path that names the experiment; under a harness that
+# collects instruction files from parent directories it would be handed this
+# repository's conventions as well.
 
 targets:
   typo3-14:
@@ -14,7 +21,6 @@ targets:
       exists to close is widest. Measuring only on 13.4 measures it where the
       model needs it least.
     options:
-      path: targets/typo3-14
       # The project the agent believes it has been dropped into. It has to read
       # as an ordinary customer site: the name reaches the agent through the
       # site URL, the DDEV container names and the backend, and a name like
@@ -48,5 +54,3 @@ targets:
       how the harness, the grading and the report get proven end to end in
       seconds, before anyone waits on a TYPO3 build. Reach it with
       `bench run --target smoke`.
-    options:
-      path: targets/smoke

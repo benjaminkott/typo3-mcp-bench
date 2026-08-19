@@ -81,9 +81,9 @@ final readonly class DdevTypo3Target implements Target
             'additional_php', 'post_install',
         ]);
 
-        $this->workspace = $paths->resolve(
+        $this->workspace = $paths->targetPath(
             sprintf('targets.%s.options.path', $name),
-            $options->string('path', 'targets/' . $name),
+            $options->string('path', $name),
         );
         $this->projectName = $options->string('project_name', $name);
         // What TYPO3 prints in the backend and writes into settings.php. It is
