@@ -562,12 +562,14 @@ final readonly class Aggregator
                     'calls' => 0,
                     'failed_calls' => 0,
                     'output_bytes' => 0,
+                    'context_tokens' => 0,
                     'runs' => 0,
                     'runs_passed' => 0,
                     'arms' => [],
                 ];
                 ++$tools[$key]['calls'];
                 $tools[$key]['output_bytes'] += (int)($tool['output_bytes'] ?? 0);
+                $tools[$key]['context_tokens'] += (int)($tool['context_tokens'] ?? 0);
                 if (($tool['failed'] ?? false) === true) {
                     ++$tools[$key]['failed_calls'];
                 }
@@ -588,6 +590,7 @@ final readonly class Aggregator
         foreach ($tools as $key => $tool) {
             $tools[$key]['success_rate_when_used'] = Stats::rate($tool['runs_passed'], $tool['runs']);
             $tools[$key]['mean_output_bytes'] = (int)round($tool['output_bytes'] / $tool['calls']);
+            $tools[$key]['mean_context_tokens'] = (int)round($tool['context_tokens'] / $tool['calls']);
         }
 
         uasort($tools, static fn (array $a, array $b): int => $b['calls'] <=> $a['calls']);

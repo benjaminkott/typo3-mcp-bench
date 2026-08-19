@@ -1023,6 +1023,33 @@ tbody tr:last-child td {
     font-variant-numeric: tabular-nums;
 }
 
+/* Spans the row rather than sitting in a column: an answer is paragraphs, and
+   a column wide enough for one would leave the other three unreadable. */
+.step-out {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+}
+
+.step-out > summary {
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 11px;
+}
+
+.step-out > pre {
+    margin: 6px 0 2px;
+    max-height: 22em;
+    overflow: auto;
+    padding: 8px 10px;
+    border-radius: 4px;
+    background: var(--surface-sunken, rgb(0 0 0 / 0.18));
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 /*
  * A fold reads as a row you can open, not as a link: the triangle and the count
  * are the whole affordance, and the count is there so the click is an informed

@@ -220,8 +220,12 @@ export interface LedgerRow {
         skill?: string | null
         input?: string
         output_bytes?: number
+        context_tokens?: number | null
+        step_calls?: number
         failed?: boolean
     }[]
+    calls_file?: string | null
+    context_tokens?: number
     /** Workspace paths the agent itself changed. */
     workspace_changes?: string[]
     /** The patch of those changes, beside the answers in the run directory. */

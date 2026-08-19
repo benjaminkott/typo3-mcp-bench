@@ -21,6 +21,7 @@ use TYPO3\McpBench\Storage\RunHandle;
 use TYPO3\McpBench\Storage\RunRecord;
 use TYPO3\McpBench\Support\BenchException;
 use TYPO3\McpBench\Support\Fs;
+use TYPO3\McpBench\Support\Json;
 use TYPO3\McpBench\Support\Paths;
 use TYPO3\McpBench\Target\Target;
 use TYPO3\McpBench\Target\TargetFactory;
@@ -325,6 +326,20 @@ final class Sweep
             Fs::write($diffFile, $diff);
         }
 
+        // Beside the answer and the patch, and for the same reason: a row says
+        // that a call returned 8k of something, and only the something says
+        // whether the tool answered the question or buried it. Its own file
+        // because it is read once, by someone asking why one run went the way
+        // it did, and a ledger loaded in its hundreds must not carry it.
+        $callsFile = null;
+        if ($result->toolOutputs !== []) {
+            $callsFile = $run->directory . '/calls/' . basename($responseFile, '.txt') . '.jsonl';
+            Fs::write($callsFile, implode('', array_map(
+                static fn ($output): string => Json::encode($output->toArray()) . "\n",
+                $result->toolOutputs,
+            )));
+        }
+
         [$void, $voidReason] = $this->hygiene($arm, $result);
 
         // An invocation that never finished is not a wrong answer: we do not
@@ -361,6 +376,7 @@ final class Sweep
         return new RunRecord(
             workspaceChanges: $changed,
             diffFile: $diffFile,
+            callsFile: $callsFile,
             subjectVersion: $this->subjectVersion($arm),
             runId: $run->id,
             startedAt: $startedAt,

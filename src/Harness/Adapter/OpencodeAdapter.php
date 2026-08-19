@@ -144,6 +144,7 @@ final readonly class OpencodeAdapter implements HarnessAdapter
             // that says which one to fix.
             error: $result->timedOut ? $result->failureReason() : null,
             streamFile: $request->streamFile,
+            toolOutputs: $parsed->toolOutputs,
         );
     }
 

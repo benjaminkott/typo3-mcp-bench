@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { getText, loadLedger } from '../api'
 import type { LedgerRow, RunSummary } from '../types'
-import { bytes, duration, plain, tokens, usd } from '../format'
+import { duration, plain, tokens, usd } from '../format'
 
 /**
  * One case, as it actually went: what was asked, what was true, what came back.
@@ -162,6 +162,7 @@ function Attempt({ row, showRun }: { row: LedgerRow; showRun: boolean }) {
     const runId = row.run_id
     const [answer, setAnswer] = useState<string | null>(null)
     const [failed, setFailed] = useState(false)
+    const [stepsOpen, setStepsOpen] = useState(false)
 
     useEffect(() => {
         if (!row.response_file) {
@@ -243,6 +244,7 @@ function Attempt({ row, showRun }: { row: LedgerRow; showRun: boolean }) {
                         // never having touched the thing being measured.
                         (row.tools ?? []).filter((t) => t.server || t.skill).length
                     } to the tool under test`}
+                    onToggle={setStepsOpen}
                 >
                     {/* Older rows kept the call and not its arguments. Saying so
                         beats a column of empty space the reader has to interpret. */}
@@ -251,30 +253,12 @@ function Attempt({ row, showRun }: { row: LedgerRow; showRun: boolean }) {
                             This run recorded which tools fired, not what they were called with.
                         </p>
                     )}
-                    {/* In order. A response says what an agent claims to have done;
-                        this is the sequence it actually ran, and for a case that
-                        passed for the wrong reason it is the only place that shows. */}
-                    <ol className="steps">
-                        {(row.tools ?? []).map((tool, i) => (
-                            <li key={i} className={tool.failed ? 'step-failed' : undefined}>
-                                <span className="step-n">{i + 1}</span>
-                                <span className={tool.server || tool.skill ? 'step-name is-mcp' : 'step-name'}>
-                                    {tool.skill && <span className="step-kind">skill</span>}
-                                    {tool.short_name}
-                                </span>
-                                <span className="step-input">
-                                    <Arguments input={tool.input} />
-                                </span>
-                                {/* A skill answers with a short acknowledgement and puts
-                                    its own text into the context instead, so its returned
-                                    bytes are not what it cost and a number here would be
-                                    read as if they were. */}
-                                <span className="step-size">
-                                    {tool.skill ? '—' : bytes(tool.output_bytes ?? 0)}
-                                </span>
-                            </li>
-                        ))}
-                    </ol>
+                    <Steps
+                        runId={runId}
+                        file={row.calls_file ?? null}
+                        tools={row.tools ?? []}
+                        open={stepsOpen}
+                    />
                 </Fold>
             )}
 
@@ -297,9 +281,19 @@ function Attempt({ row, showRun }: { row: LedgerRow; showRun: boolean }) {
  * reader came for; everything explaining *how* is one click away, with a
  * summary saying how much is behind it so the click is an informed one.
  */
-function Fold({ label, count, children }: { label: string; count?: string; children: ReactNode }) {
+function Fold({
+    label,
+    count,
+    children,
+    onToggle,
+}: {
+    label: string
+    count?: string
+    children: ReactNode
+    onToggle?: (open: boolean) => void
+}) {
     return (
-        <details className="fold">
+        <details className="fold" onToggle={(event) => onToggle?.(event.currentTarget.open)}>
             <summary>
                 {label}
                 {count !== undefined && <span className="fold-count">{count}</span>}
@@ -307,6 +301,123 @@ function Fold({ label, count, children }: { label: string; count?: string; child
             <div className="fold-body">{children}</div>
         </details>
     )
+}
+
+/**
+ * The sequence the agent actually ran, and what each call answered.
+ *
+ * The size of a call is given in tokens rather than bytes, because tokens are
+ * what a call costs the run: bytes are what crossed the wire, and the two come
+ * apart completely for anything that puts text into the context by another
+ * route. Where one turn issued several calls they share the turn's growth, and
+ * a tilde marks the figure as a share rather than a measurement of that call
+ * alone. A dash is a step whose cost cannot be established — the last one, with
+ * no turn after it to read the growth from.
+ *
+ * The answers are fetched on opening rather than with the page. A row says a
+ * call returned four kilobytes; only the four kilobytes say whether the tool
+ * answered the question or buried it, and that is a question a few readers ask
+ * about a few runs.
+ */
+function Steps({
+    runId,
+    file,
+    tools,
+    open,
+}: {
+    runId: string
+    file: string | null
+    tools: NonNullable<LedgerRow['tools']>
+    open: boolean
+}) {
+    const [outputs, setOutputs] = useState<Record<number, ToolAnswer> | null>(null)
+
+    useEffect(() => {
+        if (!open || file === null || outputs !== null) {
+            return
+        }
+        let cancelled = false
+        getText(`${runId}/calls/${file}`).then(
+            (text) => !cancelled && setOutputs(parseAnswers(text)),
+            () => !cancelled && setOutputs({}),
+        )
+
+        return () => {
+            cancelled = true
+        }
+    }, [open, file, outputs, runId])
+
+    // In order. A response says what an agent claims to have done; this is the
+    // sequence it actually ran, and for a case that passed for the wrong reason
+    // it is the only place that shows.
+    return (
+        <ol className="steps">
+            {tools.map((tool, i) => {
+                const answer = outputs?.[i + 1]
+
+                return (
+                    <li key={i} className={tool.failed ? 'step-failed' : undefined}>
+                        <span className="step-n">{i + 1}</span>
+                        <span className={tool.server || tool.skill ? 'step-name is-mcp' : 'step-name'}>
+                            {tool.skill && <span className="step-kind">skill</span>}
+                            {tool.short_name}
+                        </span>
+                        <span className="step-input">
+                            <Arguments input={tool.input} />
+                        </span>
+                        <span className="step-size" title="Tokens this step added to the context">
+                            {stepSize(tool)}
+                        </span>
+                        {answer !== undefined && (
+                            <details className="step-out">
+                                <summary>What it answered</summary>
+                                <pre>
+                                    {answer.output}
+                                    {answer.truncated && (
+                                        <span className="muted">{'\n… cut after 16 kB'}</span>
+                                    )}
+                                </pre>
+                            </details>
+                        )}
+                    </li>
+                )
+            })}
+        </ol>
+    )
+}
+
+interface ToolAnswer {
+    output: string
+    truncated: boolean
+}
+
+/** One JSON object per line; a half-written last line loses that answer, not the list. */
+function parseAnswers(text: string): Record<number, ToolAnswer> {
+    const answers: Record<number, ToolAnswer> = {}
+    for (const line of text.split('\n')) {
+        if (line.trim() === '') {
+            continue
+        }
+        try {
+            const record = JSON.parse(line) as { n?: number; output?: string; truncated?: boolean }
+            if (typeof record.n === 'number') {
+                answers[record.n] = { output: record.output ?? '', truncated: record.truncated === true }
+            }
+        } catch {
+            continue
+        }
+    }
+
+    return answers
+}
+
+function stepSize(tool: NonNullable<LedgerRow['tools']>[number]): string {
+    if (typeof tool.context_tokens !== 'number') {
+        return '—'
+    }
+    const shared = (tool.step_calls ?? 1) > 1
+
+    return `${shared ? '~' : ''}${tokens(tool.context_tokens)}`
 }
 
 /**

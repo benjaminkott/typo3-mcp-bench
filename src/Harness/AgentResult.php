@@ -15,7 +15,10 @@ namespace TYPO3\McpBench\Harness;
  */
 final readonly class AgentResult
 {
-    /** @param list<ToolCall> $toolCalls */
+    /**
+     * @param list<ToolCall>   $toolCalls
+     * @param list<ToolOutput> $toolOutputs what each call answered, in the same order
+     */
     public function __construct(
         public string $answer,
         public array $toolCalls,
@@ -25,6 +28,7 @@ final readonly class AgentResult
         public bool $failed = false,
         public ?string $error = null,
         public ?string $streamFile = null,
+        public array $toolOutputs = [],
     ) {}
 
     public static function failure(string $error, int $durationMs = 0, ?string $streamFile = null): self
@@ -58,6 +62,12 @@ final readonly class AgentResult
     public function skillsUsed(): array
     {
         return array_map(static fn (ToolCall $c): string => (string)$c->skill, $this->skillCalls());
+    }
+
+    /** What the whole run put into the context, over the steps that could be measured. */
+    public function contextTokens(): int
+    {
+        return array_sum(array_map(static fn (ToolCall $c): int => $c->contextTokens ?? 0, $this->toolCalls));
     }
 
     public function toolOutputBytes(): int

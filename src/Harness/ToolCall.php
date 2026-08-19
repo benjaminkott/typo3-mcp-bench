@@ -19,6 +19,19 @@ namespace TYPO3\McpBench\Harness;
  * of what any particular tool's parameters mean, because that knowledge would
  * be a hand-maintained description of somebody else's tool.
  *
+ * `contextTokens` is what the step this call belonged to added to the context,
+ * and it is the size that matters. The provider reports, per turn, how much of
+ * the prompt was already cached and how much is new, and the new part of the
+ * next turn is exactly what this turn appended — the assistant's own blocks
+ * plus everything that came back. That identity is the measurement; nothing
+ * here estimates. Where a turn issued several calls they share one step, the
+ * figure is divided among them and `stepCalls` says so, so a sum over calls
+ * still equals the context the run consumed.
+ *
+ * Bytes returned are kept because they are the honest size of what crossed the
+ * wire, but they are not the cost: a tool that answers "done" in ten bytes can
+ * put thousands of tokens into the context by other means.
+ *
  * `skill` is the one exception to that generic treatment, and it earns it. A
  * harness starts a skill through a single generic tool and answers with a
  * short acknowledgement, while the skill's own text goes straight into the
@@ -38,6 +51,8 @@ final readonly class ToolCall
         public bool $failed = false,
         public string $input = '',
         public ?string $skill = null,
+        public ?int $contextTokens = null,
+        public int $stepCalls = 1,
     ) {}
 
     /**
@@ -139,6 +154,8 @@ final readonly class ToolCall
             'input_bytes' => $this->inputBytes,
             'input' => $this->input,
             'output_bytes' => $this->outputBytes,
+            'context_tokens' => $this->contextTokens,
+            'step_calls' => $this->stepCalls,
             'failed' => $this->failed,
         ];
     }

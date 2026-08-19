@@ -359,22 +359,23 @@ final class ReportCommand extends BenchCommand
                     (string)$tool['runs'],
                     (string)\count((array)$tool['arms']),
                     $this->formatRate($tool['success_rate_when_used']),
-                    $this->bytes((int)$tool['output_bytes']),
-                    $this->bytes((int)$tool['mean_output_bytes']),
+                    $this->tokens((int)$tool['context_tokens']),
+                    $this->tokens((int)$tool['mean_context_tokens']),
                 ];
             }
-            $this->io->table(['tool', 'calls', 'runs', 'arms', 'success when used', 'bytes total', 'bytes/call'], $rows);
+            // Context, not bytes. Bytes are what crossed the wire; tokens are
+            // what the call cost the run, and for anything that reaches the
+            // context by another route the two say opposite things.
+            $this->io->table(['tool', 'calls', 'runs', 'arms', 'success when used', 'context total', 'per call'], $rows);
         }
     }
 
     /**
      * The skills that were actually loaded.
      *
-     * Its own table rather than a section of the tool ledger, and the reason is
-     * the missing column: a skill answers its call with a short acknowledgement
-     * and puts its text into the context directly, so bytes returned is near
-     * zero for the most expensive thing a run can do. Printing it beside the
-     * MCP tools would invite exactly the comparison it cannot support.
+     * Its own table rather than a section of the tool ledger, because the two
+     * answer to different servers and one "success when used" column across
+     * both would compare arms that never had the same things available.
      *
      * @param array<string, mixed> $summary
      */
@@ -397,9 +398,11 @@ final class ReportCommand extends BenchCommand
                 (string)$skill['runs'],
                 (string)\count((array)$skill['arms']),
                 $this->formatRate($skill['success_rate_when_used']),
+                $this->tokens((int)$skill['context_tokens']),
+                $this->tokens((int)$skill['mean_context_tokens']),
             ];
         }
-        $this->io->table(['skill', 'calls', 'runs', 'arms', 'success when used'], $rows);
+        $this->io->table(['skill', 'calls', 'runs', 'arms', 'success when used', 'context total', 'per call'], $rows);
     }
 
     /** @param array<string, mixed> $summary */
@@ -475,12 +478,5 @@ final class ReportCommand extends BenchCommand
     private function tokens(int $count): string
     {
         return $count >= 1000 ? sprintf('%.1fk', $count / 1000) : (string)$count;
-    }
-
-    private function bytes(int $bytes): string
-    {
-        return $bytes >= 1_000_000
-            ? sprintf('%.1fM', $bytes / 1_000_000)
-            : ($bytes >= 1000 ? sprintf('%.1fk', $bytes / 1000) : (string)$bytes);
     }
 }

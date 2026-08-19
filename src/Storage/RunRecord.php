@@ -69,6 +69,15 @@ final readonly class RunRecord
          * read line by line and a patch is not.
          */
         public ?string $diffFile = null,
+        /**
+         * What every tool answered, one JSON line per call, in call order.
+         *
+         * The ledger says a call returned eight kilobytes; only the eight
+         * kilobytes say whether the tool answered the question or buried it.
+         * Kept out of the ledger for the same reason the patch is: hundreds of
+         * rows are loaded to draw one table, and none of them need this.
+         */
+        public ?string $callsFile = null,
     ) {}
 
     /** @return array<string, mixed> */
@@ -117,6 +126,7 @@ final readonly class RunRecord
             'skill_calls' => \count($this->result->skillCalls()),
             'skills_used' => $this->result->skillsUsed(),
             'tool_output_bytes' => $this->result->toolOutputBytes(),
+            'context_tokens' => $this->result->contextTokens(),
             'tools' => array_map(static fn (ToolCall $c): array => $c->toArray(), $this->toolCalls),
             'tool_counts' => $this->result->toolCounts(),
 
@@ -126,6 +136,7 @@ final readonly class RunRecord
 
             'workspace_changes' => $this->workspaceChanges,
             'diff_file' => $this->diffFile !== null ? basename($this->diffFile) : null,
+            'calls_file' => $this->callsFile !== null ? basename($this->callsFile) : null,
 
             'response_file' => basename($this->responseFile),
             'stream_file' => $this->streamFile !== null ? basename($this->streamFile) : null,

@@ -166,6 +166,150 @@ final class ClaudeStreamParserTest extends TestCase
         self::assertSame('Bash', $parsed->toolCalls[0]->shortName());
     }
 
+    #[Test]
+    public function a_call_costs_what_the_next_turn_shows_the_context_grew_by(): void
+    {
+        $this->write([
+            $this->turn('msg_1', prompt: 1000, calls: [['toolu_1', 'Bash']]),
+            $this->toolResults(['toolu_1' => 'ok']),
+            $this->turn('msg_2', prompt: 1500, calls: [['toolu_2', 'Bash']]),
+            $this->toolResults(['toolu_2' => 'ok']),
+            $this->turn('msg_3', prompt: 1900, calls: []),
+            $this->resultEvent(),
+        ]);
+
+        $parsed = (new ClaudeStreamParser())->parse($this->file);
+
+        self::assertSame(500, $parsed->toolCalls[0]->contextTokens);
+        self::assertSame(400, $parsed->toolCalls[1]->contextTokens);
+    }
+
+    #[Test]
+    public function two_calls_in_one_turn_share_that_turn_and_say_so(): void
+    {
+        $this->write([
+            $this->turn('msg_1', prompt: 1000, calls: [['toolu_1', 'Bash'], ['toolu_2', 'Bash']]),
+            $this->toolResults(['toolu_1' => 'ok', 'toolu_2' => 'ok']),
+            $this->turn('msg_2', prompt: 1600, calls: []),
+            $this->resultEvent(),
+        ]);
+
+        $parsed = (new ClaudeStreamParser())->parse($this->file);
+
+        self::assertSame(300, $parsed->toolCalls[0]->contextTokens);
+        self::assertSame(300, $parsed->toolCalls[1]->contextTokens);
+        self::assertSame(2, $parsed->toolCalls[0]->stepCalls);
+    }
+
+    #[Test]
+    public function a_last_call_has_no_turn_after_it_to_be_measured_against(): void
+    {
+        $this->write([
+            $this->turn('msg_1', prompt: 1000, calls: [['toolu_1', 'Bash']]),
+            $this->toolResults(['toolu_1' => 'ok']),
+            $this->resultEvent(),
+        ]);
+
+        $parsed = (new ClaudeStreamParser())->parse($this->file);
+
+        self::assertNull($parsed->toolCalls[0]->contextTokens);
+    }
+
+    #[Test]
+    public function one_turn_split_across_events_is_counted_once(): void
+    {
+        // A message arrives as one event per content block, each carrying the
+        // same message-level usage. Summing the events would bill it twice.
+        $split = [
+            'type' => 'assistant',
+            'message' => [
+                'id' => 'msg_1',
+                'usage' => ['input_tokens' => 120, 'output_tokens' => 30],
+                'content' => [['type' => 'text', 'text' => 'thinking out loud']],
+            ],
+        ];
+        $this->write([$split, $split, $split]);
+
+        $parsed = (new ClaudeStreamParser())->parse($this->file);
+
+        self::assertSame(120, $parsed->usage->inputTokens);
+        self::assertSame(30, $parsed->usage->outputTokens);
+    }
+
+    #[Test]
+    public function what_a_call_answered_is_kept_beside_it(): void
+    {
+        $this->write([
+            $this->turn('msg_1', prompt: 1000, calls: [['toolu_1', 'Bash']]),
+            $this->toolResults(['toolu_1' => 'composer.json']),
+            $this->resultEvent(),
+        ]);
+
+        $parsed = (new ClaudeStreamParser())->parse($this->file);
+
+        self::assertCount(1, $parsed->toolOutputs);
+        self::assertSame(1, $parsed->toolOutputs[0]->n);
+        self::assertSame('composer.json', $parsed->toolOutputs[0]->text);
+        self::assertFalse($parsed->toolOutputs[0]->truncated);
+    }
+
+    #[Test]
+    public function an_answer_too_large_to_commit_is_cut_and_says_so(): void
+    {
+        $this->write([
+            $this->turn('msg_1', prompt: 1000, calls: [['toolu_1', 'Bash']]),
+            $this->toolResults(['toolu_1' => str_repeat('x', 20000)]),
+            $this->resultEvent(),
+        ]);
+
+        $parsed = (new ClaudeStreamParser())->parse($this->file);
+
+        self::assertTrue($parsed->toolOutputs[0]->truncated);
+        self::assertSame(16384, \strlen($parsed->toolOutputs[0]->text));
+        // The row still reports what the tool really returned.
+        self::assertSame(20000, $parsed->toolCalls[0]->outputBytes);
+    }
+
+    /**
+     * @param list<array{0: string, 1: string}> $calls
+     *
+     * @return array<string, mixed>
+     */
+    private function turn(string $id, int $prompt, array $calls): array
+    {
+        return [
+            'type' => 'assistant',
+            'message' => [
+                'id' => $id,
+                'usage' => ['input_tokens' => $prompt],
+                'content' => array_map(
+                    static fn (array $call): array => [
+                        'type' => 'tool_use',
+                        'id' => $call[0],
+                        'name' => $call[1],
+                        'input' => [],
+                    ],
+                    $calls,
+                ),
+            ],
+        ];
+    }
+
+    /**
+     * @param array<string, string> $results
+     *
+     * @return array<string, mixed>
+     */
+    private function toolResults(array $results): array
+    {
+        $content = [];
+        foreach ($results as $id => $text) {
+            $content[] = ['type' => 'tool_result', 'tool_use_id' => $id, 'content' => $text];
+        }
+
+        return ['type' => 'user', 'message' => ['content' => $content]];
+    }
+
     /** @param list<array<string, mixed>> $events */
     private function write(array $events): void
     {

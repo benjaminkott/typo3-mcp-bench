@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TYPO3\McpBench\Harness\Adapter;
 
 use TYPO3\McpBench\Harness\ToolCall;
+use TYPO3\McpBench\Harness\ToolOutput;
 use TYPO3\McpBench\Harness\Usage;
 
 /**
@@ -29,10 +30,23 @@ final readonly class ClaudeStreamParser
             return new ParsedStream('', [], new Usage(), 0, error: 'no stream file');
         }
 
-        /** @var array<string, array{name: string, input_bytes: int, input: string, skill: string|null}> $pendingCalls */
+        /** @var array<string, array{name: string, input_bytes: int, input: string, skill: string|null, step: int}> $pendingCalls */
         $pendingCalls = [];
-        /** @var list<ToolCall> $toolCalls */
-        $toolCalls = [];
+        /** @var list<string> $order every call id in the order it was issued */
+        $order = [];
+        /** @var array<string, array{output: string, failed: bool}> $results */
+        $results = [];
+        /**
+         * One entry per assistant turn: the prompt it was sent with, and how
+         * many calls it issued. The prompt is what turns the next turn's new
+         * tokens into this turn's cost.
+         *
+         * @var list<array{prompt: int, calls: int}> $steps
+         */
+        $steps = [];
+        /** @var array<string, int> $stepOf message id => index in $steps */
+        $stepOf = [];
+
         $answer = '';
         $turns = 0;
         $usage = new Usage();
@@ -58,19 +72,35 @@ final readonly class ClaudeStreamParser
             switch ($event['type'] ?? '') {
                 case 'assistant':
                     $message = \is_array($event['message'] ?? null) ? $event['message'] : [];
-                    $fallbackUsage = $fallbackUsage->plus(self::usageFrom($message['usage'] ?? null));
+
+                    // One message arrives as one event per content block, each
+                    // carrying the same message-level usage. Counting per event
+                    // would bill a three-block turn three times over, so a turn
+                    // is identified by its message id and seen once.
+                    $id = \is_string($message['id'] ?? null) ? $message['id'] : 'anon-' . \count($steps);
+                    $step = $stepOf[$id] ?? null;
+                    if ($step === null) {
+                        $turnUsage = self::usageFrom($message['usage'] ?? null);
+                        $fallbackUsage = $fallbackUsage->plus($turnUsage);
+                        $step = \count($steps);
+                        $stepOf[$id] = $step;
+                        $steps[] = ['prompt' => $turnUsage->totalInputTokens(), 'calls' => 0];
+                    }
+
                     foreach ((array)($message['content'] ?? []) as $block) {
-                        if (!\is_array($block)) {
+                        if (!\is_array($block) || ($block['type'] ?? '') !== 'tool_use') {
                             continue;
                         }
-                        if (($block['type'] ?? '') === 'tool_use') {
-                            $pendingCalls[(string)($block['id'] ?? '')] = [
-                                'name' => (string)($block['name'] ?? ''),
-                                'input_bytes' => \strlen(json_encode($block['input'] ?? []) ?: ''),
-                                'input' => ToolCall::preview($block['input'] ?? null),
-                                'skill' => self::skillFrom((string)($block['name'] ?? ''), $block['input'] ?? null),
-                            ];
-                        }
+                        $callId = (string)($block['id'] ?? '');
+                        $pendingCalls[$callId] = [
+                            'name' => (string)($block['name'] ?? ''),
+                            'input_bytes' => \strlen(json_encode($block['input'] ?? []) ?: ''),
+                            'input' => ToolCall::preview($block['input'] ?? null),
+                            'skill' => self::skillFrom((string)($block['name'] ?? ''), $block['input'] ?? null),
+                            'step' => $step,
+                        ];
+                        $order[] = $callId;
+                        ++$steps[$step]['calls'];
                     }
                     break;
 
@@ -81,20 +111,13 @@ final readonly class ClaudeStreamParser
                             continue;
                         }
                         $id = (string)($block['tool_use_id'] ?? '');
-                        $call = $pendingCalls[$id] ?? null;
-                        if ($call === null) {
+                        if (!isset($pendingCalls[$id])) {
                             continue;
                         }
-                        unset($pendingCalls[$id]);
-                        $toolCalls[] = new ToolCall(
-                            name: $call['name'],
-                            server: self::serverFor($call['name'], $knownServers),
-                            inputBytes: $call['input_bytes'],
-                            outputBytes: \strlen(self::flatten($block['content'] ?? '')),
-                            failed: (bool)($block['is_error'] ?? false),
-                            input: $call['input'],
-                            skill: $call['skill'],
-                        );
+                        $results[$id] = [
+                            'output' => self::flatten($block['content'] ?? ''),
+                            'failed' => (bool)($block['is_error'] ?? false),
+                        ];
                     }
                     break;
 
@@ -111,18 +134,30 @@ final readonly class ClaudeStreamParser
         }
         fclose($handle);
 
-        // A tool call with no result: the run was cut off mid-call. Recording it
-        // with zero output bytes keeps the call count honest.
-        foreach ($pendingCalls as $call) {
+        /** @var list<ToolCall> $toolCalls */
+        $toolCalls = [];
+        /** @var list<ToolOutput> $outputs */
+        $outputs = [];
+        foreach ($order as $position => $callId) {
+            $call = $pendingCalls[$callId];
+            // A call with no result: the run was cut off mid-call. Recording it
+            // as failed with nothing returned keeps the call count honest.
+            $result = $results[$callId] ?? ['output' => '', 'failed' => true];
+            $shared = max(1, $steps[$call['step']]['calls']);
+            $growth = self::growth($steps, $call['step']);
+
             $toolCalls[] = new ToolCall(
                 name: $call['name'],
                 server: self::serverFor($call['name'], $knownServers),
                 inputBytes: $call['input_bytes'],
-                outputBytes: 0,
-                failed: true,
+                outputBytes: \strlen($result['output']),
+                failed: $result['failed'],
                 input: $call['input'],
                 skill: $call['skill'],
+                contextTokens: $growth === null ? null : intdiv($growth, $shared),
+                stepCalls: $shared,
             );
+            $outputs[] = ToolOutput::of($position + 1, $call['name'], $result['output']);
         }
 
         return new ParsedStream(
@@ -132,7 +167,30 @@ final readonly class ClaudeStreamParser
             turns: $turns,
             durationMs: $durationMs,
             error: $error,
+            toolOutputs: $outputs,
         );
+    }
+
+    /**
+     * What a turn put into the context, read off the next turn's prompt.
+     *
+     * Nothing is estimated: the prompt of turn N+1 is the prompt of turn N plus
+     * everything turn N appended, so the difference is the cost of that step.
+     * A last turn has no successor and a stream without per-turn usage has no
+     * prompts to subtract, and both say so with null rather than with a zero
+     * that would read as "this step was free".
+     *
+     * @param list<array{prompt: int, calls: int}> $steps
+     */
+    private static function growth(array $steps, int $step): ?int
+    {
+        $here = $steps[$step]['prompt'] ?? 0;
+        $next = $steps[$step + 1]['prompt'] ?? 0;
+        if ($here <= 0 || $next <= 0 || $next < $here) {
+            return null;
+        }
+
+        return $next - $here;
     }
 
     /**

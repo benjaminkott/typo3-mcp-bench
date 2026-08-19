@@ -166,6 +166,7 @@ final readonly class ClaudeAdapter implements HarnessAdapter
             // that says which one to fix.
             error: $result->timedOut ? $result->failureReason() : $parsed->error,
             streamFile: $request->streamFile,
+            toolOutputs: $parsed->toolOutputs,
         );
     }
 
