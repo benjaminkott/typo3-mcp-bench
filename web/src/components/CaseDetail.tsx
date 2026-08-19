@@ -27,12 +27,20 @@ export function CaseDetail({
     runIds,
     caseId,
     backLabel,
+    generation,
     onBack,
 }: {
     summary: RunSummary
     runIds: string[]
     caseId: string
     backLabel: string
+    /**
+     * Bumped when the page refreshes, so a case open while a sweep writes picks
+     * up the rows it appended. Nothing here is cleared on a refresh: the caller
+     * remounts on a change of case, and re-reading the same one has to leave
+     * what the reader opened open.
+     */
+    generation: number
     onBack: () => void
 }) {
     const [rows, setRows] = useState<LedgerRow[] | null>(null)
@@ -42,7 +50,6 @@ export function CaseDetail({
 
     useEffect(() => {
         let cancelled = false
-        setRows(null)
         setError(null)
 
         const ids = key.split(',')
@@ -82,7 +89,7 @@ export function CaseDetail({
         return () => {
             cancelled = true
         }
-    }, [key, caseId])
+    }, [key, caseId, generation])
 
     const benchCase = summary.cases.find((entry) => entry.id === caseId)
     const manifestCase = (summary.manifest.cases ?? []).find((entry) => entry.id === caseId)

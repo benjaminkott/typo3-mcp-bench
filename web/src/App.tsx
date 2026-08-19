@@ -141,7 +141,13 @@ export function App() {
             return
         }
         let cancelled = false
-        setRun(null)
+        // A reload of the run already on screen leaves it on screen. Clearing
+        // first unmounts the view for as long as the fetch takes, which closes
+        // every fold the reader opened and puts the page back at the top — and
+        // a reload fires whenever the window regains focus, so on a case page
+        // read beside an editor that is a jump per click. Only a different run
+        // blanks it, where keeping the old one would misname what is shown.
+        setRun((current) => (current?.run_id === view.runId ? current : null))
         setError(null)
         loadRun(view.runId).then(
             (loaded) => !cancelled && setRun(loaded),
@@ -174,7 +180,10 @@ export function App() {
             return
         }
         let cancelled = false
-        setSuite(null)
+        // Held across a reload for the same reason as a run above.
+        setSuite((current) =>
+            current?.manifest.fingerprint?.digest === view.digest ? current : null,
+        )
         setError(null)
         loadSuite(entry.summary_url).then(
             (loaded) => !cancelled && setSuite(loaded),
@@ -239,10 +248,15 @@ export function App() {
             {view.kind === 'run' && !run && !error && <p className="empty">Loading {view.runId}…</p>}
             {view.kind === 'case' && run && (
                 <CaseDetail
+                    // Remounted per case and not per reload: a new case starts
+                    // with nothing open, a reload of the one on screen keeps
+                    // every fold the reader opened.
+                    key={`${view.runId}/${view.caseId}`}
                     summary={run}
                     runIds={[view.runId]}
                     caseId={view.caseId}
                     backLabel={run.label || view.runId}
+                    generation={generation}
                     onBack={() => navigate(view.runId)}
                 />
             )}
@@ -258,10 +272,12 @@ export function App() {
             {view.kind === 'suite' && !suite && !error && <p className="empty">Merging {view.digest}…</p>}
             {view.kind === 'suiteCase' && suite && (
                 <CaseDetail
+                    key={`${view.digest}/${view.caseId}`}
                     summary={suite}
                     runIds={(suite.submissions ?? []).map((entry) => entry.run_id)}
                     caseId={view.caseId}
                     backLabel={suite.manifest.suite?.name ?? `suite ${view.digest}`}
+                    generation={generation}
                     onBack={() => navigateSuite(view.digest)}
                 />
             )}
