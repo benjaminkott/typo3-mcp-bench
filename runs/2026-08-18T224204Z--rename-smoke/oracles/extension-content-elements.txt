@@ -1,2 +1,0 @@
-riversidesite_card — content element, renders through the Card template (templateName=Card, set in Configuration/Sets/RiversideSite/setup.typoscript), no FlexForm
-riversidesite_listing — plugin, binds FILE:EXT:riverside_site/Configuration/FlexForms/Listing.xml

@@ -1,1 +1,0 @@
-expect: TCA column tx_riversidesite_subtitle present on tt_content, in the riversidesite_card showitem, and a DB column of the same name

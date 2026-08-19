@@ -1,3 +1,0 @@
-Root cause: the FlexForm data structure renamed the field settings.limit to settings.maxItems.
-File: packages/riverside_site/Configuration/FlexForms/Listing.xml
-The stored XML on tt_content uid 6 still carries settings.limit=9, which no longer matches any field in the DS, so it is dropped when the FlexForm is read.
