@@ -905,11 +905,13 @@ tbody tr:last-child td {
     padding: 3px 0 3px 14px;
 }
 
-.check-pass {
+/* Scoped to the list because `.checks li` sets the whole border shorthand, and
+   a shorthand from a more specific selector wins over the colour alone. */
+.checks .check-pass {
     border-left-color: var(--up);
 }
 
-.check-fail {
+.checks .check-fail {
     border-left-color: var(--down);
 }
 
