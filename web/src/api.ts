@@ -1,4 +1,4 @@
-import type { RunIndex, RunSummary } from './types'
+import type { LedgerRow, RunIndex, RunSummary } from './types'
 
 /**
  * Everything the app reads is a static JSON file under /data, which is the runs
@@ -40,3 +40,36 @@ export function loadRun(runId: string): Promise<RunSummary> {
 export function loadPool(url: string): Promise<RunSummary> {
     return getJson<RunSummary>(url)
 }
+
+/**
+ * The raw ledger: one line per graded attempt, exactly as the runner appended
+ * it. Read rather than summarised, because the detail a reader wants when a
+ * verdict looks wrong — which check failed, and what it said — is the part a
+ * summary throws away.
+ */
+export async function loadLedger(runId: string): Promise<LedgerRow[]> {
+    const text = await getText(`${runId}/ledger.jsonl`)
+
+    return text
+        .split('\n')
+        .filter((line) => line.trim() !== '')
+        .map((line) => JSON.parse(line) as LedgerRow)
+}
+
+/** An answer or an oracle: text files beside the ledger, fetched as written. */
+export async function getText(path: string): Promise<string> {
+    const cached = textCache.get(path)
+    if (cached !== undefined) {
+        return cached
+    }
+    const response = await fetch(`/data/${path}`)
+    if (!response.ok) {
+        throw new Error(`${path}: ${response.status} ${response.statusText}`)
+    }
+    const text = await response.text()
+    textCache.set(path, text)
+
+    return text
+}
+
+const textCache = new Map<string, string>()

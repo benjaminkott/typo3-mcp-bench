@@ -41,7 +41,9 @@ export interface FamilyMetrics {
     median_cost_usd: number
     cost_per_success: number | null
     median_turns: number
+    median_duration_ms: number
     median_input_tokens: number
+    mcp_calls?: number
 }
 
 export interface Delta {
@@ -144,8 +146,44 @@ export interface HarnessPolicy {
  * section existed still renders, which is the point of committing run
  * directories in the first place.
  */
+export interface ManifestCase {
+    id: string
+    title: string
+    family: string
+    tags?: string[]
+    has_trap?: boolean
+    file?: string
+    /** Absent in runs recorded before the prompt was written into the manifest. */
+    prompt?: string
+    judge_rubric?: string | null
+    notes?: string | null
+}
+
+/** One graded attempt, straight out of the ledger the runner appends to. */
+export interface LedgerRow {
+    case: string
+    arm: string
+    arm_label?: string
+    rep: number
+    passed: boolean | null
+    void: boolean
+    void_reason: string | null
+    error: string | null
+    hallucinated?: boolean | null
+    judge_pending?: boolean
+    judge_score?: number | null
+    verdict_reason?: string | null
+    checks?: { type: string; passed: boolean; detail?: string }[]
+    turns?: number
+    duration_ms?: number
+    cost_usd?: number
+    mcp_calls?: number
+    response_file?: string | null
+}
+
 export interface RunManifest {
     reps?: number
+    cases?: ManifestCase[]
     fingerprint?: Fingerprint
     subjects?: Record<string, ManifestSubject>
     models?: Record<string, ManifestModel>

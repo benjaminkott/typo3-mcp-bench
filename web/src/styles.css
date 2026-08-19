@@ -611,3 +611,145 @@ tbody tr:last-child td {
     background: var(--down);
     color: #fff;
 }
+
+/* ------------------------------------------------------------- case detail */
+
+/*
+ * Prompts, ground truth and answers are read, not scanned, so they get a
+ * measure and a line height rather than the tabular treatment the rest of the
+ * page uses. Preserved whitespace throughout: an answer's own formatting is
+ * part of what is being judged.
+ */
+.transcript {
+    margin: 0;
+    padding: 14px 16px;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.attempt {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 16px;
+}
+
+.attempt-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.attempt-cost {
+    margin: 4px 0 12px;
+    font-size: 12px;
+}
+
+.verdict {
+    padding: 2px 10px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.verdict-pass {
+    background: color-mix(in srgb, var(--up) 20%, transparent);
+    color: var(--up);
+}
+
+.verdict-fail {
+    background: color-mix(in srgb, var(--down) 20%, transparent);
+    color: var(--down);
+}
+
+.verdict-pending,
+.verdict-void {
+    background: var(--bg-sunken);
+    color: var(--text-muted);
+}
+
+.checks {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+}
+
+.checks li {
+    border-left: 3px solid var(--border);
+    padding-left: 12px;
+}
+
+.check-pass {
+    border-left-color: var(--up);
+}
+
+.check-fail {
+    border-left-color: var(--down);
+}
+
+.check-type {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.checks pre {
+    margin: 4px 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* ------------------------------------------------- matrix + ledger controls */
+
+.metric-switch {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 12px;
+}
+
+.metric-switch button {
+    font: inherit;
+    font-size: 12px;
+    padding: 4px 12px;
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    background: var(--bg);
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.metric-switch button.is-selected {
+    background: var(--bg-sunken);
+    color: var(--text);
+    font-weight: 600;
+}
+
+.ledger-group {
+    margin-bottom: 20px;
+}
+
+.ledger-group h3 {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* A prompt is followed by its note; without this they share a border. */
+.transcript + .note {
+    margin-top: 12px;
+}

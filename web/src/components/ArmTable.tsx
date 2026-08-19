@@ -9,6 +9,10 @@ import { deltaPercent, duration, percent, tokens, tone, usd } from '../format'
  * isolates the provision rather than mixing in a model change. Cheap and wrong
  * is not a win, which is why cost-per-success sits in the same row.
  *
+ * Every number after "success" is a median over the arm's rows. The headers are
+ * clipped to keep the headline table inside the page: a claim table whose last
+ * column is off the edge is one nobody reads to the end.
+ *
  * Money is not the only price. Median time sits beside it because a tool that
  * leaves success unchanged and doubles how long an answer takes has not broken
  * even, and nothing else on the page would say so.
@@ -26,13 +30,13 @@ export function ArmTable({ arms }: { arms: ArmSummary[] }) {
                         <th>Arm</th>
                         <th className="num">Passed</th>
                         <th className="num">Success</th>
-                        <th className="num">Δ control</th>
-                        <th className="num">Hallucination</th>
-                        <th className="num">Median cost</th>
-                        <th className="num">Cost / success</th>
-                        <th className="num">Median time</th>
-                        <th className="num">Median input</th>
-                        <th className="num">MCP calls</th>
+                        <th className="num">Δ ctrl</th>
+                        <th className="num">Halluc.</th>
+                        <th className="num">Cost</th>
+                        <th className="num">Cost/win</th>
+                        <th className="num">Time</th>
+                        <th className="num">In-tok</th>
+                        <th className="num">MCP</th>
                     </tr>
                 </thead>
                 <tbody>

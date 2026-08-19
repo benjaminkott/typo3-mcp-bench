@@ -1,57 +1,79 @@
-import type { RunSummary } from '../types'
+import type { RunSummary, ToolSummary } from '../types'
 import { bytes, percent } from '../format'
 
 /**
- * Which tools earn their place.
+ * Which tools earn their place, one server at a time.
  *
- * A tool that never fires still costs its schema on every request of every
- * session, forever — so the list of tools that were available and never called
- * is the actionable half of this view, and it is shown even when it is empty.
+ * Grouped rather than listed flat, because a pooled table can hold several
+ * packages at once and a single list would put one server's tools next to
+ * another's under one "success when used" column. That column is only
+ * meaningful within the set of arms that had the tool available, so the
+ * grouping is not presentation — it is what keeps the number readable.
+ *
+ * Tool names belong to whoever wrote the server and are shown as they came
+ * back. Nothing here is a list this repository maintains.
  */
-export function ToolLedger({ run, availableTools }: { run: RunSummary; availableTools?: string[] }) {
+export function ToolLedger({ run }: { run: RunSummary }) {
     const mcpTools = run.tools.filter((tool) => tool.is_mcp)
-    const used = new Set(mcpTools.map((tool) => tool.short_name))
-    const unused = (availableTools ?? []).filter((name) => !used.has(name))
-
     if (mcpTools.length === 0) {
         return <p className="empty">No MCP tool was called in this run.</p>
     }
 
+    const servers = new Map<string, ToolSummary[]>()
+    for (const tool of mcpTools) {
+        const server = tool.server ?? 'unnamed server'
+        servers.set(server, [...(servers.get(server) ?? []), tool])
+    }
+
     return (
         <>
-            <div className="scroll">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Tool</th>
-                            <th>Server</th>
-                            <th className="num">Calls</th>
-                            <th className="num">Runs</th>
-                            <th className="num">Success when used</th>
-                            <th className="num">Bytes returned</th>
-                            <th className="num">Per call</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {mcpTools.map((tool) => (
-                            <tr key={tool.name}>
-                                <td className="mono">{tool.short_name}</td>
-                                <td className="muted">{tool.server}</td>
-                                <td className="num">{tool.calls}</td>
-                                <td className="num">{tool.runs}</td>
-                                <td className="num">{percent(tool.success_rate_when_used)}</td>
-                                <td className="num">{bytes(tool.output_bytes)}</td>
-                                <td className="num muted">{bytes(tool.mean_output_bytes)}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-            {unused.length > 0 && (
-                <p className="note">
-                    <strong>Never called:</strong> {unused.join(', ')} — each still costs its schema on every request.
-                </p>
-            )}
+            {[...servers.entries()].map(([server, tools]) => (
+                <section key={server} className="ledger-group">
+                    <h3>
+                        {server}
+                        <span className="muted">
+                            {' '}
+                            · {tools.length} tool{tools.length === 1 ? '' : 's'} fired ·{' '}
+                            {tools.reduce((total, tool) => total + tool.calls, 0)} calls
+                        </span>
+                    </h3>
+                    <div className="scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Tool</th>
+                                    <th className="num">Calls</th>
+                                    <th className="num">Runs</th>
+                                    <th className="num">Arms</th>
+                                    <th className="num">Success when used</th>
+                                    <th className="num">Bytes returned</th>
+                                    <th className="num">Per call</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {tools.map((tool) => (
+                                    <tr key={tool.name}>
+                                        <td className="mono">{tool.short_name}</td>
+                                        <td className="num">{tool.calls}</td>
+                                        <td className="num">{tool.runs}</td>
+                                        <td className="num" title={tool.arms.join(', ')}>
+                                            {tool.arms.length}
+                                        </td>
+                                        <td className="num">{percent(tool.success_rate_when_used)}</td>
+                                        <td className="num">{bytes(tool.output_bytes)}</td>
+                                        <td className="num muted">{bytes(tool.mean_output_bytes)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            ))}
+            <p className="note">
+                Only tools that fired. What a server offers and never uses is not in a run record — it is
+                observed by <code>bench mcp:inspect</code>, and its cost by <code>bench tax</code>, because a
+                tool nobody calls still ships its schema on every request.
+            </p>
         </>
     )
 }

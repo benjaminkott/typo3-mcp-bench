@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { loadIndex, loadPool, loadRun } from './api'
 import type { RunIndex, RunSummary } from './types'
 import { ArmTable } from './components/ArmTable'
+import { CaseDetail } from './components/CaseDetail'
 import { CaseMatrix } from './components/CaseMatrix'
 import { Contributors } from './components/Contributors'
 import { PoolList } from './components/PoolList'
@@ -12,7 +13,11 @@ import { Provenance } from './components/Provenance'
 import { ToolLedger } from './components/ToolLedger'
 import { percent, timestamp, usd } from './format'
 
-type View = { kind: 'overview' } | { kind: 'run'; runId: string } | { kind: 'pool'; digest: string }
+type View =
+    | { kind: 'overview' }
+    | { kind: 'run'; runId: string }
+    | { kind: 'case'; runId: string; caseId: string }
+    | { kind: 'pool'; digest: string }
 
 type Failure = { scope: 'index' | 'run' | 'pool'; runId?: string; message: string; missing: boolean }
 
@@ -65,7 +70,12 @@ function Failed({ failure, index }: { failure: Failure; index: RunIndex | null }
 function readHash(): View {
     const hash = window.location.hash.replace(/^#\/?/, '')
     if (hash.startsWith('run/')) {
-        return { kind: 'run', runId: decodeURIComponent(hash.slice(4)) }
+        // run/<id> and run/<id>/case/<caseId>. Run ids and case ids never
+        // contain a slash, so splitting is enough and there is no router.
+        const [runId, section, caseId] = hash.slice(4).split('/').map(decodeURIComponent)
+        return section === 'case' && caseId
+            ? { kind: 'case', runId, caseId }
+            : { kind: 'run', runId }
     }
     if (hash.startsWith('pool/')) {
         return { kind: 'pool', digest: decodeURIComponent(hash.slice(5)) }
@@ -103,7 +113,7 @@ export function App() {
     // three runs quickly can otherwise land the first response last and show a
     // run the address bar does not name.
     useEffect(() => {
-        if (view.kind !== 'run') {
+        if (view.kind !== 'run' && view.kind !== 'case') {
             setRun(null)
             setError(null)
             return
@@ -172,6 +182,10 @@ export function App() {
         window.location.hash = `#/pool/${encodeURIComponent(digest)}`
     }
 
+    const navigateCase = (runId: string, caseId: string) => {
+        window.location.hash = `#/run/${encodeURIComponent(runId)}/case/${encodeURIComponent(caseId)}`
+    }
+
     return (
         <div className="app">
             <header>
@@ -193,8 +207,19 @@ export function App() {
             {view.kind === 'overview' && index && (
                 <Overview index={index} onSelect={navigate} onSelectPool={navigatePool} />
             )}
-            {view.kind === 'run' && run && <RunView run={run} baseline={baseline} />}
+            {view.kind === 'run' && run && (
+                <RunView run={run} baseline={baseline} onSelectCase={(caseId) => navigateCase(view.runId, caseId)} />
+            )}
             {view.kind === 'run' && !run && !error && <p className="empty">Loading {view.runId}…</p>}
+            {view.kind === 'case' && run && (
+                <CaseDetail
+                    run={run}
+                    runId={view.runId}
+                    caseId={view.caseId}
+                    onBack={() => navigate(view.runId)}
+                />
+            )}
+            {view.kind === 'case' && !run && !error && <p className="empty">Loading {view.runId}…</p>}
             {view.kind === 'pool' && pool && <PoolView pool={pool} digest={view.digest} onSelect={navigate} />}
             {view.kind === 'pool' && !pool && !error && <p className="empty">Merging {view.digest}…</p>}
         </div>
@@ -232,7 +257,15 @@ function Overview({
     )
 }
 
-function RunView({ run, baseline }: { run: RunSummary; baseline: RunSummary | null }) {
+function RunView({
+    run,
+    baseline,
+    onSelectCase,
+}: {
+    run: RunSummary
+    baseline: RunSummary | null
+    onSelectCase: (caseId: string) => void
+}) {
     const arms = [...run.arms].sort((a, b) => Number(b.is_control) - Number(a.is_control) || a.id.localeCompare(b.id))
     const planned = typeof run.manifest.planned_runs === 'number' ? run.manifest.planned_runs : null
 
@@ -293,7 +326,10 @@ function RunView({ run, baseline }: { run: RunSummary; baseline: RunSummary | nu
 
             <section>
                 <h2>Per case</h2>
-                <CaseMatrix cases={run.cases} arms={arms} />
+                <p className="section-lead">
+                    Open a case to read what was asked, what was true, and what each arm answered.
+                </p>
+                <CaseMatrix cases={run.cases} arms={arms} onSelect={onSelectCase} />
             </section>
 
             <section>

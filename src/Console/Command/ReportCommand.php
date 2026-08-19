@@ -223,9 +223,18 @@ final class ReportCommand extends BenchCommand
             $row = [$case['id'], $case['family']];
             foreach ($armIds as $armId) {
                 $metrics = $case['arms'][$armId] ?? null;
+                // The pass count and what it took, together. A tool that turns
+                // one failing case into a passing one while tripling the time
+                // on five others shows as a win in the aggregate and as what it
+                // is here.
                 $row[] = $metrics === null
                     ? '—'
-                    : sprintf('%d/%d', (int)$metrics['passed'], (int)$metrics['graded']);
+                    : sprintf(
+                        '%d/%d  %s',
+                        (int)$metrics['passed'],
+                        (int)$metrics['graded'],
+                        $this->duration((float)($metrics['median_duration_ms'] ?? 0)),
+                    );
             }
             $rows[] = $row;
         }
@@ -240,20 +249,31 @@ final class ReportCommand extends BenchCommand
             return;
         }
 
-        $this->io->section('Tool ledger (MCP tools that fired)');
-        $rows = [];
+        // One table per server. A pooled report can hold several packages at
+        // once, and a flat list would put one server's tools beside another's
+        // under a single "success when used" column — a number that only means
+        // something within the arms that had the tool available.
+        $byServer = [];
         foreach ($tools as $tool) {
-            $rows[] = [
-                $tool['short_name'],
-                (string)$tool['server'],
-                (string)$tool['calls'],
-                (string)$tool['runs'],
-                $this->formatRate($tool['success_rate_when_used']),
-                $this->bytes((int)$tool['output_bytes']),
-                $this->bytes((int)$tool['mean_output_bytes']),
-            ];
+            $byServer[(string)($tool['server'] ?? 'unnamed server')][] = $tool;
         }
-        $this->io->table(['tool', 'server', 'calls', 'runs', 'success when used', 'bytes total', 'bytes/call'], $rows);
+
+        foreach ($byServer as $server => $serverTools) {
+            $this->io->section(sprintf('Tools that fired — %s', $server));
+            $rows = [];
+            foreach ($serverTools as $tool) {
+                $rows[] = [
+                    $tool['short_name'],
+                    (string)$tool['calls'],
+                    (string)$tool['runs'],
+                    (string)\count((array)$tool['arms']),
+                    $this->formatRate($tool['success_rate_when_used']),
+                    $this->bytes((int)$tool['output_bytes']),
+                    $this->bytes((int)$tool['mean_output_bytes']),
+                ];
+            }
+            $this->io->table(['tool', 'calls', 'runs', 'arms', 'success when used', 'bytes total', 'bytes/call'], $rows);
+        }
     }
 
     /** @param array<string, mixed> $summary */
