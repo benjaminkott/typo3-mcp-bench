@@ -103,6 +103,69 @@ final class ClaudeStreamParserTest extends TestCase
         self::assertSame(40, $parsed->usage->outputTokens);
     }
 
+    #[Test]
+    public function a_skill_call_is_recorded_under_the_skill_it_started(): void
+    {
+        $this->write([
+            [
+                'type' => 'assistant',
+                'message' => [
+                    'content' => [[
+                        'type' => 'tool_use',
+                        'id' => 'toolu_2',
+                        'name' => 'Skill',
+                        'input' => ['skill' => 'typo3-content-element-development', 'args' => 'Add a subline field'],
+                    ]],
+                ],
+            ],
+            [
+                'type' => 'user',
+                'message' => [
+                    'content' => [[
+                        'type' => 'tool_result',
+                        'tool_use_id' => 'toolu_2',
+                        'content' => 'Launching skill: typo3-content-element-development',
+                    ]],
+                ],
+            ],
+            $this->resultEvent(),
+        ]);
+
+        $parsed = (new ClaudeStreamParser())->parse($this->file);
+
+        self::assertCount(1, $parsed->toolCalls);
+        self::assertTrue($parsed->toolCalls[0]->isSkill());
+        self::assertFalse($parsed->toolCalls[0]->isMcp());
+        self::assertSame('typo3-content-element-development', $parsed->toolCalls[0]->skill);
+        self::assertSame('typo3-content-element-development', $parsed->toolCalls[0]->shortName());
+    }
+
+    #[Test]
+    public function an_ordinary_tool_names_no_skill(): void
+    {
+        $this->write([
+            [
+                'type' => 'assistant',
+                'message' => [
+                    'content' => [['type' => 'tool_use', 'id' => 'toolu_3', 'name' => 'Bash', 'input' => ['command' => 'ls']]],
+                ],
+            ],
+            [
+                'type' => 'user',
+                'message' => [
+                    'content' => [['type' => 'tool_result', 'tool_use_id' => 'toolu_3', 'content' => 'composer.json']],
+                ],
+            ],
+            $this->resultEvent(),
+        ]);
+
+        $parsed = (new ClaudeStreamParser())->parse($this->file);
+
+        self::assertNull($parsed->toolCalls[0]->skill);
+        self::assertFalse($parsed->toolCalls[0]->isSkill());
+        self::assertSame('Bash', $parsed->toolCalls[0]->shortName());
+    }
+
     /** @param list<array<string, mixed>> $events */
     private function write(array $events): void
     {

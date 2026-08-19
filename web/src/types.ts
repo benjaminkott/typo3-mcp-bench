@@ -104,6 +104,8 @@ export interface ToolSummary {
     short_name: string
     server: string | null
     is_mcp: boolean
+    skill: string | null
+    is_skill: boolean
     calls: number
     failed_calls: number
     output_bytes: number

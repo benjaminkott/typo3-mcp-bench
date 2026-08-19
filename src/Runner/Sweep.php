@@ -340,8 +340,13 @@ final class Sweep
             ? new Verdict(null, [], false, $voidReason)
             : $this->grader->grade($case, $result->answer, $responseFile, $oracleFile, $target);
 
+        // Skills are named rather than counted, and only when one fired. A
+        // package ships them by the dozen and they are loaded almost never, so
+        // a column of zeroes would cost every line its width to say nothing —
+        // while the run that did load one is the run worth finding in a log.
+        $skills = $result->skillsUsed();
         $log(sprintf(
-            '  %-28s %-34s rep %d  $%-8.4f %2d turns  mcp %-3d %s%s',
+            '  %-28s %-34s rep %d  $%-8.4f %2d turns  mcp %-3d %s%s%s',
             $case->id,
             $arm->id(),
             $planned->rep,
@@ -350,6 +355,7 @@ final class Sweep
             \count($result->mcpCalls()),
             $this->verdictSymbol($verdict, $void),
             $verdict->hallucinated ? '  TRAP' : '',
+            $skills === [] ? '' : '  skills: ' . implode(', ', $skills),
         ));
 
         return new RunRecord(

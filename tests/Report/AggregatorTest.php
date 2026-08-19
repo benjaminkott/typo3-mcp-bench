@@ -237,6 +237,24 @@ final class AggregatorTest extends TestCase
         self::fail(sprintf('no arm %s in summary', $id));
     }
 
+    #[Test]
+    public function two_skills_started_through_the_same_tool_stay_two_rows(): void
+    {
+        $this->ledger([
+            $this->row(arm: 'h.m.full.t', passed: true, tools: [
+                ['name' => 'Skill', 'short_name' => 'typo3-extension-testing', 'skill' => 'typo3-extension-testing', 'output_bytes' => 50, 'failed' => false],
+                ['name' => 'Skill', 'short_name' => 'typo3-content-element-development', 'skill' => 'typo3-content-element-development', 'output_bytes' => 50, 'failed' => false],
+            ]),
+        ]);
+
+        $summary = (new Aggregator())->summarise($this->runHandle());
+        $skills = array_values(array_filter($summary['tools'], static fn (array $t): bool => $t['is_skill'] === true));
+
+        self::assertCount(2, $skills);
+        self::assertSame(1, $skills[0]['calls']);
+        self::assertFalse($skills[0]['is_mcp']);
+    }
+
     /**
      * @param list<array<string, mixed>> $tools
      *

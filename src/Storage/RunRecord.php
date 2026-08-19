@@ -114,6 +114,8 @@ final readonly class RunRecord
 
             'tool_calls' => \count($this->toolCalls),
             'mcp_calls' => \count($mcpCalls),
+            'skill_calls' => \count($this->result->skillCalls()),
+            'skills_used' => $this->result->skillsUsed(),
             'tool_output_bytes' => $this->result->toolOutputBytes(),
             'tools' => array_map(static fn (ToolCall $c): array => $c->toArray(), $this->toolCalls),
             'tool_counts' => $this->result->toolCounts(),

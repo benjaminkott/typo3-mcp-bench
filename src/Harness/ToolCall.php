@@ -18,6 +18,15 @@ namespace TYPO3\McpBench\Harness;
  * Deliberately generic — arguments are JSON-encoded and cut, with no knowledge
  * of what any particular tool's parameters mean, because that knowledge would
  * be a hand-maintained description of somebody else's tool.
+ *
+ * `skill` is the one exception to that generic treatment, and it earns it. A
+ * harness starts a skill through a single generic tool and answers with a
+ * short acknowledgement, while the skill's own text goes straight into the
+ * context — so the returned bytes say nothing about what happened and the
+ * skill's name is the only thing in the row that identifies what was loaded.
+ * It is lifted out at parse time rather than read back out of the preview,
+ * because the ledger groups on it and grouping must not depend on how a
+ * preview happened to be clipped.
  */
 final readonly class ToolCall
 {
@@ -28,6 +37,7 @@ final readonly class ToolCall
         public int $outputBytes = 0,
         public bool $failed = false,
         public string $input = '',
+        public ?string $skill = null,
     ) {}
 
     /**
@@ -87,6 +97,11 @@ final readonly class ToolCall
         return $this->server !== null;
     }
 
+    public function isSkill(): bool
+    {
+        return $this->skill !== null;
+    }
+
     /**
      * The tool's own name, without the namespacing a harness added.
      *
@@ -97,6 +112,12 @@ final readonly class ToolCall
      */
     public function shortName(): string
     {
+        // A skill call is reported under the skill it started, not under the
+        // generic tool that started it — otherwise every skill a package ships
+        // collapses into one row named after the mechanism.
+        if ($this->skill !== null) {
+            return $this->skill;
+        }
         if ($this->server === null) {
             return $this->name;
         }
@@ -114,6 +135,7 @@ final readonly class ToolCall
             'name' => $this->name,
             'short_name' => $this->shortName(),
             'server' => $this->server,
+            'skill' => $this->skill,
             'input_bytes' => $this->inputBytes,
             'input' => $this->input,
             'output_bytes' => $this->outputBytes,

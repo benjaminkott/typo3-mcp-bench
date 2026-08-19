@@ -12,11 +12,18 @@ import { bytes, percent } from '../format'
  *
  * Tool names belong to whoever wrote the server and are shown as they came
  * back. Nothing here is a list this repository maintains.
+ *
+ * Skills get their own table and no byte columns. A harness starts every skill
+ * through one generic tool and answers it with a short acknowledgement, putting
+ * the skill's own text into the context instead — so bytes returned reads as
+ * near zero for the most expensive thing a run can do, and showing it beside
+ * the servers would invite a comparison it cannot carry.
  */
 export function ToolLedger({ run }: { run: RunSummary }) {
     const mcpTools = run.tools.filter((tool) => tool.is_mcp)
-    if (mcpTools.length === 0) {
-        return <p className="empty">No MCP tool was called in this run.</p>
+    const skills = run.tools.filter((tool) => tool.is_skill)
+    if (mcpTools.length === 0 && skills.length === 0) {
+        return <p className="empty">No MCP tool and no skill was called in this run.</p>
     }
 
     const servers = new Map<string, ToolSummary[]>()
@@ -69,6 +76,44 @@ export function ToolLedger({ run }: { run: RunSummary }) {
                     </div>
                 </section>
             ))}
+            {skills.length > 0 && (
+                <section className="ledger-group">
+                    <h3>
+                        skills
+                        <span className="muted">
+                            {' '}
+                            · {skills.length} skill{skills.length === 1 ? '' : 's'} loaded ·{' '}
+                            {skills.reduce((total, skill) => total + skill.calls, 0)} calls
+                        </span>
+                    </h3>
+                    <div className="scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Skill</th>
+                                    <th className="num">Calls</th>
+                                    <th className="num">Runs</th>
+                                    <th className="num">Arms</th>
+                                    <th className="num">Success when used</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {skills.map((skill) => (
+                                    <tr key={`skill:${skill.skill}`}>
+                                        <td className="mono">{skill.short_name}</td>
+                                        <td className="num">{skill.calls}</td>
+                                        <td className="num">{skill.runs}</td>
+                                        <td className="num" title={skill.arms.join(', ')}>
+                                            {skill.arms.length}
+                                        </td>
+                                        <td className="num">{percent(skill.success_rate_when_used)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            )}
             <p className="note">
                 Only tools that fired. What a server offers and never uses is not in a run record — it is
                 observed by <code>bench mcp:inspect</code>, and its cost by <code>bench tax</code>, because a

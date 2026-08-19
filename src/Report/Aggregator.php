@@ -547,11 +547,18 @@ final readonly class Aggregator
                 if ($name === '') {
                     continue;
                 }
-                $tools[$name] ??= [
+                $skill = \is_string($tool['skill'] ?? null) ? (string)$tool['skill'] : null;
+                // A harness runs every skill through one generic tool, so the
+                // tool's name alone would pool a package's whole skill set into
+                // a single row and report it as one thing that fired often.
+                $key = $skill !== null ? $name . '#' . $skill : $name;
+                $tools[$key] ??= [
                     'name' => $name,
                     'short_name' => (string)($tool['short_name'] ?? $name),
                     'server' => $tool['server'] ?? null,
+                    'skill' => $skill,
                     'is_mcp' => ($tool['server'] ?? null) !== null,
+                    'is_skill' => $skill !== null,
                     'calls' => 0,
                     'failed_calls' => 0,
                     'output_bytes' => 0,
@@ -559,28 +566,28 @@ final readonly class Aggregator
                     'runs_passed' => 0,
                     'arms' => [],
                 ];
-                ++$tools[$name]['calls'];
-                $tools[$name]['output_bytes'] += (int)($tool['output_bytes'] ?? 0);
+                ++$tools[$key]['calls'];
+                $tools[$key]['output_bytes'] += (int)($tool['output_bytes'] ?? 0);
                 if (($tool['failed'] ?? false) === true) {
-                    ++$tools[$name]['failed_calls'];
+                    ++$tools[$key]['failed_calls'];
                 }
                 $arm = (string)($row['arm'] ?? '');
-                if (!\in_array($arm, $tools[$name]['arms'], true)) {
-                    $tools[$name]['arms'][] = $arm;
+                if (!\in_array($arm, $tools[$key]['arms'], true)) {
+                    $tools[$key]['arms'][] = $arm;
                 }
-                if (!isset($seenInRun[$name])) {
-                    $seenInRun[$name] = true;
-                    ++$tools[$name]['runs'];
+                if (!isset($seenInRun[$key])) {
+                    $seenInRun[$key] = true;
+                    ++$tools[$key]['runs'];
                     if (($row['passed'] ?? null) === true) {
-                        ++$tools[$name]['runs_passed'];
+                        ++$tools[$key]['runs_passed'];
                     }
                 }
             }
         }
 
-        foreach ($tools as $name => $tool) {
-            $tools[$name]['success_rate_when_used'] = Stats::rate($tool['runs_passed'], $tool['runs']);
-            $tools[$name]['mean_output_bytes'] = (int)round($tool['output_bytes'] / $tool['calls']);
+        foreach ($tools as $key => $tool) {
+            $tools[$key]['success_rate_when_used'] = Stats::rate($tool['runs_passed'], $tool['runs']);
+            $tools[$key]['mean_output_bytes'] = (int)round($tool['output_bytes'] / $tool['calls']);
         }
 
         uasort($tools, static fn (array $a, array $b): int => $b['calls'] <=> $a['calls']);

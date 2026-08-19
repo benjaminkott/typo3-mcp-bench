@@ -41,6 +41,25 @@ final readonly class AgentResult
         ));
     }
 
+    /** @return list<ToolCall> */
+    public function skillCalls(): array
+    {
+        return array_values(array_filter($this->toolCalls, static fn (ToolCall $c): bool => $c->isSkill()));
+    }
+
+    /**
+     * The skills this run loaded, in the order it loaded them, repeats included.
+     *
+     * A repeat is a fact about the run rather than noise: a skill loaded twice
+     * was paid for twice, and collapsing the list would hide that.
+     *
+     * @return list<string>
+     */
+    public function skillsUsed(): array
+    {
+        return array_map(static fn (ToolCall $c): string => (string)$c->skill, $this->skillCalls());
+    }
+
     public function toolOutputBytes(): int
     {
         return array_sum(array_map(static fn (ToolCall $c): int => $c->outputBytes, $this->toolCalls));

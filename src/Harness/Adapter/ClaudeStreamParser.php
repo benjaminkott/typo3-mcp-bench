@@ -29,7 +29,7 @@ final readonly class ClaudeStreamParser
             return new ParsedStream('', [], new Usage(), 0, error: 'no stream file');
         }
 
-        /** @var array<string, array{name: string, input_bytes: int, input: string}> $pendingCalls */
+        /** @var array<string, array{name: string, input_bytes: int, input: string, skill: string|null}> $pendingCalls */
         $pendingCalls = [];
         /** @var list<ToolCall> $toolCalls */
         $toolCalls = [];
@@ -68,6 +68,7 @@ final readonly class ClaudeStreamParser
                                 'name' => (string)($block['name'] ?? ''),
                                 'input_bytes' => \strlen(json_encode($block['input'] ?? []) ?: ''),
                                 'input' => ToolCall::preview($block['input'] ?? null),
+                                'skill' => self::skillFrom((string)($block['name'] ?? ''), $block['input'] ?? null),
                             ];
                         }
                     }
@@ -92,6 +93,7 @@ final readonly class ClaudeStreamParser
                             outputBytes: \strlen(self::flatten($block['content'] ?? '')),
                             failed: (bool)($block['is_error'] ?? false),
                             input: $call['input'],
+                            skill: $call['skill'],
                         );
                     }
                     break;
@@ -119,6 +121,7 @@ final readonly class ClaudeStreamParser
                 outputBytes: 0,
                 failed: true,
                 input: $call['input'],
+                skill: $call['skill'],
             );
         }
 
@@ -130,6 +133,25 @@ final readonly class ClaudeStreamParser
             durationMs: $durationMs,
             error: $error,
         );
+    }
+
+    /**
+     * The skill a call started, for the one tool that starts one.
+     *
+     * Claude Code runs every skill through a single `Skill` tool and answers it
+     * with a fifty-byte acknowledgement; the skill's own text is injected into
+     * the context instead of being returned. Nothing else in the call says
+     * which skill that was, so it is read off the arguments here — the only
+     * point where they are still whole.
+     */
+    private static function skillFrom(string $name, mixed $input): ?string
+    {
+        if ($name !== 'Skill' || !\is_array($input)) {
+            return null;
+        }
+        $skill = $input['skill'] ?? null;
+
+        return \is_string($skill) && $skill !== '' ? $skill : null;
     }
 
     private static function usageFrom(mixed $usage, float $costUsd = 0.0): Usage

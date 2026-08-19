@@ -85,6 +85,7 @@ final class ReportCommand extends BenchCommand
         $this->claimTable($summary);
         $this->perCase($summary);
         $this->toolLedger($summary);
+        $this->skillLedger($summary);
         $this->contextTax($summary);
         $this->voids($summary);
 
@@ -364,6 +365,41 @@ final class ReportCommand extends BenchCommand
             }
             $this->io->table(['tool', 'calls', 'runs', 'arms', 'success when used', 'bytes total', 'bytes/call'], $rows);
         }
+    }
+
+    /**
+     * The skills that were actually loaded.
+     *
+     * Its own table rather than a section of the tool ledger, and the reason is
+     * the missing column: a skill answers its call with a short acknowledgement
+     * and puts its text into the context directly, so bytes returned is near
+     * zero for the most expensive thing a run can do. Printing it beside the
+     * MCP tools would invite exactly the comparison it cannot support.
+     *
+     * @param array<string, mixed> $summary
+     */
+    private function skillLedger(array $summary): void
+    {
+        $skills = array_values(array_filter(
+            (array)$summary['tools'],
+            static fn (array $t): bool => ($t['is_skill'] ?? false) === true,
+        ));
+        if ($skills === []) {
+            return;
+        }
+
+        $this->io->section('Skills that fired');
+        $rows = [];
+        foreach ($skills as $skill) {
+            $rows[] = [
+                $skill['short_name'],
+                (string)$skill['calls'],
+                (string)$skill['runs'],
+                (string)\count((array)$skill['arms']),
+                $this->formatRate($skill['success_rate_when_used']),
+            ];
+        }
+        $this->io->table(['skill', 'calls', 'runs', 'arms', 'success when used'], $rows);
     }
 
     /** @param array<string, mixed> $summary */
