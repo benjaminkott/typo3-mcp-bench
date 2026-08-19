@@ -108,5 +108,6 @@ measurement history, and a suite report has to walk everything in it.
 | `bench.yaml` | the experiment definition; read it first |
 | `docs/architecture.md` | the invariants and why each one exists |
 | `docs/case-format.md` | how a case is written |
+| `docs/adding-a-run.md` | how a run is measured and joins a suite |
 | `docs/adding-a-harness.md` | how an agent CLI is wired in |
 | `fixtures/riverside_site/README.md` | the world the questions are asked about |

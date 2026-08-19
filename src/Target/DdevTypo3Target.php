@@ -145,9 +145,13 @@ final readonly class DdevTypo3Target implements Target
         }
         foreach ($this->subjects as $subject) {
             if (!is_dir($this->masterDirectory($subject->name))) {
+                // `target:setup --recreate` would also produce it, at the price
+                // of rebuilding TYPO3 and every other subject's master — which
+                // changes what the arms already recorded against them compare to.
                 return sprintf(
-                    'target %s has no master for subject "%s" — run `bench target:setup %s --recreate`',
+                    'target %s has no master for subject "%s" — run `bench subject:build %s --target %s`',
                     $this->name,
+                    $subject->name,
                     $subject->name,
                     $this->name,
                 );

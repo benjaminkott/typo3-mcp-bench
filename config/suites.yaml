@@ -16,9 +16,10 @@
 suites:
   full:
     description: >
-      Every case. This is what a submitted result is expected to answer — a
-      partial suite still pools, but its rows cover fewer questions than the
-      table around them and the manifest says so.
+      Every case. This is what a submitted result answers. A run narrowed with
+      `--case` asks a different set of questions, so it fingerprints as a
+      different experiment and lands in a table of its own — which is what makes
+      that flag a debugging tool rather than a way to submit half a suite.
     cases: []
 
   lookup:

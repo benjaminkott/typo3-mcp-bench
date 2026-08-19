@@ -167,6 +167,8 @@ out without editing it.
 - [docs/architecture.md](docs/architecture.md) — how the pieces fit, and which
   invariants the design exists to protect
 - [docs/case-format.md](docs/case-format.md) — writing a case
+- [docs/adding-a-run.md](docs/adding-a-run.md) — measuring an arm and having its
+  rows land in the right suite
 - [docs/adding-a-harness.md](docs/adding-a-harness.md) — supporting another agent CLI
 
 ## Predecessor
