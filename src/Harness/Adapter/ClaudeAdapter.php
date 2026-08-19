@@ -135,7 +135,10 @@ final readonly class ClaudeAdapter implements HarnessAdapter
         $command[] = $request->prompt;
 
         $result = $this->runner->run(
-            command: $command,
+            // In its own PID namespace where the machine has them: a `ps` from
+            // inside otherwise reads the sweep's command line, and that names
+            // every arm of the comparison.
+            command: Sandbox::wrap($command),
             workingDirectory: $request->workspace,
             env: [...$request->sandbox->env, ...$harness->env],
             timeoutSeconds: $request->timeoutSeconds,

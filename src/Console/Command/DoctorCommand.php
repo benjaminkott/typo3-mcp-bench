@@ -9,6 +9,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use TYPO3\McpBench\Console\BenchCommand;
+use TYPO3\McpBench\Sandbox\Sandbox;
 use TYPO3\McpBench\Support\BenchException;
 
 /**
@@ -105,9 +106,15 @@ final class DoctorCommand extends BenchCommand
 
         $this->io->section('Containment');
         $this->io->writeln(sprintf(
-            ' Agent processes run with HOME, XDG_* and TMPDIR inside %s.',
+            ' Agent processes run with HOME, XDG_* and TMPDIR inside %s, under a name that says nothing.',
             $this->bench->paths->session(),
         ));
+        $this->io->writeln(Sandbox::isolatesProcesses()
+            ? ' They run in a private PID namespace: a `ps` from inside sees only the agent.'
+            : ' <comment>They share this machine\'s process table. A `ps` from inside reads the sweep\'s'
+                . ' own command line, which names every arm — and any other work running from this'
+                . ' checkout. Enable unprivileged user namespaces, or read results from this machine'
+                . ' knowing the agents could see they were being measured.</comment>');
         foreach ($config->harnesses as $harness) {
             $sandbox = $harness->sandbox;
             $this->io->writeln(sprintf(

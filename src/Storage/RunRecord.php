@@ -78,6 +78,14 @@ final readonly class RunRecord
          * rows are loaded to draw one table, and none of them need this.
          */
         public ?string $callsFile = null,
+        /**
+         * The sandbox directory this attempt ran in.
+         *
+         * Its name says nothing, on purpose — the agent reads it as `$HOME` and
+         * a name would tell it which arm it is. The mapping lives here instead,
+         * where only the benchmark reads it, so a failure is still findable.
+         */
+        public string $sandboxDirectory = '',
     ) {}
 
     /** @return array<string, mixed> */
@@ -137,6 +145,7 @@ final readonly class RunRecord
             'workspace_changes' => $this->workspaceChanges,
             'diff_file' => $this->diffFile !== null ? basename($this->diffFile) : null,
             'calls_file' => $this->callsFile !== null ? basename($this->callsFile) : null,
+            'sandbox_dir' => $this->sandboxDirectory,
 
             'response_file' => basename($this->responseFile),
             'stream_file' => $this->streamFile !== null ? basename($this->streamFile) : null,

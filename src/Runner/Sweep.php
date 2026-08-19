@@ -377,6 +377,7 @@ final class Sweep
             workspaceChanges: $changed,
             diffFile: $diffFile,
             callsFile: $callsFile,
+            sandboxDirectory: $sandbox->directory,
             subjectVersion: $this->subjectVersion($arm),
             runId: $run->id,
             startedAt: $startedAt,

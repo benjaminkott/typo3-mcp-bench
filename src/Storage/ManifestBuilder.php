@@ -12,6 +12,7 @@ use TYPO3\McpBench\Sandbox\ProcessRunner;
 use TYPO3\McpBench\Support\BenchException;
 use TYPO3\McpBench\Support\Paths;
 use TYPO3\McpBench\Target\TargetFactory;
+use TYPO3\McpBench\Sandbox\Sandbox;
 
 /**
  * Records what was measured, in enough detail to explain a difference later.
@@ -81,6 +82,11 @@ final readonly class ManifestBuilder
                 'php' => \PHP_VERSION,
                 'os' => php_uname('s') . ' ' . php_uname('r'),
                 'hostname' => gethostname() ?: null,
+                // Whether an agent could read the machine's process table, and
+                // through it the sweep's own command line. A result that cannot
+                // say whether its agents knew they were being measured is worth
+                // less than one that says they could.
+                'isolated_processes' => Sandbox::isolatesProcesses(),
             ],
             // Last, and the first thing a reviewer should read: what has to be
             // equal before these rows may join anyone else's.
