@@ -23,6 +23,20 @@
 # that split answers a question about one package's internals rather than the
 # question this benchmark asks: does installing this thing help, or not.
 #
+# Each subject becomes an arm by itself: the catalogue derives a provision of
+# the same name. There is nothing to write for it, because there would be
+# nothing in it — every entry would read `subject: <its own name>`.
+#
+# It also derives `control`, which is not an installation and has no subject.
+# That is the whole of it: the arm defined by nothing having been installed. It
+# carries a name only because the matrix has to be able to ask for it and every
+# ledger row has to be able to say which arm it belongs to.
+#
+# Writing a `provisions:` block by hand is still possible, and is how an arm
+# gets assembled out of MCP servers and skill sets directly rather than out of
+# a package. For the ordinary question — does installing this thing help — the
+# subject is the whole declaration.
+#
 # `bench subject:list` shows what is defined; `bench subject:inspect <name>`
 # installs one and reports what it actually produced.
 
@@ -38,7 +52,11 @@ subjects:
     install: [vendor/bin/typo3-dev-companion, install, "--agent=${harness}"]
 
   ai-mate:
-    description: konradmichalik/typo3-ai-mate — symfony/ai-mate wired up for TYPO3
+    description: >
+      konradmichalik/typo3-ai-mate — symfony/ai-mate wired up for TYPO3. Its
+      installer writes `.mcp.json`, which Claude Code reads and opencode does
+      not, so under opencode the arm voids rather than quietly measuring an
+      agent that was never connected to the server.
     source:
       package: konradmichalik/typo3-ai-mate
       # 0.3.0 is the newest release. Pinned to the minor rather than left open:
@@ -49,7 +67,9 @@ subjects:
     install: [vendor/bin/typo3, typo3-ai-mate:install]
 
   dev-mcp:
-    description: balatd/typo3-dev-mcp
+    description: >
+      balatd/typo3-dev-mcp. Same caveat as ai-mate — its installer also writes
+      `.mcp.json`.
     source:
       package: balatd/typo3-dev-mcp
       # Alpha releases only, so the stability flag is part of the constraint.

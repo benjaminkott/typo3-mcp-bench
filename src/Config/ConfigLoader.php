@@ -141,6 +141,7 @@ final readonly class ConfigLoader
         foreach ($root->children('provisions') as $name => $def) {
             $provisions[$name] = ProvisionConfig::fromDefinition($name, $def);
         }
+        $provisions = $this->withDerivedProvisions($provisions, $subjects);
         $targets = [];
         foreach ($root->children('targets') as $name => $def) {
             $targets[$name] = TargetConfig::fromDefinition($name, $def);
@@ -163,6 +164,58 @@ final readonly class ConfigLoader
         $this->assertReferencesResolve($config);
 
         return $config;
+    }
+
+    /**
+     * A provision per subject, and the control, without anyone writing them.
+     *
+     * A provision is what an arm is equipped with, and a subject is a tool. In
+     * practice one is the other: every entry would read `subject: <its own
+     * name>`, which is a block of configuration that carries no decision. So
+     * the catalogue derives them, and `subjects:` is the only place a tool is
+     * declared.
+     *
+     * The concept stays because two things still need it. `control` is a
+     * provision and not a subject — the arm defined by having nothing. And a
+     * provision can still be written out by hand to name MCP servers, skill
+     * sets or instruction files directly, which is how an arm gets assembled
+     * from parts rather than from a package. Neither is worth making everyone
+     * restate for the ordinary case.
+     *
+     * An explicitly written provision always wins over a derived one.
+     *
+     * @param array<string, ProvisionConfig> $provisions
+     * @param array<string, SubjectConfig>   $subjects
+     *
+     * @return array<string, ProvisionConfig>
+     */
+    private function withDerivedProvisions(array $provisions, array $subjects): array
+    {
+        // Keyed on the name, not on `isControl()`. Any hand-written provision
+        // that happens to be empty answers true to that — and would then
+        // silently suppress the control arm, leaving the matrix referring to a
+        // name nothing defines.
+        if (!isset($provisions['control'])) {
+            $provisions = [
+                'control' => new ProvisionConfig(
+                    name: 'control',
+                    description: 'No tool installed. The floor every other arm is measured against.',
+                ),
+                ...$provisions,
+            ];
+        }
+
+        foreach ($subjects as $name => $subject) {
+            if (!isset($provisions[$name])) {
+                $provisions[$name] = new ProvisionConfig(
+                    name: $name,
+                    subject: $name,
+                    description: $subject->description,
+                );
+            }
+        }
+
+        return $provisions;
     }
 
     /**

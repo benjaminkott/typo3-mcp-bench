@@ -124,6 +124,46 @@ final class ConfigLoaderTest extends TestCase
             YAML);
     }
 
+    #[Test]
+    public function a_subject_becomes_an_arm_without_a_provision_being_written(): void
+    {
+        $config = $this->load(<<<'YAML'
+            subjects:
+              some-tool:
+                source: {package: vendor/some-tool, version: '^1'}
+                install: [bin/install]
+                description: A tool
+            matrix:
+              provision: [control, some-tool]
+            YAML);
+
+        // Every provision would otherwise read `subject: <its own name>`, which
+        // is configuration carrying no decision.
+        self::assertSame('some-tool', $config->provision('some-tool')->subject);
+        self::assertSame('A tool', $config->provision('some-tool')->description);
+        self::assertTrue($config->provision('control')->isControl());
+    }
+
+    #[Test]
+    public function a_written_provision_wins_over_the_derived_one(): void
+    {
+        $config = $this->load(<<<'YAML'
+            subjects:
+              some-tool:
+                source: {package: vendor/some-tool, version: '^1'}
+            provisions:
+              some-tool:
+                description: assembled by hand
+            matrix:
+              provision: [some-tool]
+            YAML);
+
+        self::assertNull($config->provision('some-tool')->subject);
+        // A hand-written provision that happens to be empty answers true to
+        // isControl(), and must not thereby swallow the control arm.
+        self::assertArrayHasKey('control', $config->provisions);
+    }
+
     private function load(string $yaml): \TYPO3\McpBench\Config\BenchConfig
     {
         Fs::write($this->root . '/bench.yaml', $yaml);

@@ -28,7 +28,6 @@ imports:
   - config/harnesses.yaml
   - config/models.yaml
   - config/subjects.yaml
-  - config/provisions.yaml
   - config/targets.yaml
 
 # ---------------------------------------------------------------------- matrix
