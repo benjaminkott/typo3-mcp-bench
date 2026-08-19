@@ -135,8 +135,48 @@ final class ReportCommand extends BenchCommand
 
         $this->refuseDisagreeingModels($pool);
         $this->refuseDisagreeingSubjects($pool);
+        $this->refuseDisagreeingJudges($pool);
 
         return $pool;
+    }
+
+    /**
+     * One judge for the whole pool.
+     *
+     * Unlike a model or a subject, the judge is not an axis anyone is meant to
+     * vary — it is the instrument that reads the answers a checker cannot. Two
+     * contributors grading the same diagnosis case with a flash model and a
+     * frontier one produce a difference in the table that belongs to neither
+     * arm, and the arm ids are identical, so nothing else would flag it.
+     *
+     * @param list<RunHandle> $pool
+     */
+    private function refuseDisagreeingJudges(array $pool): void
+    {
+        $seen = [];
+        foreach ($pool as $run) {
+            $judge = (array)($run->manifest()['judge'] ?? []);
+            if ($judge === [] || ($judge['enabled'] ?? true) === false) {
+                // A run with nothing judge-graded in it carries no verdict that
+                // could disagree, and refusing it would block pooling a sweep of
+                // pure lookup cases with anyone at all.
+                continue;
+            }
+            $seen[Fingerprint::digestOf($judge)][] = $run->id;
+        }
+
+        if (\count($seen) < 2) {
+            return;
+        }
+        $where = [];
+        foreach ($seen as $digest => $runIds) {
+            $where[] = sprintf('%s in %s', $digest, implode(', ', $runIds));
+        }
+        throw new BenchException(sprintf(
+            "the pool was graded by more than one judge, so its verdicts are not one measurement:\n  %s\n"
+            . '  Agree on `judge.model` before submitting — a judge is the instrument, not an axis.',
+            implode("\n  ", $where),
+        ));
     }
 
     /**

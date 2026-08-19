@@ -62,6 +62,7 @@ final readonly class ManifestBuilder
             'targets' => $targets,
             'harness_versions' => $this->harnessVersions($plan),
             'harness_policy' => $this->harnessPolicy($plan),
+            'judge' => $this->judge(),
             'host' => [
                 'php' => \PHP_VERSION,
                 'os' => php_uname('s') . ' ' . php_uname('r'),
@@ -282,6 +283,36 @@ final readonly class ManifestBuilder
         }
 
         return $out;
+    }
+
+    /**
+     * Who graded the answers a checker cannot grade.
+     *
+     * A judge is a measuring instrument, so a result has to name it. Two
+     * contributors whose rows are otherwise poolable can disagree about a
+     * diagnosis case purely because one graded with a flash model and the other
+     * with a frontier one, and nothing else in the manifest would say so.
+     *
+     * @return array<string, mixed>
+     */
+    private function judge(): array
+    {
+        $judge = $this->config->judge;
+        if (!$judge->enabled) {
+            return ['enabled' => false];
+        }
+
+        $name = $judge->model ?? array_key_first($this->config->models);
+        $model = $name !== null ? $this->config->models[$name] ?? null : null;
+
+        return [
+            'enabled' => true,
+            'model' => $name,
+            'model_id' => $model?->id,
+            'variant' => $model?->variant,
+            'effort' => $model?->effort,
+            'harness' => $judge->harness ?? $model?->harnesses[0] ?? array_key_first($this->config->harnesses),
+        ];
     }
 
     /**
