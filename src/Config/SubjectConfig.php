@@ -30,6 +30,8 @@ final readonly class SubjectConfig
 {
     /**
      * @param string|null   $path       local checkout: mounted into the target and added as a Composer path repository
+     * @param string|null   $git        repository cloned into var/checkouts and then used as a checkout
+     * @param string|null   $ref        branch, tag or commit to check out; the default branch when absent
      * @param string|null   $package    Composer package name, for a subject that is published
      * @param list<string>  $require    explicit constraints; derived from `path`/`package` when empty
      * @param list<string>  $install    argv run inside the target per arm; `${harness}` is bound to the arm's harness
@@ -39,6 +41,8 @@ final readonly class SubjectConfig
     public function __construct(
         public string $name,
         public ?string $path = null,
+        public ?string $git = null,
+        public ?string $ref = null,
         public ?string $package = null,
         public string $version = '*',
         public bool $dev = false,
@@ -56,18 +60,32 @@ final readonly class SubjectConfig
         $def->rejectUnknownKeys(['source', 'control', 'require', 'install', 'install_env', 'artefacts', 'version_ref', 'description']);
 
         $source = $def->child('source');
-        $source->rejectUnknownKeys(['path', 'package', 'version', 'dev']);
+        $source->rejectUnknownKeys(['path', 'git', 'ref', 'package', 'version', 'dev']);
 
         $path = $source->stringOrNull('path');
+        $git = $source->stringOrNull('git');
         $package = $source->stringOrNull('package');
+
+        $origins = array_filter(['path' => $path, 'git' => $git, 'package' => $package]);
+        if (\count($origins) > 1) {
+            throw new BenchException(sprintf(
+                'subject "%s": source names %s. A subject has one origin, or a run cannot say'
+                . ' which of them it measured.',
+                $name,
+                implode(' and ', array_keys($origins)),
+            ));
+        }
+        if ($git === null && $source->has('ref')) {
+            throw new BenchException(sprintf('subject "%s": `ref:` only means something next to `git:`.', $name));
+        }
 
         // `control: true` says outright what an empty source would otherwise
         // only imply. Both spellings are accepted and they must agree: a
         // subject with something to install is not the arm defined by having
         // nothing, whatever it calls itself.
-        $control = $def->bool('control', $path === null && $package === null);
+        $control = $def->bool('control', $origins === []);
 
-        if ($control && ($path !== null || $package !== null)) {
+        if ($control && $origins !== []) {
             throw new BenchException(sprintf(
                 'subject "%s" is marked `control: true` but has a source to install.'
                 . ' The control is the arm with nothing installed; an arm that installs a package'
@@ -75,7 +93,7 @@ final readonly class SubjectConfig
                 $name,
             ));
         }
-        if (!$control && $path === null && $package === null) {
+        if (!$control && $origins === []) {
             throw new BenchException(sprintf(
                 'subject "%s" has no `source:`. Give it `path:` or `package:`,'
                 . ' or mark it `control: true` if it is meant to install nothing.',
@@ -88,19 +106,17 @@ final readonly class SubjectConfig
                 $name,
             ));
         }
-        if ($path !== null && $package !== null) {
-            throw new BenchException(sprintf(
-                'subject "%s": source names both `path:` and `package:`. A subject has one origin,'
-                . ' or a run cannot say which of the two it measured.',
-                $name,
-            ));
-        }
-
         return new self(
             name: $name,
             path: $path,
+            git: $git,
+            ref: $source->stringOrNull('ref'),
             package: $package,
-            version: $source->string('version', $path !== null ? '*@dev' : '*'),
+            // A checkout — declared or cloned — is required as a dev version,
+            // because a working tree carries no release tag. `$path` is still
+            // empty for a `git:` subject at this point: the loader fills it in
+            // once it knows where the clone will live.
+            version: $source->string('version', $path !== null || $git !== null ? '*@dev' : '*'),
             dev: $source->bool('dev', false),
             require: $def->stringList('require'),
             install: $def->stringList('install'),
@@ -129,6 +145,25 @@ final readonly class SubjectConfig
     public function isControl(): bool
     {
         return $this->control;
+    }
+
+    /**
+     * A repository is a checkout that does not exist yet.
+     *
+     * `git:` resolves to `path:` — cloned into var/checkouts, checked out at
+     * `ref`, then mounted and required exactly as a hand-cloned one would be.
+     * Everything downstream stays one code path, and the commit lands in the
+     * manifest the same way.
+     *
+     * The two spellings answer different questions. `path:` measures the
+     * working tree in front of you, which is what you want while developing the
+     * thing. `git:` measures a named commit, which is what a result submitted
+     * to someone else has to be able to claim — a colleague cannot reproduce a
+     * number that came from a directory on your machine.
+     */
+    public function needsCheckout(): bool
+    {
+        return $this->git !== null;
     }
 
     /** Where DDEV mounts the checkout, so the container can see a path repository. */

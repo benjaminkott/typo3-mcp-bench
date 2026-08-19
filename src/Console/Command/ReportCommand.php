@@ -134,6 +134,7 @@ final class ReportCommand extends BenchCommand
         }
 
         $this->refuseDisagreeingModels($pool);
+        $this->refuseDisagreeingSubjects($pool);
 
         return $pool;
     }
@@ -176,6 +177,49 @@ final class ReportCommand extends BenchCommand
                 "model \"%s\" is defined differently across the pool, so its rows are not one arm:\n  %s\n"
                 . '  Reasoning budget lives outside the arm id — check `variant`/`effort` and the model id,'
                 . ' and give the two settings two names.',
+                $name,
+                implode("\n  ", $where),
+            ));
+        }
+    }
+
+    /**
+     * The same subject name must mean the same revision everywhere in a pool.
+     *
+     * The counterpart of the model check, and the more likely mistake: a tool
+     * under active development moves weekly, so two people measuring
+     * `dev-companion` a fortnight apart are measuring two pieces of software.
+     * The arm id carries the name and not the revision, so those rows merge
+     * without complaint and the median covers both.
+     *
+     * Comparing two revisions is a good question — it just needs two names.
+     * Declare them as separate subjects with separate refs and they become
+     * separate arms, which is what puts them side by side in the table.
+     *
+     * @param list<RunHandle> $pool
+     */
+    private function refuseDisagreeingSubjects(array $pool): void
+    {
+        $seen = [];
+        foreach ($pool as $run) {
+            foreach ((array)($run->manifest()['subjects'] ?? []) as $name => $definition) {
+                $version = (string)(((array)$definition)['version'] ?? '');
+                $seen[(string)$name][$version][] = $run->id;
+            }
+        }
+
+        foreach ($seen as $name => $versions) {
+            if (\count($versions) < 2) {
+                continue;
+            }
+            $where = [];
+            foreach ($versions as $version => $runIds) {
+                $where[] = sprintf('%s in %s', $version === '' ? '(unrecorded)' : $version, implode(', ', $runIds));
+            }
+            throw new BenchException(sprintf(
+                "subject \"%s\" was a different revision in different runs, so its rows are not one arm:\n  %s\n"
+                . '  To compare two revisions, declare them as two subjects with two names —'
+                . ' that is what makes them two arms in the same table.',
                 $name,
                 implode("\n  ", $where),
             ));

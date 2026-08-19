@@ -19,6 +19,7 @@ use TYPO3\McpBench\Runner\Sweep;
 use TYPO3\McpBench\Storage\BaselineStore;
 use TYPO3\McpBench\Storage\RunStore;
 use TYPO3\McpBench\Support\Paths;
+use TYPO3\McpBench\Config\SubjectCheckouts;
 use TYPO3\McpBench\Config\SubjectVersions;
 use TYPO3\McpBench\Target\TargetFactory;
 
@@ -59,6 +60,11 @@ final class Bench
     public function adapters(): AdapterRegistry
     {
         return new AdapterRegistry();
+    }
+
+    public function subjectCheckouts(): SubjectCheckouts
+    {
+        return new SubjectCheckouts($this->paths);
     }
 
     /** Shared, so the manifest and every ledger row report the same revision. */

@@ -51,12 +51,35 @@ subjects:
   dev-companion:
     description: TYPO3/dev-companion — knowledge and project-fact lookup
     source:
-      # A checkout rather than a release: mounted read-only into the container
-      # and added as a Composer path repository. The commit is stamped into
-      # every run manifest, so a result belongs to a revision of the server
-      # rather than to the server in general.
-      path: ${DEV_COMPANION_REPO}
+      # A repository and a ref, not a directory on one machine. The package is
+      # registered on Packagist with no versions published, so it cannot simply
+      # be required; `git:` clones it into var/checkouts and from there it is a
+      # path subject like any other.
+      #
+      # The ref is what makes a submitted result mean something. A number
+      # measured against "whatever was in my working tree that afternoon" is not
+      # one a colleague can reproduce or argue with.
+      #
+      # To measure your own working tree instead, override the source in
+      # bench.local.yaml with `path:` — that is the right tool while developing
+      # the thing, and the wrong one for a result anyone else will read.
+      git: https://github.com/TYPO3/dev-companion
+      ref: main
     install: [vendor/bin/typo3-dev-companion, install, "--agent=${harness}"]
+
+  # Two refs of the same tool are two subjects, and that is how they get
+  # compared. The name is what separates them: an arm id is
+  # harness.model.provision.target, so two refs under one name pool into a
+  # single arm and their medians average two different pieces of software.
+  # `bench report --pool` refuses that, but naming them apart is what makes the
+  # comparison possible in the first place.
+  #
+  # dev-companion@1.0:
+  #   description: The released server, for comparison against main.
+  #   source:
+  #     git: https://github.com/TYPO3/dev-companion
+  #     ref: v1.0.0
+  #   install: [vendor/bin/typo3-dev-companion, install, "--agent=${harness}"]
 
   ai-mate:
     description: >

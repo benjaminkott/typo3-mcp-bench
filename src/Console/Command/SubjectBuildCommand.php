@@ -50,6 +50,9 @@ final class SubjectBuildCommand extends BenchCommand
         }
 
         $targetName = (string)($input->getOption('target') ?? '') ?: $config->matrix->firstTarget(array_keys($config->targets));
+        $this->bench->subjectCheckouts()->ensure($subjects, function (string $message): void {
+            $this->io->writeln(' ==> ' . $message);
+        });
         $target = $this->bench->targets()->create($config->target($targetName), $subjects);
 
         $this->io->section(sprintf('%s in %s', implode(', ', $names), $targetName));

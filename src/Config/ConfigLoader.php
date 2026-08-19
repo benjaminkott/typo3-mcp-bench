@@ -123,9 +123,18 @@ final readonly class ConfigLoader
             // Resolved so `..` segments never reach a mount point or a
             // manifest, but not contained: the benchmark mounts it read-only
             // and never writes to it.
+            // A repository resolves to the checkout it will be fetched into, so
+            // everything downstream sees a plain path subject. Fetching happens
+            // in SubjectCheckouts; nothing here touches the network.
+            $path = $subject->needsCheckout()
+                ? (new SubjectCheckouts($this->paths))->directoryFor($subject->name)
+                : ($subject->path !== null ? $this->paths->external($subject->path) : null);
+
             $subjects[$name] = new SubjectConfig(
                 name: $subject->name,
-                path: $subject->path !== null ? $this->paths->external($subject->path) : null,
+                path: $path,
+                git: $subject->git,
+                ref: $subject->ref,
                 package: $subject->package,
                 version: $subject->version,
                 dev: $subject->dev,
@@ -133,7 +142,9 @@ final readonly class ConfigLoader
                 install: $subject->install,
                 installEnv: $subject->installEnv,
                 artefacts: $subject->artefacts,
-                versionRef: $subject->versionRef !== null ? $this->paths->external($subject->versionRef) : null,
+                versionRef: $subject->needsCheckout()
+                    ? $path
+                    : ($subject->versionRef !== null ? $this->paths->external($subject->versionRef) : null),
                 description: $subject->description,
                 control: $subject->control,
             );

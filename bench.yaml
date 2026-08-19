@@ -12,9 +12,12 @@
 version: 1
 
 vars:
-  # The checkout under test. The one path outside this repository; mounted
-  # read-only wherever it is used.
-  DEV_COMPANION_REPO: ${bench_root}/../typo3-cms-mcp
+  # Nothing machine-specific is needed here any more: every subject names a
+  # repository and a ref, or a published package. A path to a working tree
+  # belongs in bench.local.yaml, which is not committed — see config/subjects.yaml.
+  #
+  # ${bench_root} and ${bench_var} are built in and always available.
+  {}
 
 # What can be run, split out of what this run does. Each file below is the
 # catalogue for one axis; this file picks from them and is the only place that
