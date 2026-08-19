@@ -657,6 +657,24 @@ tbody tr:last-child td {
 }
 
 /*
+ * What was asked, and what it is graded on: two columns, because they are two
+ * different things about the same case and stacking made the second read as a
+ * further paragraph of the first.
+ */
+.ask {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 16px 40px;
+    align-items: start;
+}
+
+@media (max-width: 900px) {
+    .ask {
+        grid-template-columns: 1fr;
+    }
+}
+
+/*
  * The question is quoted, not panelled. Two stacked boxes of the same colour
  * read as one box with a seam through it, and half a page of empty background
  * beside a panel makes the panel look like it failed to load. A rule and a
@@ -668,27 +686,16 @@ tbody tr:last-child td {
     border-left: 3px solid var(--accent);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    max-width: 80ch;
     font-size: 16px;
     line-height: 1.6;
 }
 
 /* Written for whoever reviews the case, never for the agent. */
 .aside {
-    margin: 14px 0 0;
-    max-width: 80ch;
+    margin: 0 0 12px;
     font-size: 13px;
     color: var(--text-muted);
     line-height: 1.55;
-}
-
-.aside-label {
-    display: block;
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin-bottom: 2px;
 }
 
 .hint {

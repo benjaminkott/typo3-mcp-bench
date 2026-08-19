@@ -102,23 +102,34 @@ export function CaseDetail({
                 </p>
             </section>
 
-            <section>
-                <h2>The question</h2>
-                {manifestCase?.prompt ? (
-                    <blockquote className="question">{manifestCase.prompt.trim()}</blockquote>
-                ) : (
-                    <p className="empty">
-                        This run was recorded before prompts were written into the manifest. The wording is in{' '}
-                        <code>cases/{benchCase?.family ?? '…'}/{caseId}.yaml</code> at the commit it ran against.
-                    </p>
-                )}
-                {/* The note is written for whoever reviews the case, not for the
-                    agent, and it read as a second paragraph of the question. */}
-                {manifestCase?.notes && (
-                    <p className="aside">
-                        <span className="aside-label">About this case</span>
-                        {manifestCase.notes.trim()}
-                    </p>
+            {/* Side by side, because they are two different things about the
+                same case: the words that were sent, and the terms they are
+                graded on. Stacked, the second read as a further paragraph of
+                the first — and neither used the width the page has. */}
+            <section className="ask">
+                <div>
+                    <h2>The question</h2>
+                    {manifestCase?.prompt ? (
+                        <blockquote className="question">{manifestCase.prompt.trim()}</blockquote>
+                    ) : (
+                        <p className="empty">
+                            This run was recorded before prompts were written into the manifest. The wording is
+                            in <code>cases/{benchCase?.family ?? '…'}/{caseId}.yaml</code> at the commit it ran
+                            against.
+                        </p>
+                    )}
+                </div>
+
+                {(manifestCase?.notes || manifestCase?.judge_rubric) && (
+                    <div>
+                        <h2>How it is graded</h2>
+                        {manifestCase.notes && <p className="aside">{manifestCase.notes.trim()}</p>}
+                        {manifestCase.judge_rubric && (
+                            <Fold label="Rubric the judge applied">
+                                <p className="prose">{manifestCase.judge_rubric.trim()}</p>
+                            </Fold>
+                        )}
+                    </div>
                 )}
             </section>
 
@@ -131,13 +142,6 @@ export function CaseDetail({
                     <Fold label="What was true" count={`${oracle.trim().split('\n').length} lines`}>
                         <pre className="transcript">{oracle.trim()}</pre>
                     </Fold>
-                </section>
-            )}
-
-            {manifestCase?.judge_rubric && (
-                <section>
-                    <h2>Rubric the judge applied</h2>
-                    <p className="prose">{manifestCase.judge_rubric.trim()}</p>
                 </section>
             )}
 
