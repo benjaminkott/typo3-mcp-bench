@@ -1,4 +1,4 @@
-import type { RunManifest } from '../types'
+import type { ArmSummary, RunManifest } from '../types'
 
 /**
  * What produced these numbers.
@@ -10,10 +10,14 @@ import type { RunManifest } from '../types'
  *
  * It matters most for results that arrive from someone else's machine. A
  * subject moves weekly, a judge can be swapped in one uncommitted line, and an
- * arm id carries neither. The manifest records all of it; until now nothing
- * showed it.
+ * arm id carries neither.
+ *
+ * Everything here describes the run that was *planned*, because the manifest is
+ * written before the first case is asked. A sweep still in flight therefore
+ * names tools that have not produced a row yet, so each one says how many it
+ * has — otherwise the panel reads as a claim about results that do not exist.
  */
-export function Provenance({ manifest }: { manifest: RunManifest }) {
+export function Provenance({ manifest, arms }: { manifest: RunManifest; arms: ArmSummary[] }) {
     const fingerprint = manifest.fingerprint
     const subjects = Object.entries(manifest.subjects ?? {})
     const models = Object.entries(manifest.models ?? {})
@@ -57,6 +61,7 @@ export function Provenance({ manifest }: { manifest: RunManifest }) {
                                         {subject.package ?? subject.source}
                                         {subject.constraint ? ` · ${subject.constraint}` : ''}
                                     </span>
+                                    <span className="prov-rows">{rowsFor(name, arms)}</span>
                                 </dd>
                             </div>
                         ))}
@@ -165,6 +170,17 @@ export function Provenance({ manifest }: { manifest: RunManifest }) {
             )}
         </div>
     )
+}
+
+/**
+ * A derived provision carries its subject's name, so the arms that ran a tool
+ * are the arms named after it. Zero of them is the normal state of a sweep that
+ * has not reached its treatment arms yet, and it is worth saying out loud.
+ */
+function rowsFor(subject: string, arms: ArmSummary[]): string {
+    const rows = arms.filter((arm) => arm.provision === subject).reduce((total, arm) => total + arm.runs, 0)
+
+    return rows === 0 ? 'no rows yet' : `${rows} row${rows === 1 ? '' : 's'}`
 }
 
 /**

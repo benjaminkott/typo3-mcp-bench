@@ -245,6 +245,11 @@ tbody tr:last-child td {
     letter-spacing: 0.02em;
 }
 
+.matrix .pending {
+    font-size: 12px;
+    font-style: italic;
+}
+
 .tone-up {
     color: var(--up);
     font-weight: 600;
@@ -294,6 +299,12 @@ tbody tr:last-child td {
     font-size: 20px;
     font-weight: 650;
     letter-spacing: -0.01em;
+}
+
+/* The denominator is context for the number, not a second number. */
+.stat-of {
+    font-weight: 400;
+    color: var(--text-muted);
 }
 
 .stat-label {
@@ -545,6 +556,13 @@ tbody tr:last-child td {
 
 .prov-block .empty {
     margin: 0;
+}
+
+.prov-rows {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-muted);
 }
 
 .prov-policy {

@@ -160,6 +160,7 @@ function Overview({ index, onSelect }: { index: RunIndex; onSelect: (runId: stri
 
 function RunView({ run, baseline }: { run: RunSummary; baseline: RunSummary | null }) {
     const arms = [...run.arms].sort((a, b) => Number(b.is_control) - Number(a.is_control) || a.id.localeCompare(b.id))
+    const planned = typeof run.manifest.planned_runs === 'number' ? run.manifest.planned_runs : null
 
     return (
         <main>
@@ -170,8 +171,19 @@ function RunView({ run, baseline }: { run: RunSummary; baseline: RunSummary | nu
                 </p>
                 <ul className="stats">
                     <li>
-                        <span className="stat-value">{run.totals.rows}</span>
-                        <span className="stat-label">rows</span>
+                        {/* A sweep writes its summary after every row, so a page opened
+                            while one is running is a partial record. Showing the planned
+                            total is what separates "this arm did badly" from "this arm
+                            has not run yet". */}
+                        <span className="stat-value">
+                            {run.totals.rows}
+                            {planned !== null && run.totals.rows < planned && (
+                                <span className="stat-of"> / {planned}</span>
+                            )}
+                        </span>
+                        <span className="stat-label">
+                            {planned !== null && run.totals.rows < planned ? 'rows so far' : 'rows'}
+                        </span>
                     </li>
                     <li>
                         <span className="stat-value">{run.totals.void}</span>
@@ -194,6 +206,7 @@ function RunView({ run, baseline }: { run: RunSummary; baseline: RunSummary | nu
 
             <section>
                 <h2>Claim table</h2>
+                <Provisional run={run} planned={planned} />
                 <ArmTable arms={arms} />
             </section>
 
@@ -224,7 +237,7 @@ function RunView({ run, baseline }: { run: RunSummary; baseline: RunSummary | nu
                 <p className="section-lead">
                     What produced these numbers. Read this before comparing them with anyone else's.
                 </p>
-                <Provenance manifest={run.manifest} />
+                <Provenance manifest={run.manifest} arms={run.arms} />
             </section>
 
             {run.void_runs.length > 0 && (
@@ -244,6 +257,36 @@ function RunView({ run, baseline }: { run: RunSummary; baseline: RunSummary | nu
                 </section>
             )}
         </main>
+    )
+}
+
+/**
+ * Why the numbers below are not the final ones.
+ *
+ * A rate is computed over graded rows, so a sweep still running and a run whose
+ * judge has not been called both produce a headline percentage over a fraction
+ * of the work — and neither says so anywhere. An arm that looks worse than
+ * another because its rows have not been graded yet is the kind of wrong number
+ * that gets acted on.
+ */
+function Provisional({ run, planned }: { run: RunSummary; planned: number | null }) {
+    const missing = planned !== null ? planned - run.totals.rows : 0
+    const pending = run.totals.judge_pending
+    if (missing <= 0 && pending <= 0) {
+        return null
+    }
+
+    return (
+        <p className="note">
+            <strong>Provisional.</strong>{' '}
+            {missing > 0 && `${missing} of ${planned} planned rows have not run yet. `}
+            {pending > 0 && (
+                <>
+                    {pending} recorded {pending === 1 ? 'row is' : 'rows are'} still awaiting the judge and
+                    left out of every rate below — <code>bench judge</code> grades them.
+                </>
+            )}
+        </p>
     )
 }
 

@@ -8,6 +8,9 @@ import { percent } from '../format'
  * maintainer which part of the surface to work on next. Cells are shaded by
  * success rate rather than reduced to pass/fail, because five repetitions that
  * split three-two is a different fact than five that all pass.
+ *
+ * An empty cell means the arm never ran that case. A cell awaiting the judge
+ * says so — it is a verdict that has not arrived, not a hole in the matrix.
  */
 export function CaseMatrix({ cases, arms }: { cases: CaseSummary[]; arms: ArmSummary[] }) {
     if (cases.length === 0) {
@@ -45,10 +48,24 @@ export function CaseMatrix({ cases, arms }: { cases: CaseSummary[]; arms: ArmSum
                                     </td>
                                     {arms.map((arm) => {
                                         const metrics = benchCase.arms[arm.id]
-                                        if (!metrics || metrics.graded === 0) {
+                                        if (!metrics || metrics.runs === 0) {
                                             return (
                                                 <td key={arm.id} className="num muted">
                                                     —
+                                                </td>
+                                            )
+                                        }
+                                        // Ran but ungraded is not the same fact as never
+                                        // ran, and a dash for both reads as a gap in
+                                        // coverage rather than a pending verdict.
+                                        if (metrics.graded === 0) {
+                                            return (
+                                                <td
+                                                    key={arm.id}
+                                                    className="num muted pending"
+                                                    title={`${metrics.runs} run(s), none graded yet`}
+                                                >
+                                                    judge?
                                                 </td>
                                             )
                                         }
