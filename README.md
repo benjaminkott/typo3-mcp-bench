@@ -6,16 +6,18 @@ It answers four questions with numbers instead of anecdote:
 
 1. **Does installing this help?** — success rate against a control arm that has
    the same model and the same file access, but no server and no skills.
-2. **Which half helps?** — tools or prompt engineering, separated by running
-   skills without the MCP server and the server without the skills.
+2. **Which one helps most?** — several packages side by side, each installed the
+   way its own installer installs it, and two refs of one package as two
+   subjects.
 3. **What does it cost?** — per task, and as a fixed context tax paid on every
    request whether anything uses it or not.
 4. **Which tools earn their place?** — calls, bytes returned, success rate of the
    runs that used them, and the list of tools that never fired at all.
 
-Everything it writes stays inside this repository, and every agent process runs
-with its own `HOME` so the machine's own configuration can neither influence a
-measurement nor be changed by one.
+Targets are built beside this repository, never inside it, and every agent
+process runs with its own `HOME`. So the machine's own configuration can neither
+influence a measurement nor be changed by one, and nothing the agent can read —
+its working directory included — tells it that its answers are being scored.
 
 ---
 
@@ -25,14 +27,15 @@ measurement nor be changed by one.
 composer install
 cd web && npm install && npm run build && cd ..
 
-# Point the MCP checkout at wherever yours lives (defaults to a sibling
-# directory). bench.local.yaml is deep-merged over bench.yaml, never committed.
-printf 'vars:\n  DEV_COMPANION_REPO: /path/to/dev-companion\n' > bench.local.yaml
+# Optional. Every subject names a repository or a published package, so nothing
+# machine-specific is required — this is for overriding where a target is built
+# or for measuring your own working tree. Never committed.
+cp bench.local.yaml.example bench.local.yaml
 
 ./bin/bench doctor                     # what is configured, and what is missing
 ./bin/bench run --target smoke --case smoke --reps 1   # prove the pipeline, ~5s
 
-./bin/bench target:setup typo3-13      # build the TYPO3 target (~5 min, once)
+./bin/bench target:setup typo3-14      # build the TYPO3 target (~20 min, once)
 ./bin/bench run --label pilot          # the sweep
 ./bin/bench judge                      # grade what checkers cannot
 ./bin/bench tax                        # what the provisions cost per request
@@ -50,14 +53,19 @@ A measurement variant — an **arm** — is four things:
 
 ```
 harness  ×  model  ×  provision  ×  target
-opencode    deepseek   mcp-only     typo3-13
+claude      opus-5     dev-companion   typo3-14
 ```
 
-A **provision** is what the arm is equipped with: MCP servers, skill sets,
-instruction files, or the package's real install command. A provision with all
-of those empty is the **control arm**, which is why nothing in the runner needs a
-special case for it — and why "MCP only", "skills only" and "both" are ordinary
-arms rather than a separate mode.
+A **provision** is what the arm is equipped with, and normally it is a
+**subject**: a package, put in place by its own install command rather than by a
+reconstruction of what that command does. The provision that installs nothing is
+the **control arm**, which is why nothing in the runner needs a special case for
+it — it is a subject like any other, declared by having no source.
+
+What a package *provides* is never written down. It is read back per run as the
+difference between the workspace and the master it was copied from, so a release
+that ships a new skill is measured as shipping it, without anyone updating a
+list.
 
 `bench.yaml` declares what can be run; its `matrix:` section decides what does.
 The cross product is expanded into arms, and a model that declares it only runs
@@ -122,12 +130,12 @@ to success, and the context tax next to the benefit.
 | | |
 |---|---|
 | `bench.yaml` | the experiment: harnesses, models, subjects, provisions, targets, matrix |
-| `bench.local.yaml` | machine-specific overrides, deep-merged, never committed |
+| `bench.local.yaml` | machine-specific overrides, deep-merged, never committed; see `bench.local.yaml.example` |
 | `cases/<family>/<id>.yaml` | one question per file: prompt, ground truth, grading rule |
 | `fixtures/<name>/` | `package/` (the TYPO3 extension), `seeder/` (build-time only) and `seed.sh` |
-| `targets/` | built systems under test — rebuilt, never committed |
+| `../riverside/` | built systems under test and sandbox homes — outside this checkout, because the agent can read both |
 | `runs/<timestamp>--<label>/` | manifest, ledger, answers, summary — committed |
-| `var/` | sandbox homes, raw event streams, scratch — never committed |
+| `var/` | subject checkouts, target masters, raw event streams, scratch — never committed |
 | `web/` | the results explorer; static files over the JSON in `runs/` |
 | `src/` | the runner |
 

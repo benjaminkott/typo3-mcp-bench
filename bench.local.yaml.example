@@ -1,0 +1,64 @@
+# Machine-specific overrides. Copy to `bench.local.yaml`, which is never
+# committed, and keep only the lines you actually need.
+#
+#     cp bench.local.yaml.example bench.local.yaml
+#
+# This file is deep-merged over bench.yaml and everything it imports, last, and
+# wins. Deep-merged means a key you do not mention stays as it was — which is
+# what makes overriding one option possible, and what makes replacing a block
+# require nulling the parts you are dropping. There is an example of that below.
+#
+# Nothing here may describe the experiment. Results are pooled across machines,
+# so the only differences between them that keep a comparison honest are paths
+# and credentials. A model, a case or a subject that exists on one machine only
+# produces rows nobody else can reproduce or argue with.
+
+# ------------------------------------------------------- where a target is built
+#
+# Targets are built beside this repository, at `../riverside/<name>`, and a path
+# that lands back inside the repository is refused. The reason is the agent: it
+# reads its own working directory, and every path in this checkout names the
+# benchmark — which tells it that its answers are being scored. Under a harness
+# that collects instruction files from parent directories it would additionally
+# be handed this repository's conventions as project instructions.
+#
+# Override when that sibling directory is taken, or when 130 MB per subject
+# master belongs on a different disk. A relative path resolves against
+# `../riverside`; an absolute one is used as given.
+#
+# targets:
+#   typo3-14:
+#     options:
+#       path: /srv/sites/riverside-14
+
+# ------------------------------------------------ measuring your own working tree
+#
+# A subject names a repository and a ref so that a submitted result names
+# something a colleague can check out. While developing the tool itself that is
+# the wrong thing — you want the tree in front of you, including what is not
+# committed yet.
+#
+# `git:` and `ref:` have to be nulled explicitly. The merge is deep, so a
+# `path:` on its own would leave the repository in place and the subject would
+# have two origins.
+#
+# A result measured this way is yours alone. The manifest records the checkout's
+# commit, but a working tree is not something anyone else can obtain, so do not
+# submit these rows.
+#
+# subjects:
+#   dev-companion:
+#     source:
+#       path: /home/you/projects/dev-companion
+#       git: null
+#       ref: null
+
+# ----------------------------------------------------------------- a smaller sweep
+#
+# Handy while a case is being written. Note that this changes what the run *is*,
+# not merely how long it takes: `reps: 1` produces a number with no defence
+# against the long right tail of agent runs, and it should not be submitted as a
+# measurement.
+#
+# run:
+#   reps: 1

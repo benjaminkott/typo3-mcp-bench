@@ -164,6 +164,29 @@ final class ConfigLoaderTest extends TestCase
         self::assertArrayHasKey('control', $config->provisions);
     }
 
+    #[Test]
+    public function a_nulled_ref_switches_a_subject_to_a_working_tree(): void
+    {
+        // How bench.local.yaml replaces a repository source: the merge is deep,
+        // so `git:` and `ref:` have to be nulled rather than merely omitted, and
+        // a nulled ref is the absence of a ref rather than one written next to
+        // no repository.
+        $config = $this->load(<<<YAML
+            version: 1
+            subjects:
+              a-tool:
+                source:
+                  path: /somewhere/checkout
+                  git: null
+                  ref: null
+                install: [bin/install]
+            YAML);
+
+        self::assertSame('/somewhere/checkout', $config->subject('a-tool')->path);
+        self::assertNull($config->subject('a-tool')->git);
+        self::assertNull($config->subject('a-tool')->ref);
+    }
+
     private function load(string $yaml): \TYPO3\McpBench\Config\BenchConfig
     {
         Fs::write($this->root . '/bench.yaml', $yaml);

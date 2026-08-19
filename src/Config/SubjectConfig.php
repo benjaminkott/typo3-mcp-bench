@@ -75,7 +75,12 @@ final readonly class SubjectConfig
                 implode(' and ', array_keys($origins)),
             ));
         }
-        if ($git === null && $source->has('ref')) {
+        // The resolved value, not the key. A local override replaces a source by
+        // nulling the keys it does not want — deep merge leaves everything it
+        // does not mention in place — and a `ref: null` written to switch a
+        // subject to a working tree is the absence of a ref, not a ref.
+        $ref = $source->stringOrNull('ref');
+        if ($git === null && $ref !== null) {
             throw new BenchException(sprintf('subject "%s": `ref:` only means something next to `git:`.', $name));
         }
 
@@ -110,7 +115,7 @@ final readonly class SubjectConfig
             name: $name,
             path: $path,
             git: $git,
-            ref: $source->stringOrNull('ref'),
+            ref: $ref,
             package: $package,
             // A checkout — declared or cloned — is required as a dev version,
             // because a working tree carries no release tag. `$path` is still
