@@ -1,0 +1,19 @@
+Three prefixes are globally registered in this installation — anything else needs an `xmlns:`/`{namespace …}` declaration.
+
+| Prefix | PHP namespace(s) | Registered by |
+|---|---|---|
+| `f:` | `TYPO3Fluid\Fluid\ViewHelpers`, `TYPO3\CMS\Fluid\ViewHelpers` | `vendor/typo3/cms-fluid/Configuration/Fluid/Namespaces.php` |
+| `core:` | `TYPO3\CMS\Core\ViewHelpers` | `vendor/typo3/cms-core/Configuration/Fluid/Namespaces.php` |
+| `formvh:` | `TYPO3\CMS\Form\ViewHelpers` | `vendor/typo3/cms-form/Configuration/Fluid/Namespaces.php` (ext:form is active) |
+
+Details worth knowing:
+
+- **`f:` is a merged namespace.** Lookup walks the list in reverse (`vendor/typo3fluid/fluid/src/Core/ViewHelper/ViewHelperResolver.php:425`), so `TYPO3\CMS\Fluid\ViewHelpers` wins for names that exist in both — e.g. `f:format.date` and `f:translate` resolve to the TYPO3 CMS variants, while `f:if`, `f:for`, `f:variable` come from standalone Fluid. TYPO3-only ones (`f:link.page`, `f:cObject`, `f:image`, `f:form.*`, `f:be.*`) only exist in the CMS namespace.
+- **`core:`** is the small set of core-internal helpers (`TYPO3\CMS\Core\ViewHelpers` — icon/backend-ish helpers), separate from `f:` and not an alias for it.
+- **`formvh:`** is EXT:form's rendering helpers, mostly used inside form templates; it disappears if ext:form is removed.
+
+How these are collected: each package can ship `Configuration/Fluid/Namespaces.php`, gathered via `AbstractServiceProvider::configureFluidNamespaces()` (`vendor/typo3/cms-core/Classes/Package/AbstractServiceProvider.php:75`) and merged in `ViewHelperResolverFactory::create()`. That factory also still merges `$GLOBALS['TYPO3_CONF_VARS']['SYS']['fluid']['namespaces']` (deprecated, empty here, dropped in v15) and dispatches `ModifyNamespacesEvent` — nothing in this project uses either.
+
+Your sitepackage `packages/riverside_site` has no `Configuration/Fluid/Namespaces.php` and no `Classes/ViewHelpers`, so if you add ViewHelpers, drop that file in to get a global prefix instead of declaring `xmlns` per template.
+
+Note: I couldn't run `vendor/bin/typo3 fluid:namespaces` to confirm at runtime — the environment has PHP 8.3.23 but the project requires ≥ 8.4.1. The above is read directly from the registration code and the active-package list in `vendor/typo3/PackageArtifact.php`.

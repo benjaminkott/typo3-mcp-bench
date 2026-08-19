@@ -85,11 +85,83 @@ export interface TaxMeasurement {
     tax_tokens: number
 }
 
+/**
+ * What has to be equal before two runs' rows may be pooled: the cases they
+ * asked, the fixture the questions are about, and the target they ran against.
+ * Models, harnesses and subjects are deliberately absent — those are the axes
+ * contributors are supposed to differ on.
+ */
+export interface Fingerprint {
+    algorithm: string
+    digest: string
+    parts: Record<string, string>
+}
+
+export interface ManifestSubject {
+    source: string
+    package: string | null
+    constraint: string | null
+    install: string[]
+    version: string | null
+}
+
+export interface ManifestJudge {
+    enabled: boolean
+    model?: string | null
+    model_id?: string | null
+    variant?: string | null
+    effort?: string | null
+    harness?: string | null
+}
+
+export interface ManifestTarget {
+    driver: string
+    project_name?: string
+    typo3_version?: string
+    php_version?: string
+    revision?: string | null
+}
+
+export interface ManifestModel {
+    id: string
+    variant: string | null
+    effort: string | null
+    harnesses?: string[]
+}
+
+/** The native configuration a harness ran with, plus the doors left open in the sandbox. */
+export interface HarnessPolicy {
+    config: Record<string, unknown>
+    args: string[]
+    inherit_env: string[]
+    linked_credentials: string[]
+}
+
+/**
+ * The manifest, as far as the app reads it.
+ *
+ * Every field is optional and unknown keys are kept: a run recorded before a
+ * section existed still renders, which is the point of committing run
+ * directories in the first place.
+ */
+export interface RunManifest {
+    reps?: number
+    fingerprint?: Fingerprint
+    subjects?: Record<string, ManifestSubject>
+    models?: Record<string, ManifestModel>
+    judge?: ManifestJudge
+    targets?: Record<string, ManifestTarget>
+    harness_versions?: Record<string, string>
+    harness_policy?: Record<string, HarnessPolicy>
+    host?: { php?: string; os?: string; hostname?: string | null }
+    [key: string]: unknown
+}
+
 export interface RunSummary {
     run_id: string
     started_at: string
     label: string
-    manifest: Record<string, unknown>
+    manifest: RunManifest
     totals: {
         rows: number
         measured: number
@@ -133,6 +205,7 @@ export interface IndexEntry {
         | 'runs'
     >[]
     mcp_servers: Record<string, { revision: string | null; command?: string[] }>
+    fingerprint?: Fingerprint
     summary_url: string
 }
 

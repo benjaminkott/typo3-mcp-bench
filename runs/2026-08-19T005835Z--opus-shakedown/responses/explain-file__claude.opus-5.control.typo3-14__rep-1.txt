@@ -1,0 +1,3 @@
+It adds a "Riverside caches" entry to the TYPO3 backend's clear-cache dropdown menu, registered via the `#[AsEventListener]` attribute so it fires whenever the backend dispatches `ModifyClearCacheActionsEvent` — i.e. each time that toolbar menu is rendered for a backend user.
+
+Worth flagging: the entry's `href` is `'#'`, so clicking it does nothing. The listener only registers the menu item; there's no corresponding cache-flushing endpoint wired up (and no `cacheActionIdentifier`/route pointing at one), so as written it's a dead button.

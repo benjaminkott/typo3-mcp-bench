@@ -1,0 +1,31 @@
+**Identifier: `content-widget-list`** — and it's genuinely registered, so no placeholder.
+
+**Where it's declared** — `packages/riverside_site/Configuration/Backend/Modules.php:14`, on the `web_riverside` module:
+
+```php
+'iconIdentifier' => 'content-widget-list',
+```
+
+**Who provides it** — `typo3/cms-core` (EXT:core), not the site package. The site package has no `Configuration/Icons.php` at all; it's just consuming a core icon.
+
+The registration path is core's automatic T3Icons bootstrap rather than an explicit `Icons.php`: `IconRegistry::registerBackendIcons()` (`vendor/typo3/cms-core/Classes/Imaging/IconRegistry.php:271`) reads `EXT:core/Resources/Public/Icons/T3Icons/icons.json` and registers every entry via `SvgSpriteIconProvider`. That manifest contains:
+
+```json
+"content-widget-list": {
+  "identifier": "content-widget-list",
+  "category": "content",
+  "svg": "svgs/content/content-widget-list.svg",
+  "sprite": "sprites/content.svg#content-widget-list",
+  "bidi": false
+}
+```
+
+Both backing files are present: the standalone SVG, and the `#content-widget-list` symbol inside `sprites/content.svg`. It's a real icon entry, not an alias.
+
+**Reusing it elsewhere** — just use the string; nothing to register or depend on beyond core, which you already have:
+
+- PHP: `$iconFactory->getIcon('content-widget-list', IconSize::SMALL)`
+- Fluid: `<core:icon identifier="content-widget-list" />`
+- TCA / module / dashboard config: `'iconIdentifier' => 'content-widget-list'`
+
+For what it's worth, core itself uses it the same way in `cms-seo` and twice in `cms-dashboard`'s widget registrations, so sharing it across contexts is the established pattern here.

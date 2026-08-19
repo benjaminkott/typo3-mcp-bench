@@ -1,0 +1,24 @@
+Found it — nothing changed.
+
+**File:** `packages/riverside_site/Resources/Private/Templates/Card.html:12` (uncommitted working-tree change; served via `vendor/riverside/site-package/…` symlink)
+
+**Cause:** the `<f:format.html>` tag was given two arguments that don't exist on that ViewHelper:
+
+```html
+<f:format.html parseFuncPath="lib.parseFunc" wrapper="div">{data.bodytext}</f:format.html>
+```
+
+Fluid throws `UndeclaredArgumentException` (code #1773227091) at render time:
+
+> Undeclared arguments passed to ViewHelper `TYPO3\CMS\Fluid\ViewHelpers\Format\HtmlViewHelper`: **parseFuncPath, wrapper**. Valid arguments are: `parseFuncTSPath, data, current, currentValueKey, table`
+
+Confirmed against the ViewHelper source (`vendor/typo3/cms-fluid/Classes/ViewHelpers/Format/HtmlViewHelper.php:64-70`) — `initializeArguments()` registers only those five.
+
+**Why /products specifically:** the exception is fatal for the whole page, and /products renders Card content elements. Any page using the Card template is broken the same way.
+
+**Details:**
+- `parseFuncPath` is a misspelling of the real argument `parseFuncTSPath`.
+- `wrapper` has never existed on this ViewHelper — there is no wrapping-element argument at all; the surrounding `<div class="riverside-card__body">` in the template already does that job.
+- The default for `parseFuncTSPath` is `lib.parseFunc_RTE`, not `lib.parseFunc` — so whoever fixes this should decide deliberately which parseFunc the card bodytext should use (RTE-parsed bodytext normally wants `lib.parseFunc_RTE`, i.e. the original unmodified line).
+
+Reverting line 12 to `<f:format.html>{data.bodytext}</f:format.html>` restores the page; nothing else in the diff is implicated.

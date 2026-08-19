@@ -1,0 +1,10 @@
+Done — `packages/riverside_site/Classes/EventListener/TcaCompilationListener.php`
+
+It listens on `AfterTcaCompilationEvent`, which core dispatches once the full TCA (including all `Configuration/TCA/Overrides`) has been assembled, just before it's written to cache and assigned to `$GLOBALS['TCA']`. The body is a no-op get/set pair — drop your label changes between the two lines.
+
+Registration needs nothing extra: the `#[AsEventListener]` attribute plus the existing `autoconfigure: true` and the `Riverside\SitePackage\` resource glob in `Configuration/Services.yaml` pick it up, same as `ClearCacheActionListener`.
+
+Two things to keep in mind when you fill it in:
+
+- The result is cached, so changes only take effect after flushing the system caches (or in dev with TCA caching off). It's not a per-request hook.
+- Static labels are best set via `Configuration/TCA/Overrides` — this listener earns its place when you need the *compiled* TCA to decide, e.g. relabeling a field across every table that happens to have it.

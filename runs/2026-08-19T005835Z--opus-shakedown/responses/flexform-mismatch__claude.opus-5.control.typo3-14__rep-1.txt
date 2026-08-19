@@ -1,0 +1,27 @@
+Cause found.
+
+**The FlexForm field was renamed, but the stored record wasn't migrated.**
+
+The uncommitted change in `packages/riverside_site/Configuration/FlexForms/Listing.xml:30` renames the data-structure field:
+
+```
+- <settings.limit>
++ <settings.maxItems>
+```
+
+The record still holds the old key. From the DB:
+
+```xml
+<field index="settings.source"><value index="vDEF">featured</value></field>
+<field index="settings.limit"><value index="vDEF">9</value></field>
+<field index="settings.startingPoint"><value index="vDEF">3,4</value></field>
+```
+
+FlexForm values are only surfaced for fields the data structure declares. `settings.limit` is now an orphan in the stored XML — it gets dropped on read — and `settings.maxItems` has never been written, so it comes back empty. The `9` is still in the database, it's just unreachable through the current DS. Worse, the next time an editor opens and saves that record in the backend, the orphaned `settings.limit` is discarded for good.
+
+Two side notes:
+
+- **The record is uid 7, not uid 6.** uid 6 is `riversidesite_card` "About us" (pid 5); "Software listing" is uid 7 (pid 4). If you were reading uid 6 to check the setting, that record has an empty `pi_flexform` entirely — a second reason a lookup would come back blank.
+- Nothing in `riverside_site` reads either key — grepping the package for `settings.limit` / `maxItems` / `limit` hits only the FlexForm file itself. There's no listing controller or `tt_content.riversidesite_listing` TypoScript in this package, so whatever consumes the value lives outside it and will need the same rename.
+
+Fixing it means either renaming back, or migrating existing records (an upgrade wizard / `DataHandler` pass) alongside updating the consumer. Say which way you want to go and I'll do it.

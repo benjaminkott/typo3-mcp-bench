@@ -1,0 +1,11 @@
+**`AfterTcaCompilationEvent` came in as a feature, in TYPO3 v10.2, under Forge issue #89733.**
+
+Changelog entry: `vendor/typo3/cms-core/Documentation/Changelog/10.2/Feature-89733-NewPSR-14EventsForExistingSignalSlotsInCoreExtension.rst` — "Feature: #89733 - New PSR-14 events for existing Signal Slots in Core Extension". It's a bulk entry introducing ~20 events at once, not a dedicated one for this event.
+
+There's a paired deprecation entry with the same issue number, `10.2/Deprecation-89733-SignalSlotsInCoreExtensionMigratedToPSR-14Events.rst`, but that's about what the event *replaced*, not its introduction: the Extbase signal slot `TYPO3\CMS\Core\Utility\ExtensionManagementUtility::tcaIsBeingBuilt`, deprecated as a 1:1 equivalent.
+
+Two related mentions, neither introducing it:
+- `11.4/Feature-95065-NewPSR-14BootCompletedEvent.rst` only references it to contrast `BootCompletedEvent` (fires after full boot) with `AfterTcaCompilationEvent` (fires after TCA is assembled).
+- `11.4/Deprecation-95065-HookExtTablesInclusion-PostProcessing.rst` mentions it in the migration path for that hook.
+
+In v14 the event is dispatched from `TcaFactory::dispatchAfterTcaCompilationEvent()` (`vendor/typo3/cms-core/Classes/Configuration/Tca/TcaFactory.php:192`), right before the TCA is cached and set as `$GLOBALS['TCA']`; the event is mutable via `getTca()`/`setTca()`.

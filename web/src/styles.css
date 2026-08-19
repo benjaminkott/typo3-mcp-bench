@@ -430,3 +430,94 @@ tbody tr:last-child td {
 .timeline-runs button:hover {
     text-decoration-color: var(--accent);
 }
+
+/* ---------------------------------------------------------------- provenance */
+
+.provenance {
+    display: grid;
+    gap: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.prov-block {
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+}
+
+.prov-block h3 {
+    margin: 0 0 12px;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+}
+
+.prov-digest {
+    margin: 0 0 12px;
+    font-size: 1.25rem;
+    word-break: break-all;
+}
+
+.prov-parts,
+.prov-list {
+    margin: 0;
+    display: grid;
+    gap: 6px;
+}
+
+.prov-parts > div,
+.prov-list > div {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+}
+
+.prov-parts dt,
+.prov-list dt {
+    color: var(--text-muted);
+}
+
+.prov-parts dd,
+.prov-list dd {
+    margin: 0;
+    text-align: right;
+    word-break: break-all;
+}
+
+.prov-block .note {
+    margin-top: 12px;
+    background: none;
+    border: 0;
+    padding: 0;
+    font-size: 0.85em;
+}
+
+.prov-policy {
+    margin-top: 12px;
+    font-size: 0.85em;
+}
+
+.prov-policy summary {
+    cursor: pointer;
+    color: var(--text-muted);
+}
+
+.prov-policy pre {
+    margin: 8px 0 0;
+    padding: 10px;
+    background: var(--bg-sunken);
+    border-radius: var(--radius);
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 0.9em;
+}
+
+/* Light on red in both themes: --bg flips and would put dark text on red. */
+.pill-warn {
+    background: var(--down);
+    color: #fff;
+}

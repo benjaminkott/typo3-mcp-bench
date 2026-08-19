@@ -68,6 +68,11 @@ final readonly class WebExporter
                     (array)($summary['arms'] ?? []),
                 ),
                 'mcp_servers' => (array)($manifest['mcp_servers'] ?? []),
+                // Carried into the index so the run list can say which of these
+                // rows may be pooled with which, without opening each summary.
+                // Null for a run recorded before fingerprints existed, which is
+                // not the same fact as a fingerprint that disagrees.
+                'fingerprint' => $manifest['fingerprint'] ?? null,
                 'summary_url' => sprintf('%s/summary.json', $run->id),
             ];
         }

@@ -1,0 +1,9 @@
+**`web_riverside`** — that's the identifier to link with (`UriBuilder::buildUriFromRoute('web_riverside')`, or `ModuleLink` / `data-modulename`).
+
+**Route path:** `/module/web/riverside`, i.e. `/typo3/module/web/riverside` in the browser. `packages/riverside_site/Configuration/Backend/Modules.php:12` sets `path` explicitly, and `ModuleRegistry` prefixes every route of the module with it. Route names are `web_riverside._default` and `web_riverside.detail` (the latter at `/module/web/riverside/detail`).
+
+**Default route target:** `Riverside\SitePackage\Controller\CatalogueModuleController::overviewAction()` (`packages/riverside_site/Classes/Controller/CatalogueModuleController.php:16`) — a plain PSR-15-style invokable action, not Extbase (no `controllerActions` key, so `ModuleFactory` builds a plain `Module`, not `ExtbaseModule`).
+
+**Navigation component: the page tree** — `@typo3/backend/tree/page-tree-element`. The module declares none of its own. `BaseModule::$inheritNavigationComponent` defaults to `true` and the config never sets `inheritNavigationComponentFromMainModule`, so `getNavigationComponent()` walks up to the parent. The declared parent `web` is an alias: `ModuleFactory::adaptAliasMappingFromModuleConfiguration()` rewrites it to `content` (`vendor/typo3/cms-core/Configuration/Backend/Modules.php:7`), which is where the page tree comes from. Note the module is *not* promoted to standalone — `content` lacks `promotesSingleSubmoduleToStandalone` and has several submodules anyway.
+
+One thing worth knowing since you're linking: `'position' => ['after' => 'web_info']` also resolves through the same alias rewrite — `web_info` is an alias of `content_status` — so the module sorts after the "Page status" module, not after an info submodule. That's a sibling under `content`, so the placement does work, just probably not where the name suggests.

@@ -6,26 +6,50 @@ import { CaseMatrix } from './components/CaseMatrix'
 import { RunList } from './components/RunList'
 import { TaxPanel } from './components/TaxPanel'
 import { Timeline } from './components/Timeline'
+import { Provenance } from './components/Provenance'
 import { ToolLedger } from './components/ToolLedger'
 import { percent, timestamp, usd } from './format'
 
 type View = { kind: 'overview' } | { kind: 'run'; runId: string }
 
-/**
- * An empty runs directory is the normal first state, not a fault, and the
- * status code is the only thing that distinguishes it from a real failure.
- * Saying which command produces the file saves the reader a trip to the README.
- */
-function explainIndexFailure(error: Error): string {
-    return error.message.includes('404')
-        ? 'No results index yet. Run a sweep, then `bench web:export` — or `bench serve`, which writes it first.'
-        : `Could not load the run index: ${error.message}`
+type Failure = { scope: 'index' | 'run'; runId?: string; message: string; missing: boolean }
+
+function failure(scope: 'index' | 'run', error: Error, runId?: string): Failure {
+    return { scope, runId, message: error.message, missing: error.message.includes('404') }
 }
 
-function explainRunFailure(runId: string, error: Error): string {
-    return error.message.includes('404')
-        ? `No summary for ${runId}. It may predate the summary format — \`bench web:export --rebuild\` regenerates them.`
-        : `Could not load ${runId}: ${error.message}`
+/**
+ * A missing file is almost never a broken app, and which normal situation it is
+ * depends on what else loaded.
+ *
+ * The most common one is a run that has been deleted while its id is still in
+ * the address bar — a bookmark, a browser restoring the last hash, or an index
+ * regenerated after a directory was removed. Blaming the summary format there
+ * sends the reader after a problem they do not have.
+ */
+function Failed({ failure, index }: { failure: Failure; index: RunIndex | null }) {
+    const known = failure.runId !== undefined && index?.runs.some((run) => run.run_id === failure.runId)
+
+    if (failure.scope === 'index') {
+        return (
+            <div className="error">
+                {failure.missing
+                    ? 'No results index yet. Run a sweep, then `bench web:export` — or `bench serve`, which writes it first.'
+                    : `Could not load the run index: ${failure.message}`}
+            </div>
+        )
+    }
+
+    return (
+        <div className="error">
+            {!failure.missing
+                ? `Could not load ${failure.runId}: ${failure.message}`
+                : known
+                  ? `${failure.runId} is listed but has no summary. \`bench web:export --rebuild\` writes one from its ledger.`
+                  : `No run called ${failure.runId}. It may have been removed since this link was made.`}{' '}
+            <a href="#/">Back to all runs</a>
+        </div>
+    )
 }
 
 function readHash(): View {
@@ -38,7 +62,7 @@ export function App() {
     const [index, setIndex] = useState<RunIndex | null>(null)
     const [run, setRun] = useState<RunSummary | null>(null)
     const [baseline, setBaseline] = useState<RunSummary | null>(null)
-    const [error, setError] = useState<string | null>(null)
+    const [error, setError] = useState<Failure | null>(null)
 
     useEffect(() => {
         const onHashChange = () => setView(readHash())
@@ -51,7 +75,7 @@ export function App() {
         setError(null)
         loadIndex().then(
             (loaded) => !cancelled && setIndex(loaded),
-            (e: Error) => !cancelled && setError(explainIndexFailure(e)),
+            (e: Error) => !cancelled && setError(failure('index', e)),
         )
         return () => {
             cancelled = true
@@ -72,7 +96,7 @@ export function App() {
         setError(null)
         loadRun(view.runId).then(
             (loaded) => !cancelled && setRun(loaded),
-            (e: Error) => !cancelled && setError(explainRunFailure(view.runId, e)),
+            (e: Error) => !cancelled && setError(failure('run', e, view.runId)),
         )
         return () => {
             cancelled = true
@@ -110,7 +134,7 @@ export function App() {
                 </nav>
             </header>
 
-            {error && <div className="error">{error}</div>}
+            {error && <Failed failure={error} index={index} />}
 
             {view.kind === 'overview' && index && <Overview index={index} onSelect={navigate} />}
             {view.kind === 'run' && run && <RunView run={run} baseline={baseline} />}
@@ -193,6 +217,14 @@ function RunView({ run, baseline }: { run: RunSummary; baseline: RunSummary | nu
             <section>
                 <h2>Context tax</h2>
                 <TaxPanel run={run} />
+            </section>
+
+            <section>
+                <h2>Provenance</h2>
+                <p className="note">
+                    What produced these numbers. Read this before comparing them with anyone else's.
+                </p>
+                <Provenance manifest={run.manifest} />
             </section>
 
             {run.void_runs.length > 0 && (
