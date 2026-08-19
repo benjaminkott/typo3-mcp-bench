@@ -44,7 +44,7 @@ final readonly class WebExporter
         $entries = [];
 
         foreach ($this->runs->list() as $run) {
-            if ($rebuildSummaries || !is_file($run->summaryFile())) {
+            if ($rebuildSummaries || $this->isStale($run)) {
                 Json::writeFile($run->summaryFile(), $this->aggregator->summarise($run));
             }
             $summary = Json::readFile($run->summaryFile());
@@ -75,6 +75,12 @@ final readonly class WebExporter
                         'cost_per_success' => $arm['cost_per_success'],
                         'median_input_tokens' => $arm['median_input_tokens'],
                         'runs' => $arm['runs'],
+                        // Carried into the list so a run whose sweep stopped
+                        // early cannot present a rate over three cases as its
+                        // headline number.
+                        'cases_graded' => $arm['cases_graded'],
+                        'cases_expected' => $arm['cases_expected'],
+                        'complete' => $arm['complete'],
                     ],
                     (array)($summary['arms'] ?? []),
                 ),
@@ -100,6 +106,24 @@ final readonly class WebExporter
         Json::writeFile($file, $index);
 
         return ['runs' => \count($entries), 'file' => $file];
+    }
+
+    /**
+     * Whether a run's stored summary has to be computed again.
+     *
+     * A ledger is final once written, so a summary would never need rebuilding
+     * if the arithmetic over it never changed. It does change — a number gets a
+     * denominator it was missing — and a summary written by the older code is
+     * then not a cache of this one. Reading it produces a page with fields
+     * missing rather than an error.
+     */
+    private function isStale(RunHandle $run): bool
+    {
+        if (!is_file($run->summaryFile())) {
+            return true;
+        }
+
+        return (int)(Json::readFile($run->summaryFile())['schema'] ?? 0) !== Aggregator::SCHEMA;
     }
 
     /**

@@ -24,6 +24,18 @@ use TYPO3\McpBench\Storage\RunHandle;
  */
 final readonly class Aggregator
 {
+    /**
+     * The shape of a summary, bumped whenever a field is added or its meaning
+     * changes.
+     *
+     * A summary is a cache of arithmetic over a ledger that never changes, so
+     * it is written once and read for years — including by a page that expects
+     * fields this version did not produce. A stale cache then shows blanks
+     * where the coverage of a rate should be, which is the failure the coverage
+     * fields exist to prevent.
+     */
+    public const SCHEMA = 2;
+
     public function __construct(
         private ?BaselineStore $baselines = null,
     ) {}
@@ -34,11 +46,12 @@ final readonly class Aggregator
         $manifest = $run->manifest();
 
         $summary = [
+            'schema' => self::SCHEMA,
             'run_id' => $run->id,
             'started_at' => $run->startedAt->format(\DateTimeInterface::ATOM),
             'label' => (string)($manifest['label'] ?? ''),
             'manifest' => $manifest,
-            ...$this->build($run->rows()),
+            ...$this->build($run->rows(), $manifest),
         ];
 
         // The fixed context tax is measured by its own command; when it has
@@ -94,13 +107,16 @@ final readonly class Aggregator
             ];
         }
 
+        $manifest = $this->mergedManifest($runs);
+
         return [
+            'schema' => self::SCHEMA,
             'run_id' => null,
             'started_at' => $contributors[0]['started_at'] ?? null,
             'label' => sprintf('%d submission(s)', \count($runs)),
             'submissions' => $contributors,
-            'manifest' => $this->mergedManifest($runs),
-            ...$this->build($rows),
+            'manifest' => $manifest,
+            ...$this->build($rows, $manifest),
         ];
     }
 
@@ -163,26 +179,27 @@ final readonly class Aggregator
 
     /**
      * @param list<array<string, mixed>> $allRows
+     * @param array<string, mixed>       $manifest
      *
      * @return array<string, mixed>
      */
-    private function build(array $allRows): array
+    private function build(array $allRows, array $manifest = []): array
     {
         $rows = array_values(array_filter($allRows, static fn (array $r): bool => ($r['void'] ?? false) !== true));
 
-        $arms = $this->arms($rows);
+        $groups = [];
+        foreach ($rows as $row) {
+            $groups[(string)($row['arm'] ?? '')][] = $row;
+        }
+        ksort($groups);
+
+        $arms = $this->arms($groups, $this->expectedCases($manifest, $allRows));
         $control = $this->controlArms($arms);
         foreach ($arms as $id => $arm) {
             $reference = $control[$this->controlKey($arm)] ?? null;
             $arms[$id]['delta_vs_control'] = $reference === null || $reference['id'] === $id
                 ? null
-                : [
-                    ...$this->delta($arm, $reference),
-                    // True when nothing produced both sides: the comparison
-                    // spans submissions rather than sitting inside one.
-                    'across_runs' => array_intersect($arm['runs_from'], $reference['runs_from']) === [],
-                    'control_from' => $reference['runs_from'],
-                ];
+                : $this->delta($groups[$id], $groups[(string)$reference['id']]);
         }
 
         return [
@@ -192,6 +209,15 @@ final readonly class Aggregator
                 'void' => \count($allRows) - \count($rows),
                 'errored' => \count(array_filter($rows, static fn (array $r): bool => ($r['ok'] ?? true) === false)),
                 'judge_pending' => \count(array_filter($rows, static fn (array $r): bool => ($r['judge_pending'] ?? false) === true)),
+                // Questions that were asked and did not come back with a
+                // verdict, summed over the arms. A success rate cannot show
+                // this — its denominator is what came back — so the count sits
+                // beside it, or nothing on the page says the table is reading
+                // half a sweep.
+                'unanswered' => array_sum(array_map(
+                    static fn (array $a): int => $a['cases_pending'] + $a['cases_missing'],
+                    $arms,
+                )),
                 'cost_usd' => round(Stats::sum(array_map(static fn (array $r): float => (float)($r['cost_usd'] ?? 0), $allRows)), 4),
             ],
             'arms' => array_values($arms),
@@ -210,17 +236,13 @@ final readonly class Aggregator
     }
 
     /**
-     * @param list<array<string, mixed>> $rows
+     * @param array<string, list<array<string, mixed>>> $groups   arm id => its measured rows
+     * @param array<string, list<string>>               $expected target => the cases it was asked
      *
      * @return array<string, array<string, mixed>>
      */
-    private function arms(array $rows): array
+    private function arms(array $groups, array $expected): array
     {
-        $groups = [];
-        foreach ($rows as $row) {
-            $groups[(string)($row['arm'] ?? '')][] = $row;
-        }
-
         $arms = [];
         foreach ($groups as $id => $armRows) {
             $first = $armRows[0];
@@ -243,12 +265,148 @@ final readonly class Aggregator
                 // visible, or it reads as a within-run comparison.
                 'runs_from' => $this->distinctRuns($armRows),
                 ...$this->metrics($armRows),
+                ...$this->coverage($armRows, $expected[(string)($first['target'] ?? '')] ?? []),
                 'families' => $this->byKey($armRows, 'family'),
             ];
         }
         ksort($arms);
 
         return $arms;
+    }
+
+    /**
+     * Which questions an arm was asked, and which of them it answered.
+     *
+     * The success rate divides by what came back, which is the only honest
+     * denominator for a rate — but on its own it says nothing about how much of
+     * the suite is behind it. An arm that answered one question of seventeen
+     * and got it right reads as a perfect score, and a reader comparing it to a
+     * control that answered all seventeen is comparing two different exams.
+     *
+     * The two ways a question goes unanswered are kept apart because they are
+     * fixed differently: `pending` is a verdict the judge still owes, and
+     * `missing` is a run that has not happened or could not be measured.
+     * Neither is a failure of the thing under test, and neither may be folded
+     * into a rate.
+     *
+     * @param list<array<string, mixed>> $rows
+     * @param list<string>               $expected
+     *
+     * @return array<string, mixed>
+     */
+    private function coverage(array $rows, array $expected): array
+    {
+        $graded = $this->gradedCases($rows);
+        $attempted = [];
+        foreach ($rows as $row) {
+            $attempted[(string)($row['case'] ?? '')] = true;
+        }
+
+        $pending = [];
+        $missing = [];
+        foreach ($expected as $case) {
+            if (\in_array($case, $graded, true)) {
+                continue;
+            }
+            if (isset($attempted[$case])) {
+                $pending[] = $case;
+                continue;
+            }
+            $missing[] = $case;
+        }
+
+        return [
+            'cases_expected' => \count($expected),
+            'cases_graded' => \count($graded),
+            'cases_pending' => \count($pending),
+            'cases_missing' => \count($missing),
+            'pending_cases' => $pending,
+            'missing_cases' => $missing,
+            'coverage' => Stats::rate(\count($graded), \count($expected)),
+            // The flag the tables key off: a rate from an incomplete arm is a
+            // progress report, not a result, and must not be read as one.
+            'complete' => $pending === [] && $missing === [],
+        ];
+    }
+
+    /**
+     * The cases an arm reached a verdict on, in order.
+     *
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return list<string>
+     */
+    private function gradedCases(array $rows): array
+    {
+        $cases = [];
+        foreach ($rows as $row) {
+            if (($row['passed'] ?? null) === null) {
+                continue;
+            }
+            $cases[(string)($row['case'] ?? '')] = true;
+        }
+        ksort($cases);
+
+        return array_keys($cases);
+    }
+
+    /**
+     * What each target's arms were asked, by target.
+     *
+     * The manifest is the authority: it lists every case in the suite, and
+     * since a case names the targets it applies to, a question that was never
+     * put to this target is not counted against an arm that did not answer it.
+     *
+     * A manifest written before cases carried their targets cannot support that
+     * distinction, and assuming every case applies everywhere would report a
+     * complete run as short by whatever it was right to skip. There the rows
+     * themselves are the evidence: every case some arm on that target was
+     * asked. That understates a case no arm reached, and never overstates one.
+     *
+     * @param array<string, mixed>       $manifest
+     * @param list<array<string, mixed>> $allRows
+     *
+     * @return array<string, list<string>>
+     */
+    private function expectedCases(array $manifest, array $allRows): array
+    {
+        $cases = array_map(static fn ($case): array => (array)$case, (array)($manifest['cases'] ?? []));
+        $targetAware = false;
+        foreach ($cases as $case) {
+            $targetAware = $targetAware || \array_key_exists('targets', $case);
+        }
+
+        $byTarget = [];
+        foreach ($allRows as $row) {
+            $target = (string)($row['target'] ?? '');
+            $byTarget[$target] ??= [];
+            // Void rows count as asked: the question was put, and the answer
+            // could not be measured. Dropping it here would make an arm that
+            // voided half the suite look like it covered all of the rest.
+            $byTarget[$target][(string)($row['case'] ?? '')] = true;
+        }
+
+        if ($targetAware) {
+            foreach ($byTarget as $target => $seen) {
+                foreach ($cases as $case) {
+                    $id = (string)($case['id'] ?? '');
+                    $targets = array_map(static fn ($t): string => (string)$t, (array)($case['targets'] ?? []));
+                    if ($id === '' || ($targets !== [] && !\in_array($target, $targets, true))) {
+                        continue;
+                    }
+                    $seen[$id] = true;
+                }
+                $byTarget[$target] = $seen;
+            }
+        }
+
+        $expected = [];
+        foreach ($byTarget as $target => $seen) {
+            ksort($seen);
+            $expected[$target] = array_keys($seen);
+        }
+
+        return $expected;
     }
 
     /**
@@ -454,25 +612,75 @@ final readonly class Aggregator
     }
 
     /**
-     * @param array<string, mixed> $arm
-     * @param array<string, mixed> $control
+     * The difference between an arm and its control, over the questions both of
+     * them answered.
+     *
+     * Not the difference between the two headline rates. Those are taken over
+     * whatever each arm got through, and subtracting one from the other when
+     * the two sets differ is not a comparison at all: an arm that answered one
+     * easy case and got it right beats a control that answered seventeen, by
+     * eight points, out of nothing. Restricting both sides to the same cases
+     * makes the number a comparison again, and `shared_cases` says how much it
+     * rests on — one case is a delta the same way a coin toss is a rate.
+     *
+     * Cost, turns and duration are restricted for the same reason. A median
+     * over one lookup against a median over seventeen mixed cases measures
+     * which questions were asked, not what the provision did to them.
+     *
+     * @param list<array<string, mixed>> $armRows
+     * @param list<array<string, mixed>> $controlRows
      *
      * @return array<string, mixed>
      */
-    private function delta(array $arm, array $control): array
+    private function delta(array $armRows, array $controlRows): array
     {
-        $diff = static function (?float $a, ?float $b): ?float {
-            return $a === null || $b === null ? null : round($a - $b, 5);
+        $shared = array_values(array_intersect($this->gradedCases($armRows), $this->gradedCases($controlRows)));
+        $mine = $this->onlyCases($armRows, $shared);
+        $theirs = $this->onlyCases($controlRows, $shared);
+
+        $arm = $shared === [] ? null : $this->metrics($mine);
+        $control = $shared === [] ? null : $this->metrics($theirs);
+
+        $diff = static function (string $key) use ($arm, $control): ?float {
+            if ($arm === null || $control === null || $arm[$key] === null || $control[$key] === null) {
+                return null;
+            }
+
+            return round((float)$arm[$key] - (float)$control[$key], 5);
         };
 
         return [
-            'control_arm' => $control['id'],
-            'success_rate' => $diff($arm['success_rate'], $control['success_rate']),
-            'hallucination_rate' => $diff($arm['hallucination_rate'], $control['hallucination_rate']),
-            'median_cost_usd' => $diff((float)$arm['median_cost_usd'], (float)$control['median_cost_usd']),
-            'median_turns' => $diff((float)$arm['median_turns'], (float)$control['median_turns']),
-            'median_input_tokens' => $diff((float)$arm['median_input_tokens'], (float)$control['median_input_tokens']),
-            'median_duration_ms' => $diff((float)$arm['median_duration_ms'], (float)$control['median_duration_ms']),
+            'control_arm' => (string)$controlRows[0]['arm'],
+            // How many questions the comparison is made of. Zero means the two
+            // arms have no answered question in common, and every figure below
+            // is null rather than a difference of two unrelated numbers.
+            'shared_cases' => \count($shared),
+            'success_rate' => $diff('success_rate'),
+            'hallucination_rate' => $diff('hallucination_rate'),
+            'median_cost_usd' => $diff('median_cost_usd'),
+            'median_turns' => $diff('median_turns'),
+            'median_input_tokens' => $diff('median_input_tokens'),
+            'median_duration_ms' => $diff('median_duration_ms'),
+            // True when nothing produced both sides: the comparison spans
+            // submissions rather than sitting inside one. Taken over the rows
+            // the delta is actually made of, not over everything the two arms
+            // ever recorded.
+            'across_runs' => array_intersect($this->distinctRuns($mine), $this->distinctRuns($theirs)) === [],
+            'control_from' => $this->distinctRuns($theirs),
         ];
+    }
+
+    /**
+     * @param list<array<string, mixed>> $rows
+     * @param list<string>               $cases
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function onlyCases(array $rows, array $cases): array
+    {
+        return array_values(array_filter(
+            $rows,
+            static fn (array $row): bool => \in_array((string)($row['case'] ?? ''), $cases, true),
+        ));
     }
 }

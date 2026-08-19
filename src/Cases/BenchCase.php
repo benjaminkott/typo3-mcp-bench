@@ -69,6 +69,11 @@ final readonly class BenchCase
             'title' => $this->displayTitle(),
             'family' => $this->family,
             'tags' => $this->tags,
+            // Which targets this question applies to, empty meaning all of
+            // them. Without it a report cannot say what an arm was supposed to
+            // answer, and an arm that skipped a question it was never asked
+            // reads exactly like one that never got round to it.
+            'targets' => $this->targets,
             'mutates' => $this->mutates,
             'deterministic' => $this->isDeterministic(),
             'has_trap' => $this->trap !== null,

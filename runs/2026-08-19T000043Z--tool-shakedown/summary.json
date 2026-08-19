@@ -1,4 +1,5 @@
 {
+    "schema": 2,
     "run_id": "2026-08-19T000043Z--tool-shakedown",
     "started_at": "2026-08-19T00:00:43+00:00",
     "label": "tool-shakedown",
@@ -253,6 +254,7 @@
         "void": 0,
         "errored": 0,
         "judge_pending": 0,
+        "unanswered": 0,
         "cost_usd": 0
     },
     "arms": [
@@ -284,6 +286,14 @@
             "median_output_tokens": 657,
             "mcp_calls": 2,
             "tool_output_bytes": 12588,
+            "cases_expected": 1,
+            "cases_graded": 1,
+            "cases_pending": 0,
+            "cases_missing": 0,
+            "pending_cases": [],
+            "missing_cases": [],
+            "coverage": 1,
+            "complete": true,
             "families": {
                 "lookup": {
                     "runs": 1,
@@ -332,6 +342,14 @@
             "median_output_tokens": 586,
             "mcp_calls": 3,
             "tool_output_bytes": 16093,
+            "cases_expected": 1,
+            "cases_graded": 1,
+            "cases_pending": 0,
+            "cases_missing": 0,
+            "pending_cases": [],
+            "missing_cases": [],
+            "coverage": 1,
+            "complete": true,
             "families": {
                 "lookup": {
                     "runs": 1,
@@ -380,6 +398,14 @@
             "median_output_tokens": 475,
             "mcp_calls": 4,
             "tool_output_bytes": 8594,
+            "cases_expected": 1,
+            "cases_graded": 1,
+            "cases_pending": 0,
+            "cases_missing": 0,
+            "pending_cases": [],
+            "missing_cases": [],
+            "coverage": 1,
+            "complete": true,
             "families": {
                 "lookup": {
                     "runs": 1,
@@ -428,6 +454,14 @@
             "median_output_tokens": 528,
             "mcp_calls": 4,
             "tool_output_bytes": 8590,
+            "cases_expected": 1,
+            "cases_graded": 1,
+            "cases_pending": 0,
+            "cases_missing": 0,
+            "pending_cases": [],
+            "missing_cases": [],
+            "coverage": 1,
+            "complete": true,
             "families": {
                 "lookup": {
                     "runs": 1,
@@ -476,6 +510,14 @@
             "median_output_tokens": 730,
             "mcp_calls": 4,
             "tool_output_bytes": 7598,
+            "cases_expected": 1,
+            "cases_graded": 1,
+            "cases_pending": 0,
+            "cases_missing": 0,
+            "pending_cases": [],
+            "missing_cases": [],
+            "coverage": 1,
+            "complete": true,
             "families": {
                 "lookup": {
                     "runs": 1,
@@ -524,6 +566,14 @@
             "median_output_tokens": 397,
             "mcp_calls": 3,
             "tool_output_bytes": 13103,
+            "cases_expected": 1,
+            "cases_graded": 1,
+            "cases_pending": 0,
+            "cases_missing": 0,
+            "pending_cases": [],
+            "missing_cases": [],
+            "coverage": 1,
+            "complete": true,
             "families": {
                 "lookup": {
                     "runs": 1,
@@ -572,6 +622,14 @@
             "median_output_tokens": 229,
             "mcp_calls": 2,
             "tool_output_bytes": 11252,
+            "cases_expected": 1,
+            "cases_graded": 1,
+            "cases_pending": 0,
+            "cases_missing": 0,
+            "pending_cases": [],
+            "missing_cases": [],
+            "coverage": 1,
+            "complete": true,
             "families": {
                 "lookup": {
                     "runs": 1,

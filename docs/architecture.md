@@ -270,6 +270,26 @@ MCP server — is recorded with its reason and excluded from every rate. Folding
 in would quietly move the number it was supposed to establish. The report shows
 void runs in their own section so they are visible rather than merely absent.
 
+### A rate says what came back, so the coverage is shown beside it
+
+A success rate divides passes by verdicts, which is the only honest denominator
+— an unanswered question is not a failure of the thing under test, and counting
+it as one would move the number the benchmark exists to establish.
+
+But that denominator is also what makes an interrupted sweep flattering. An arm
+that answered one question of seventeen and got it right shows a perfect score,
+produced by the least evidence on the page. So every arm carries what it was
+asked (`cases_expected`, taken from the manifest and from the targets each case
+applies to) against what it answered, split into the two ways an answer goes
+missing: `cases_pending` is a verdict the judge still owes, `cases_missing` is a
+run that has not happened or could not be measured. `complete` is false while
+either is non-zero, and both tables mark the row.
+
+The delta against the control follows from the same fact. It is computed over
+the cases *both* arms answered, and reports how many that is. Subtracting two
+rates taken over different sets of questions is not a comparison: it lets an arm
+that answered one easy case beat a control that answered all of them.
+
 ### Medians, not means
 
 Agent runs have a long right tail. One run that loops for five minutes before

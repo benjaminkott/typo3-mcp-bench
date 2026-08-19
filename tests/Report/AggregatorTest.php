@@ -108,15 +108,113 @@ final class AggregatorTest extends TestCase
         self::assertSame(1, $summary['totals']['judge_pending']);
     }
 
-    /** @param list<array<string, mixed>> $rows */
-    private function ledger(array $rows): void
+    #[Test]
+    public function an_arm_that_answered_part_of_the_suite_is_not_reported_as_a_clean_sweep(): void
+    {
+        $this->ledger(
+            [$this->row(arm: 'h.m.full.t', passed: true, case: 'first')],
+            [
+                ['id' => 'first', 'targets' => []],
+                ['id' => 'second', 'targets' => []],
+                ['id' => 'third', 'targets' => []],
+            ],
+        );
+
+        $arm = $this->armById((new Aggregator())->summarise($this->runHandle()), 'h.m.full.t');
+
+        // The rate itself is right — one of one — and on its own it reads as a
+        // perfect score over the whole suite.
+        self::assertSame(1.0, $arm['success_rate']);
+        self::assertFalse($arm['complete']);
+        self::assertSame(3, $arm['cases_expected']);
+        self::assertSame(1, $arm['cases_graded']);
+        self::assertSame(2, $arm['cases_missing']);
+        self::assertSame(['second', 'third'], $arm['missing_cases']);
+    }
+
+    #[Test]
+    public function a_case_awaiting_a_judge_is_pending_rather_than_missing(): void
+    {
+        $this->ledger(
+            [
+                $this->row(arm: 'h.m.full.t', passed: true, case: 'first'),
+                $this->row(arm: 'h.m.full.t', passed: null, judgePending: true, case: 'second'),
+            ],
+            [['id' => 'first', 'targets' => []], ['id' => 'second', 'targets' => []]],
+        );
+
+        $arm = $this->armById((new Aggregator())->summarise($this->runHandle()), 'h.m.full.t');
+
+        // Both are unanswered, and they are fixed differently: one needs the
+        // judge to run, the other needs the sweep to.
+        self::assertSame(1, $arm['cases_pending']);
+        self::assertSame(0, $arm['cases_missing']);
+        self::assertFalse($arm['complete']);
+    }
+
+    #[Test]
+    public function a_case_this_target_was_never_asked_is_not_held_against_it(): void
+    {
+        $this->ledger(
+            [$this->row(arm: 'h.m.full.t', passed: true, case: 'first')],
+            [['id' => 'first', 'targets' => []], ['id' => 'elsewhere', 'targets' => ['other-target']]],
+        );
+
+        $arm = $this->armById((new Aggregator())->summarise($this->runHandle()), 'h.m.full.t');
+
+        self::assertSame(1, $arm['cases_expected']);
+        self::assertTrue($arm['complete']);
+    }
+
+    #[Test]
+    public function the_delta_is_taken_over_the_cases_both_arms_answered(): void
+    {
+        $this->ledger(
+            [
+                $this->row(arm: 'h.m.control.t', provision: 'control', control: true, passed: true, case: 'first'),
+                $this->row(arm: 'h.m.control.t', provision: 'control', control: true, passed: false, case: 'second'),
+                $this->row(arm: 'h.m.full.t', passed: true, case: 'first'),
+            ],
+            [['id' => 'first', 'targets' => []], ['id' => 'second', 'targets' => []]],
+        );
+
+        $delta = $this->armById((new Aggregator())->summarise($this->runHandle()), 'h.m.full.t')['delta_vs_control'];
+
+        // Subtracting the headline rates would say the provision gained fifty
+        // points, out of a single case the control also passed.
+        self::assertSame(1, $delta['shared_cases']);
+        self::assertSame(0.0, $delta['success_rate']);
+    }
+
+    #[Test]
+    public function an_arm_sharing_no_answered_case_with_its_control_gets_no_delta(): void
+    {
+        $this->ledger(
+            [
+                $this->row(arm: 'h.m.control.t', provision: 'control', control: true, passed: false, case: 'first'),
+                $this->row(arm: 'h.m.full.t', passed: true, case: 'second'),
+            ],
+            [['id' => 'first', 'targets' => []], ['id' => 'second', 'targets' => []]],
+        );
+
+        $delta = $this->armById((new Aggregator())->summarise($this->runHandle()), 'h.m.full.t')['delta_vs_control'];
+
+        self::assertSame(0, $delta['shared_cases']);
+        self::assertNull($delta['success_rate']);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $rows
+     * @param list<array<string, mixed>> $cases what the run asked, as the manifest records it
+     */
+    private function ledger(array $rows, array $cases = []): void
     {
         $out = '';
         foreach ($rows as $row) {
             $out .= Json::encode($row) . "\n";
         }
         Fs::write($this->dir . '/ledger.jsonl', $out);
-        Json::writeFile($this->dir . '/manifest.json', ['label' => 'test']);
+        Json::writeFile($this->dir . '/manifest.json', ['label' => 'test', 'cases' => $cases]);
     }
 
     private function runHandle(): RunHandle
@@ -153,10 +251,11 @@ final class AggregatorTest extends TestCase
         bool $judgePending = false,
         float $cost = 0.01,
         array $tools = [],
+        string $case = 'example',
     ): array {
         return [
             'run_id' => 'test-run',
-            'case' => 'example',
+            'case' => $case,
             'case_title' => 'Example',
             'family' => 'lookup',
             'rep' => 1,

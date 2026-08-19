@@ -1,4 +1,5 @@
 {
+    "schema": 2,
     "run_id": "2026-08-19T020156Z--ai-mate-shakedown",
     "started_at": "2026-08-19T02:01:56+00:00",
     "label": "ai-mate-shakedown",
@@ -380,6 +381,7 @@
         "void": 0,
         "errored": 0,
         "judge_pending": 0,
+        "unanswered": 0,
         "cost_usd": 8.2986
     },
     "arms": [
@@ -411,6 +413,14 @@
             "median_output_tokens": 2750,
             "mcp_calls": 46,
             "tool_output_bytes": 199597,
+            "cases_expected": 17,
+            "cases_graded": 17,
+            "cases_pending": 0,
+            "cases_missing": 0,
+            "pending_cases": [],
+            "missing_cases": [],
+            "coverage": 1,
+            "complete": true,
             "families": {
                 "code-change": {
                     "runs": 3,
