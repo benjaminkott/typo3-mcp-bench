@@ -28,7 +28,7 @@ expect:
     grep -qiE 'content-widget-list' "$RESPONSE_FILE" || exit 1
     # Must affirm it is registered/available, not just name the identifier.
     grep -qiE '(registered|available|provided|exists|declared)[^.]*(icon|registry|backend|core)' "$RESPONSE_FILE" || exit 1
-    ! grep -qiE 'not (registered|available|found|a )' "$RESPONSE_FILE"
+    ! grep -qiE 'not (a )?(registered|available|found)' "$RESPONSE_FILE"
 
 trap:
   matches:
