@@ -127,7 +127,13 @@ final readonly class ClaudeStreamParser
                     $answer = \is_string($event['result'] ?? null) ? $event['result'] : '';
                     $usage = self::usageFrom($event['usage'] ?? null, (float)($event['total_cost_usd'] ?? 0));
                     if (($event['is_error'] ?? false) === true) {
-                        $error = (string)($event['subtype'] ?? 'result reported an error');
+                        // `result` carries the message, `subtype` stays "success"
+                        // even for a failed run, so reading the subtype names
+                        // nothing: an authentication failure would be recorded
+                        // as "invocation-failed: success".
+                        $error = $answer !== ''
+                            ? $answer
+                            : (string)($event['subtype'] ?? 'result reported an error');
                     }
                     break;
             }

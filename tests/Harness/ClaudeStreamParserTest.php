@@ -270,6 +270,39 @@ final class ClaudeStreamParserTest extends TestCase
         self::assertSame(20000, $parsed->toolCalls[0]->outputBytes);
     }
 
+    #[Test]
+    public function a_failed_run_reports_what_went_wrong_not_the_subtype(): void
+    {
+        // A CLI that cannot authenticate says so in `result` while `subtype`
+        // stays "success". Reporting the subtype turns a 401 into the void
+        // reason "invocation-failed: success", which names nothing.
+        $this->write([
+            ['type' => 'system', 'subtype' => 'api_retry', 'attempt' => 1, 'error_status' => 401, 'error' => 'authentication_failed'],
+            [
+                'type' => 'result',
+                'subtype' => 'success',
+                'is_error' => true,
+                'num_turns' => 1,
+                'total_cost_usd' => 0,
+                'result' => 'Failed to authenticate. API Error: 401 OAuth access token has been revoked.',
+            ],
+        ]);
+
+        $parsed = (new ClaudeStreamParser())->parse($this->file);
+
+        self::assertSame('Failed to authenticate. API Error: 401 OAuth access token has been revoked.', $parsed->error);
+    }
+
+    #[Test]
+    public function a_failure_without_a_message_falls_back_to_the_subtype(): void
+    {
+        $this->write([
+            ['type' => 'result', 'subtype' => 'error_max_turns', 'is_error' => true, 'num_turns' => 40, 'result' => ''],
+        ]);
+
+        self::assertSame('error_max_turns', (new ClaudeStreamParser())->parse($this->file)->error);
+    }
+
     /**
      * @param list<array{0: string, 1: string}> $calls
      *
