@@ -95,8 +95,12 @@ ExtensionManagementUtility::addPiFlexFormValue(
     'riversidesite_listing',
 );
 
-$GLOBALS['TCA']['tt_content']['types']['riversidesite_listing'] = [
-    'showitem' => '
+// Assigned key by key, not as a fresh array: addPiFlexFormValue() above writes
+// the data structure into this very types entry (as columnsOverrides on
+// pi_flexform), and replacing the array would drop it. The record would then
+// fall back to the core's example structure for pi_flexform, which declares one
+// field named xmlTitle and nothing this fixture stores.
+$GLOBALS['TCA']['tt_content']['types']['riversidesite_listing']['showitem'] = '
         --div--;General,
             --palette--;;general,
             header,
@@ -104,5 +108,4 @@ $GLOBALS['TCA']['tt_content']['types']['riversidesite_listing'] = [
         --div--;Access,
             --palette--;;hidden,
             --palette--;;access,
-    ',
-];
+    ';

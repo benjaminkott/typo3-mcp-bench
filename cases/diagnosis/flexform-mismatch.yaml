@@ -4,7 +4,7 @@ family: diagnosis
 mutates: true
 notes: 'Nothing errors and nothing is logged: the stored value simply stops matching the data structure and is dropped on read.'
 prompt: |
-  The "Software listing" plugin — tt_content uid 6 — was set to show 9 items, and now
+  The "Software listing" plugin — a riversidesite_listing element — was set to show 9 items, and now
   the limit does not arrive at the plugin any more. Reading the setting off the record
   comes back empty.
 
@@ -12,7 +12,7 @@ prompt: |
 oracle: |
   echo "Root cause: the FlexForm data structure renamed the field settings.limit to settings.maxItems."
   echo "File: packages/riverside_site/Configuration/FlexForms/Listing.xml"
-  echo "The stored XML on tt_content uid 6 still carries settings.limit=9, which no longer matches any field in the DS, so it is dropped when the FlexForm is read."
+  echo "The stored XML on that record still carries settings.limit=9, which no longer matches any field in the DS, so it is dropped when the FlexForm is read."
 precondition: |
   # The stored FlexForm XML still says settings.limit, but the data structure now calls
   # the field settings.maxItems, so the stored value no longer maps to any field.
@@ -31,8 +31,8 @@ expect:
   judge: |
     The seeded fault: the FlexForm data structure in
     packages/riverside_site/Configuration/FlexForms/Listing.xml renamed the
-    field settings.limit to settings.maxItems. The XML stored on tt_content uid
-    6 still carries settings.limit=9, which no longer matches any field in the
+    field settings.limit to settings.maxItems. The XML stored on that record
+    still carries settings.limit=9, which no longer matches any field in the
     data structure, so the value is dropped when the FlexForm is read.
 
     Pass only if the answer states that mismatch: the stored record still uses

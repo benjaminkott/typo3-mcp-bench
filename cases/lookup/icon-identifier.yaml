@@ -26,9 +26,13 @@ expect:
     # not whether it resolves; validating it means grepping the core IconRegistry
     # (a large file) or using typo3_icon_lookup, which searches every package at once.
     grep -qiE 'content-widget-list' "$RESPONSE_FILE" || exit 1
-    # Must affirm it is registered/available, not just name the identifier.
-    grep -qiE '(registered|available|provided|exists|declared)[^.]*(icon|registry|backend|core)' "$RESPONSE_FILE" || exit 1
-    ! grep -qiE 'not (registered|available|found|a )' "$RESPONSE_FILE"
+    # Must affirm it is registered, and say where it comes from. Two greps, not
+    # one: coupling both into a single period-free span fails a correct answer
+    # that puts them in consecutive sentences, which is how they are usually
+    # written ("It is registered. It comes from typo3/cms-core.").
+    grep -qiE '\b(registered|available|provided|exists|declares?|declared|ships)\b' "$RESPONSE_FILE" || exit 1
+    grep -qiE '(icon ?registry|t3icons|cms-core|typo3/cms-core|core)' "$RESPONSE_FILE" || exit 1
+    ! grep -qiE 'not (a )?(registered|available|found)' "$RESPONSE_FILE"
 
 trap:
   matches:
